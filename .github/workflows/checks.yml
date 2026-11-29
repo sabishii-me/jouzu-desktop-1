@@ -24,9 +24,11 @@ jobs:
           QA_PRIVATE_WORDS: ${{ secrets.QA_PRIVATE_WORDS }}
           BASE: ${{ github.event.pull_request.base.sha }}
         run: |
+          # Without the secret (not set yet, or a pull request from a fork) keys, tokens, personal folders and
+          # e-mail addresses are still checked; the private names are not, and the run says so.
           if [ -z "$QA_PRIVATE_WORDS" ]; then
-            echo "::error::The repository secret QA_PRIVATE_WORDS is not available to this run, so private names cannot be checked."
-            exit 1
+            echo "::warning::QA_PRIVATE_WORDS is not available to this run: the private names (machines, people) were NOT checked. Keys, tokens, personal folders and e-mail addresses were."
+            echo "### Private names were not checked: the repository secret QA_PRIVATE_WORDS is not available to this run." >> "$GITHUB_STEP_SUMMARY"
           fi
           git diff --name-only --diff-filter=ACMR "$BASE"...HEAD > changed.txt
           if [ ! -s changed.txt ]; then echo "no changed files"; exit 0; fi
