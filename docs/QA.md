@@ -314,8 +314,14 @@ release candidate. Between rounds, development works on its own.
 A hotfix goes through a fast QA process. It is still QA: a hotfix is never
 released without it.
 
-**Open for the product owner:** what the fast QA process contains (which
-suites, cases, platforms and languages, and which exit criteria apply).
+A hotfix plan contains:
+
+- suite B: one confirmation per fix in the hotfix;
+- suite D: install, update and first run;
+- every case of a main scenario (★);
+
+each on every platform and language. The same entry criteria (section 9.2,
+step 4) and exit criteria (section 10) apply.
 
 ## 10. Exit criteria
 
