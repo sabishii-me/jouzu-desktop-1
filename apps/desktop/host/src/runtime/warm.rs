@@ -107,6 +107,12 @@ struct Inner {
     /// second runtime starting beside the first exits with code 1 (#94). So
     /// until one has answered, only one runtime starts at a time.
     converged: bool,
+    /// Runtimes no longer wanted that are still starting before any runtime
+    /// has answered (#269). Each is stopped once it answers: killed earlier, it
+    /// can leave its profile lock behind, and the runtime then refuses every
+    /// start after it for 30 minutes ("another profile operation is in
+    /// progress"). Until they are gone they count as starting, as above.
+    retiring: usize,
 }
 
 /// Blank runtimes kept warm. The entry session is the fifth runtime.
@@ -160,7 +166,7 @@ impl Inner {
     fn state(&self) -> WarmState {
         if self.slots.iter().any(|slot| slot.ready_ms.is_some()) {
             WarmState::Ready
-        } else if !self.slots.is_empty() || self.spawning.is_some() || (self.attaching > 0 && !self.stopped && self.failures < MAX_FAILURES) {
+        } else if !self.slots.is_empty() || self.spawning.is_some() || self.retiring > 0 || (self.attaching > 0 && !self.stopped && self.failures < MAX_FAILURES) {
             // A session attaching to a runtime it took holds the next start back
             // (see `attaching`); the pool starts one as soon as it is done. Until
             // then it is still getting a runtime ready, not idle: the start-up
@@ -238,6 +244,7 @@ impl WarmPool {
                 spawning: None,
                 stopped: false,
                 converged: false,
+                retiring: 0,
             }),
             changed: Box::new(changed),
             ready: Notify::new(),
@@ -276,6 +283,7 @@ impl WarmPool {
                 .map(|path| path.to_string_lossy().into_owned()),
             "ready": inner.slots.iter().filter(|slot| slot.ready_ms.is_some()).count(),
             "attaching": inner.attaching,
+            "retiring": inner.retiring,
             "slots": inner.slots.iter().map(|slot| json!({
                 "workspace": slot.workspace.as_ref().map(|path| path.to_string_lossy().into_owned()),
                 "ready": slot.ready_ms.is_some(),
@@ -305,7 +313,7 @@ impl WarmPool {
             if replacing.is_some() && inner.spawning.as_ref().map(|(spawning, _)| *spawning) == replacing {
                 inner.spawning = None;
             }
-            let starting = inner.spawning.is_some() || inner.slots.iter().any(|slot| slot.ready_ms.is_none());
+            let starting = inner.spawning.is_some() || inner.retiring > 0 || inner.slots.iter().any(|slot| slot.ready_ms.is_none());
             if inner.stopped || starting || inner.attaching > 0 || inner.failures >= MAX_FAILURES {
                 return;
             }
@@ -625,12 +633,42 @@ impl WarmPool {
         };
         let retired = !stale.is_empty();
         for slot in stale {
-            slot.runtime.terminate();
+            self.retire(slot);
         }
         if retired {
             self.notify();
         }
         self.fill();
+    }
+
+    /// Stop a runtime the pool no longer wants. One still starting before any
+    /// runtime has answered may be applying its profile: it is stopped once it
+    /// answers (or after `READY_TIMEOUT`), and nothing else starts meanwhile.
+    /// Any other is stopped at once.
+    fn retire(self: &Arc<Self>, slot: Slot) {
+        let defer = {
+            let mut inner = self.lock();
+            let defer = slot.ready_ms.is_none() && !inner.converged && !inner.stopped;
+            if defer {
+                inner.retiring += 1;
+            }
+            defer
+        };
+        if !defer {
+            slot.runtime.terminate();
+            return;
+        }
+        let pool = self.clone();
+        tokio::spawn(async move {
+            let _ = slot
+                .runtime
+                .request(json!({ "id": format!("retire-{}", slot.generation), "type": "get_state" }), READY_TIMEOUT)
+                .await;
+            slot.runtime.terminate();
+            pool.lock().retiring -= 1;
+            pool.notify();
+            pool.fill();
+        });
     }
 
     /// Someone is waiting for a warm runtime (the loading screen, a new
@@ -760,7 +798,7 @@ impl WarmPool {
             std::mem::take(&mut inner.slots)
         };
         for slot in slots {
-            slot.runtime.terminate();
+            self.retire(slot);
         }
         self.notify();
         self.fill();

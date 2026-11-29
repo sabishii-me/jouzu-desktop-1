@@ -6396,6 +6396,10 @@ mod session_tests {
         let (manager, _home, workspace) =
             manager_with_env(50, &[("FAKE_RUNTIME_START_DELAY_MS", "500")]);
         let pool = manager.enable_warm_runtime().expect("warm pool");
+        // The first runtime (scratch folder) answers before the folder's starts:
+        // a runtime still starting before any has answered is never killed (#269).
+        let scratch = pool.wait_settled(Duration::from_secs(10)).await;
+        assert_eq!(scratch["state"], "ready", "{scratch}");
         let session = manager
             .create_pending(workspace.path().to_str().unwrap(), None, None)
             .unwrap();
@@ -6455,6 +6459,34 @@ mod session_tests {
         assert_eq!(value["state"], "ready", "{value}");
         assert!(value["readyMs"].as_u64().unwrap() >= 300, "{value}");
         manager.stop_all();
+    }
+
+    /// #269: the first runtime starts in a scratch folder and applies the
+    /// runtime's profile under a lock. When the window names its folder, that
+    /// runtime is no longer wanted. Killed while it held the lock, it left the
+    /// lock behind, and every runtime after it exited ("another profile
+    /// operation is in progress") until the start screen gave up. It is now
+    /// stopped once it has answered, and the folder's runtime starts after it.
+    #[tokio::test]
+    async fn a_runtime_retired_while_it_starts_is_stopped_only_after_it_answered() {
+        let locks = tempfile::tempdir().unwrap();
+        let lock = locks.path().join("profile.lock");
+        let lock_text = lock.to_string_lossy().into_owned();
+        let (manager, _home, workspace) =
+            manager_with_env(50, &[("FAKE_RUNTIME_PROFILE_LOCK", lock_text.as_str()), ("FAKE_RUNTIME_PROFILE_MS", "600")]);
+        let pool = manager.enable_warm_runtime().expect("warm pool");
+        // The scratch runtime is applying its profile.
+        wait_until(|| lock.exists()).await;
+        let scratch = pool.status()["pid"].clone();
+        pool.aim(workspace.path());
+        let aimed = pool.wait_settled(Duration::from_secs(10)).await;
+        assert_eq!(aimed["state"], "ready", "{aimed}");
+        assert_ne!(aimed["pid"], scratch, "{aimed}");
+        assert_eq!(aimed["slots"][0]["workspace"], aimed["workspace"], "{aimed}");
+        assert!(aimed["workspace"].as_str().is_some_and(|folder| !folder.is_empty()), "{aimed}");
+        assert!(!lock.exists());
+        manager.stop_all();
+        pool.stop();
     }
 
     #[tokio::test]
