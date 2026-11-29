@@ -79,7 +79,9 @@ fn session_header_cwd(session_path: &str) -> Option<String> {
 
 /// The messages a saved session file holds, in the order they were written.
 /// Every message of a saved session file, oldest first. The whole file is read:
-/// a long session's newest messages are at its end (#20).
+/// a long session's newest messages are at its end (#20). Where the runtime
+/// compacted the context, a `compactionSummary` stands in the same order, so
+/// the transcript can show where that happened (#271).
 fn saved_messages(path: &Path) -> std::io::Result<Vec<Value>> {
     let file = std::fs::File::open(path)?;
     let reader = std::io::BufReader::new(file);
@@ -89,10 +91,18 @@ fn saved_messages(path: &Path) -> std::io::Result<Vec<Value>> {
         let Ok(mut value) = serde_json::from_str::<Value>(&line) else {
             continue;
         };
-        if value.get("type").and_then(Value::as_str) == Some("message") {
-            if let Some(message) = value.get_mut("message").map(Value::take) {
-                messages.push(message);
+        match value.get("type").and_then(Value::as_str) {
+            Some("message") => {
+                if let Some(message) = value.get_mut("message").map(Value::take) {
+                    messages.push(message);
+                }
             }
+            Some("compaction") => messages.push(json!({
+                "role": "compactionSummary",
+                "id": value.get("id").cloned().unwrap_or(Value::Null),
+                "timestamp": value.get("timestamp").cloned().unwrap_or(Value::Null),
+            })),
+            _ => {}
         }
     }
     Ok(messages)
@@ -1050,6 +1060,19 @@ impl Session {
             }
         }
         json!({ "messages": page, "nextBefore": next_before })
+    }
+
+    /// The runtime compacted the context (#271): a row in the history, and the
+    /// event that puts it in an open transcript.
+    fn compacted(&self, reason: Option<&str>) {
+        let row = json!({
+            "kind": "compaction",
+            "id": format!("compaction:{}", random_id()),
+            "reason": reason,
+            "createdAt": Self::now_iso(),
+        });
+        self.push_history(row.clone());
+        self.publish("session.compacted", row);
     }
 
     fn push_history(&self, mut row: Value) {
@@ -2767,7 +2790,11 @@ impl Session {
     /// the last reply's outcome, or a turn cut off after a tool call or result.
     /// A file that ends waiting for a reply leaves no run to name.
     fn saved_last_run(messages: &[Value]) -> Option<LastRun> {
-        let message = messages.last()?;
+        // A compaction after the last reply says nothing about how the run ended.
+        let message = messages
+            .iter()
+            .rev()
+            .find(|message| message.get("role").and_then(Value::as_str) != Some("compactionSummary"))?;
         let role = message.get("role").and_then(Value::as_str)?;
         let stop = message.get("stopReason").and_then(Value::as_str);
         let failed = message.get("errorMessage").is_some_and(|error| !error.is_null());
@@ -2831,6 +2858,23 @@ impl Session {
                         },
                     }));
                 }
+                continue;
+            }
+            // Where the runtime compacted the context: the transcript marks it (#271).
+            if role == "compactionSummary" {
+                rows.push(json!({
+                    "kind": "compaction",
+                    "id": message
+                        .get("id")
+                        .and_then(Value::as_str)
+                        .map(str::to_string)
+                        .unwrap_or_else(|| format!("import-{index}")),
+                    "createdAt": message
+                        .get("timestamp")
+                        .and_then(Value::as_str)
+                        .map(str::to_string)
+                        .unwrap_or_else(Self::now_iso),
+                }));
                 continue;
             }
             if role != "user" && role != "assistant" {
@@ -3215,6 +3259,11 @@ impl Session {
                     json!({ "reason": value.get("reason"), "aborted": value.get("aborted") }),
                 );
                 self.set_step_state("waiting_model");
+                // A compaction that took place stays in the transcript, as it
+                // does in the saved file; the status above lasts milliseconds.
+                if value.get("result").is_some_and(Value::is_object) && value.get("aborted").and_then(Value::as_bool) != Some(true) {
+                    self.compacted(value.get("reason").and_then(Value::as_str));
+                }
                 // Messages that waited out the compaction go in now.
                 self.steer_queue();
             }

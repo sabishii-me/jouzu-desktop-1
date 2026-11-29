@@ -6660,6 +6660,57 @@ mod session_tests {
         manager.stop_all();
     }
 
+    /// #271: a compaction the saved file records stays in the transcript where
+    /// it happened, and says nothing about how the last run ended.
+    #[tokio::test]
+    async fn a_saved_compaction_is_a_transcript_row() {
+        let (manager, _home, shown) = manager(50);
+        let own = tempfile::tempdir().unwrap();
+        let file = own.path().join("compacted.jsonl");
+        let lines = [
+            json!({ "type": "session", "version": 3, "id": "compacted", "timestamp": "2026-01-01T00:00:00Z", "cwd": own.path().to_string_lossy() }),
+            json!({ "type": "message", "message": { "role": "user", "content": [{ "type": "text", "text": "first" }] } }),
+            json!({ "type": "message", "message": { "role": "assistant", "content": [{ "type": "text", "text": "one" }] } }),
+            json!({ "type": "compaction", "id": "c1", "timestamp": "2026-01-01T00:01:00Z", "summary": "first and one", "firstKeptEntryId": "x", "tokensBefore": 50000 }),
+        ];
+        std::fs::write(&file, lines.iter().map(|line| format!("{line}\n")).collect::<String>()).unwrap();
+        let session = manager
+            .create(shown.path().to_str().unwrap(), Some(file.to_string_lossy().into_owned()), None)
+            .unwrap();
+        let history = session.history(50, None);
+        let kinds: Vec<&str> = history["messages"].as_array().unwrap().iter().rev().filter_map(|row| row["kind"].as_str()).collect();
+        assert_eq!(kinds, vec!["user", "assistant", "compaction"], "{history}");
+        assert_eq!(session.summary()["lastRun"]["outcome"], json!("completed"));
+        manager.stop_all();
+    }
+
+    /// #271: the runtime compacts the context after a reply. The compaction is
+    /// a row of the history, and an open transcript hears of it at once.
+    #[tokio::test]
+    async fn a_compaction_stays_in_the_history() {
+        let (manager, _home, workspace) = manager_with_env(50, &[("FAKE_RUNTIME_COMPACT", "1")]);
+        let session = manager.create(workspace.path().to_str().unwrap(), None, None).unwrap();
+        wait_status(&session, Status::Idle).await;
+        let mut events = session.subscribe();
+        session.send("client-1", "hello").unwrap();
+        wait_until(|| session.history(50, None)["messages"].as_array().is_some_and(|rows| rows.iter().any(|row| row["kind"] == "compaction"))).await;
+        let history = session.history(50, None);
+        let kinds: Vec<&str> = history["messages"].as_array().unwrap().iter().rev().filter_map(|row| row["kind"].as_str()).collect();
+        assert_eq!(kinds, vec!["user", "assistant", "compaction"], "{history}");
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            match tokio::time::timeout(Duration::from_millis(200), events.recv()).await {
+                Ok(Ok(event)) if event.event == "session.compacted" => {
+                    assert_eq!(event.data["kind"], "compaction", "{}", event.data);
+                    assert_eq!(event.data["reason"], "threshold", "{}", event.data);
+                    break;
+                }
+                _ => assert!(Instant::now() < deadline, "no session.compacted event"),
+            }
+        }
+        manager.stop_all();
+    }
+
     #[tokio::test]
     async fn a_saved_tool_call_with_no_result_reads_as_interrupted() {
         // The app closed while a tool ran: the saved file has the call, no result.

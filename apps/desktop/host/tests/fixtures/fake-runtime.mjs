@@ -164,6 +164,13 @@ function tick() {
     timer = setTimeout(tick, delay);
     return;
   }
+  // FAKE_RUNTIME_COMPACT: the context is compacted after the reply, as Pi does at
+  // its threshold, and the compactor extension posts its statistics line.
+  if (process.env.FAKE_RUNTIME_COMPACT === "1") {
+    out({ type: "compaction_start", reason: "threshold" });
+    out({ type: "compaction_end", reason: "threshold", result: { summary: "earlier turns", firstKeptEntryId: "x", tokensBefore: 50000 }, aborted: false, willRetry: false });
+    out({ type: "extension_ui_request", id: "vcc-1", method: "notify", message: "pi-vcc: kept ~46.3k tok tail (mid-turn cut, no user anchor), summarized 2.", notifyType: "info" });
+  }
   settled(false);
 }
 
