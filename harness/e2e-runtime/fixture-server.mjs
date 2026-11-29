@@ -100,7 +100,7 @@ export function startFixtureServer(port = 0) {
     if (request.url === '/__shisa') { response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(shisa)); return; }
     if (request.url?.startsWith('/shisa/')) { standIn(request, response); return; }
     // The requests answered so far: the last user text of each, in order (release playbook: asked once).
-    if (request.url === '/__requests') { response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(requests.map(item => ({ model: item.model, text: item.text, users: item.users })))); return; }
+    if (request.url === '/__requests') { response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(requests.map(item => ({ model: item.model, text: item.text, users: item.users, tools: item.tools })))); return; }
     if (request.method === 'POST' && request.url?.endsWith('/chat/completions') && Object.keys(fault).length) {
       if (fault.reset) { refused += 1; request.socket.destroy(); return; }
       if (fault.requireKey && request.headers.authorization !== `Bearer ${fault.requireKey}`) {
@@ -157,7 +157,9 @@ export function startFixtureServer(port = 0) {
       // The system prompt is kept so a check can see what the runtime instructed (e.g. its language section).
       const system = messages.filter(message => message.role === 'system' || message.role === 'developer').map(message => typeof message.content === 'string' ? message.content : JSON.stringify(message.content ?? '')).join('\n');
       const users = messages.filter(message => message.role === 'user').map(message => typeof message.content === 'string' ? message.content : JSON.stringify(message.content ?? ''));
-      requests.push({ model: data.model, text, system, images: imageSizes(messages), users });
+      // The tools offered in this request, by name (OpenAI-compatible "tools": [{type, function: {name}}]).
+      const tools = (Array.isArray(data.tools) ? data.tools : []).map(tool => tool?.function?.name ?? tool?.name).filter(Boolean);
+      requests.push({ model: data.model, text, system, images: imageSizes(messages), users, tools });
       // A real provider refuses an image with a side of 10 px or less, with this text (#17).
       const tiny = imageSizes(messages).find(([width, height]) => Math.min(width, height) <= 10)
         ?? (fault.refuseImages ? imageSizes(messages)[0] : undefined);

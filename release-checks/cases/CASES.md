@@ -1044,7 +1044,7 @@ Data: Runner secrets JOUZU_QA_SHISA_KEY (paid Shisa.AI QA account) and JOUZU_QA_
 |---|---|---|
 | 1 | Ask for an image in en and in ja. | An image is made each time. |
 | 2 | Choose the other provider and ask again. | An image is made. |
-| 3 | Use a key that is not valid. | A clear message says what is wrong, and the tool's row shows it failed. |
+| 3 | Use a key that is not valid, open Settings > Tools, then ask for an image. | The Tools card says in plain words that no provider can make images; the image tool is not offered to the model and nothing in the chat is shown as a failure. |
 | 4 | With the paid account, switch off Enable image generation in Settings > Tools and ask for an image. | The image tool is not called. |
 | 5 | With both accounts signed in and ChatGPT chosen as the image provider, remove ChatGPT (its sign-in gone) and open Settings > Tools. | The card shows the provider now in effect (Shisa.AI) and an image is made with it, or the card says no provider is available. Image generation is never off while the card shows it on (#249). |
 | 6 | Then switch Enable image generation off. | It stays off and is saved; no message asks for a provider (#249). |

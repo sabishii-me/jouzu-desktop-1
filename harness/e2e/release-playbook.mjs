@@ -998,15 +998,33 @@ async function askImage(c, prompt) {
 /** A clear message names the problem in words a person can act on; never a bare status code or stack. */
 const IMAGE_WORDS = /sign in|signed in|plan does not include|out of credit|cannot use image generation|could not be reached|busy/i;
 const rawImageError = /\bHTTP \d{3}\b|^\s*\{|Error:|at .+\.m?js:\d+/;
+/** What the Tools card must say when no chosen provider can make images: that images cannot be made, or why. */
+const CARD_WORDS = { en: /no image provider|not available|unavailable|cannot|can't|not valid|invalid|could not/i, ja: /画像プロバイダーが(追加されていません|ありません)|利用できません|できません|無効/ };
 
 release("IMG-001 The image tool with a paid account and with ChatGPT", "U10", "With a valid key the image tool makes an image (in each language, with Shisa.AI and with ChatGPT); with a key that is not valid the person gets a clear message.", async c => {
-  // A key that is not valid: needs no account, so it always runs.
+  // A key that is not valid: needs no account, so it always runs. The image tool is offered in a turn only
+  // when the chosen provider can make images, so what the person sees is the Tools card saying what is wrong,
+  // and the tool is not offered to the model (the fixture model is scripted and would call it anyway).
   await signInWith({ shisa: { type: "api_key", key: "jouzu-qa-not-a-valid-key" } }, { provider: "shisa" });
-  const refused = await askImage(c, "IMAGE:shisa draw a red circle");
-  if (!refused.found) c.fail(`with a key that is not valid the image tool never ran (tools shown: ${refused.chips.join(", ") || "none"})`);
-  else if (!refused.error) c.fail(`with a key that is not valid the image tool did not fail: "${refused.text.slice(0, 160)}"`);
-  else if (!IMAGE_WORDS.test(refused.text) || rawImageError.test(refused.text)) c.fail(`with a key that is not valid the message is not clear: "${refused.text.slice(0, 200)}"`);
-  if (refused.found && !refused.chips.some(label => / · failed$/.test(label))) c.fail(`the image tool's failure is not shown on its tool row (rows: ${refused.chips.join(", ")})`);
+  {
+    const card = await openSettings({ en: "Tools", ja: "ツール" }[lang]);
+    await sleep(3_000);
+    const text = (await card.innerText().catch(() => "")).replace(/\s+/g, " ");
+    await shot(c, "invalid-key-tools");
+    await page.keyboard.press("Escape");
+    c.note(`with a key that is not valid the Tools card shows: "${text.slice(0, 300)}"`);
+    const imageCard = text.match(/(image[^]*)/i)?.[1] ?? text;
+    if (!CARD_WORDS[lang].test(imageCard)) c.fail(`with a key that is not valid the Tools card does not say that images cannot be made or why: "${text.slice(0, 240)}"`);
+    if (rawImageError.test(imageCard)) c.fail(`with a key that is not valid the Tools card shows raw technical text: "${text.slice(0, 240)}"`);
+    const before = (await requests()).length;
+    await freshSession();
+    await typeAndSend("draw a red circle (no IMAGE script: a plain request)");
+    await idle(60_000);
+    const sent = (await requests()).slice(before);
+    if (!sent.length) c.fail("with a key that is not valid the request never reached the model");
+    else if (sent.some(request => (request.tools ?? []).includes("generate_image"))) c.fail("with a key that is not valid the image tool is still offered to the model");
+    for (const item of await problems()) c.fail(`with a key that is not valid a problem is shown in the chat: "${item.text}"`);
+  }
   const missing = ["JOUZU_QA_SHISA_KEY", "JOUZU_QA_CHATGPT_AUTH"].filter(name => !process.env[name]);
   if (process.env.JOUZU_QA_SHISA_KEY) {
     await signInWith({ shisa: { type: "api_key", key: process.env.JOUZU_QA_SHISA_KEY } }, { provider: "shisa" });
