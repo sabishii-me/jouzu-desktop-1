@@ -4326,8 +4326,6 @@ mod session_tests {
     /// saved environment changes, an open idle session runs in a new runtime
     /// with the new values, on the same session file; a change that is not to
     /// the environment keeps its runtime.
-    /// Saved variables live in the Windows protected store, so this runs on Windows.
-    #[cfg(windows)]
     #[tokio::test]
     async fn an_environment_change_gives_an_open_session_a_runtime_with_the_new_values() {
         let starts = tempfile::NamedTempFile::new().unwrap();

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { expect as expectBase, type Locator } from '@playwright/test';
-import { UI_BASE, stubHost, type HostStub } from './host-control';
+import { UI_BASE, stubHost, stubHostControl, emptyControlState, type HostStub } from './host-control';
 
 // An error reads as one sentence that says what failed; the raw text is behind Details.
 async function expectError(alert: Locator, sentence: string, raw: string) {
@@ -306,4 +306,51 @@ test('the terminal command row names what answers and takes precedence only when
  // Putting the previous one back is offered as its own action.
  await row.getByRole('button').click();
  await expect(row.getByRole('button')).toBeVisible();
+});
+
+// #277: saved variables are kept on every system. The card is disabled, with
+// the host's reason, only after the host refused a save because this system
+// cannot keep them.
+test('the Environment card is disabled with its reason only when the host cannot keep saved variables', async ({ page }) => {
+  const reason = 'This file system cannot keep the settings file private to this user (mode 644)';
+  await stubHostControl(page, body => {
+    if (body.action === 'environment') throw Object.assign(new Error(reason), { code: 'environment-storage-unavailable' });
+    return emptyControlState;
+  });
+  await page.addInitScript(() => localStorage.setItem('jouzu.ui.language', 'en'));
+  await page.goto(UI_BASE);
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('tab', { name: 'Environment', exact: true }).click();
+  const add = dialog.getByRole('button', { name: 'Add variable', exact: true });
+  const save = dialog.getByRole('button', { name: 'Save', exact: true });
+  await expect(add).toBeEnabled();
+  await expect(dialog.getByRole('note')).toHaveCount(0);
+  await add.click();
+  await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill('TEST_TOKEN');
+  await dialog.getByLabel('Value', { exact: true }).fill('x');
+  await save.click();
+  await expect(dialog.getByRole('alert')).toContainText('This system cannot keep saved environment variables. Nothing was saved.');
+  await expect(dialog.getByRole('note')).toHaveText(`Saved environment variables cannot be kept on this system, so this setting is turned off. Set them in the environment that starts Jouzu Desktop. ${reason}`);
+  await expect(add).toBeDisabled();
+  await expect(save).toBeDisabled();
+});
+
+test('a save that fails for another reason leaves the Environment card usable', async ({ page }) => {
+  await stubHostControl(page, body => {
+    if (body.action === 'environment') throw new Error('Cannot save environment settings');
+    return emptyControlState;
+  });
+  await page.addInitScript(() => localStorage.setItem('jouzu.ui.language', 'en'));
+  await page.goto(UI_BASE);
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('tab', { name: 'Environment', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Add variable', exact: true }).click();
+  await dialog.getByRole('textbox', { name: 'Name', exact: true }).fill('TEST_TOKEN');
+  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(dialog.getByRole('alert')).toContainText('The environment variables were not saved.');
+  await expect(dialog.getByRole('note')).toHaveCount(0);
+  await expect(dialog.getByRole('button', { name: 'Add variable', exact: true })).toBeEnabled();
+  await expect(dialog.getByRole('button', { name: 'Save', exact: true })).toBeEnabled();
 });

@@ -19,7 +19,8 @@ export type HostStub = {
  * host's /v1 API is answered at the network boundary. Without this the dev
  * server answers every /v1 path with index.html and the UI reads HTML as data.
  * `control` plays the configuration service: it gets `{ action, ...fields }` for
- * each queued operation and answers the settings (or throws to fail it). The
+ * each queued operation and answers the settings (or throws to fail it; an
+ * error with a `code` fails with that code). The
  * stub plays the host's queue around it: `POST /v1/config/{kind}` is accepted at
  * once, operations run one at a time, and `app.updated` carries the snapshot.
  * A `modelReady` field in the answer is the fixture's runtime: it answers one
@@ -101,7 +102,9 @@ export async function stubHost(
         result = { operationId, ok: true, code: null, params: catalog ? { catalog } : {}, text: null };
       } catch (error) {
         const text = String((error as Error)?.message ?? error);
-        result = { operationId, ok: false, code: text === "cancelled" ? "config-cancelled" : "config-failed", params: {}, text };
+        // An error that carries a `code` fails with that code, as a host save refused with its own code.
+        const code = typeof (error as { code?: unknown })?.code === "string" ? (error as { code: string }).code : null;
+        result = { operationId, ok: false, code: code ?? (text === "cancelled" ? "config-cancelled" : "config-failed"), params: {}, text };
       }
       // A configuration change: a new generation, nothing answered for it yet.
       const changed = kind !== "status" && result.ok;
