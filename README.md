@@ -9,8 +9,9 @@ Independent QA for Jouzu Desktop. This repository holds:
   (`harness/run/`);
 - the **playbooks**: the code of each case (`harness/e2e/`), and the world they
   run in (`harness/e2e-runtime/`);
-- the **UI atlas** tools: every state of a version as a screenshot plus the
-  words on screen (`tools/atlas-*.mjs`, `harness/e2e/ui-states.mjs`).
+- the **UI atlas**: every state of a version as a screenshot plus the words on
+  screen, and its viewer (`tools/atlas-*.mjs`, `harness/e2e/ui-states.mjs`,
+  `viewer/`).
 
 Nothing here ships to users, and the product repository holds no images.
 
@@ -52,8 +53,11 @@ scenarios that use them live here.
 | `harness/e2e/host-timing.mjs` | The host's own share of a reply, read from `host.log` (the host gate, #129). |
 | `harness/e2e/playbook-report.mjs` | HTML + JSON report of one playbook run started without the runner, with the host gate. |
 | `harness/e2e/ui-states.mjs` | The UI state tour for the atlas: records each screen in the states a person meets. Judges nothing. |
-| `tools/atlas-build.mjs` | Adds one run's states to `atlas/` for a version (`atlas/` is created by it; it is not in the repository yet). |
+| `tools/atlas-build.mjs` | Adds one run's states to `atlas/` for a version. |
 | `tools/atlas-diff.mjs` | Lists states that appeared, disappeared, look or say something different between two versions. |
+| `viewer/index.html` | Open from disk to browse a version of the atlas or compare two. |
+| `atlas/blobs/` | Screenshots stored once by SHA-256 (Git LFS). |
+| `atlas/versions/<version>/index.json` | Each state of that version: id, language, device, theme, image, words. |
 | `tools/scan-public.mjs` | Checks files about to be committed for keys, tokens, personal folders and private names. |
 
 ## Run a release candidate's cases
@@ -130,9 +134,15 @@ Every change it lists must be marked **intended** (name the issue or PR) or a
 **regression**. An unmarked change or a regression blocks the release. The
 marking is done by QA, not by whoever wrote the change.
 
+## Viewer
+
+Open `viewer/index.html` from disk. Pick a version, optionally a version to
+compare with, and the language, device and theme. "Only changed" shows the
+states that differ, older image first.
+
 ## State of the atlas
 
-The atlas viewer is not in this repository yet. The state tour was written against the 1.1.3/1.1.4 UI (148 states, en/ja,
+No version has been recorded into `atlas/` yet. The state tour was written against the 1.1.3/1.1.4 UI (148 states, en/ja,
 desktop 1280 wide). It has not yet been run against the current develop UI;
 some states may need their steps updated. Devices other than the desktop
 window (web on desktop, iPad, phone), themes other than the default, and

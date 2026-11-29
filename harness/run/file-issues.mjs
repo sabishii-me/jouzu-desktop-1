@@ -40,7 +40,7 @@ if (!args.out) { console.error('--out is required'); process.exit(2); }
 const out = args.out;
 const repo = typeof args.repo === 'string' ? args.repo : 'shisa-ai/jouzu-desktop';
 const planOnly = Boolean(args['plan-only']);
-const CATALOG_URL = 'https://github.com/sabishii-me/jouzu-desktop-1/blob/claude/project-thread-5d0uzg/release-checks/cases/CASES.md';
+const CATALOG_URL = 'https://github.com/shisa-ai/jouzu-desktop-qa/blob/main/release-checks/cases/CASES.md';
 
 // ---- GitHub ----
 let token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN;
