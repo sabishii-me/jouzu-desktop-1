@@ -419,14 +419,69 @@ add("CHAT-015 Nothing moves while a reply runs", "The baseline for every layout 
   if (await toggle.getAttribute("aria-expanded").catch(() => null) === "false") await toggle.click().catch(() => {});
 }, { langs: ["en"] });
 
+// ---- A new session whose runtime is still starting (#275) ----
+/**
+ * Makes runtimes slow to start (ms) and ends the running ones; once the folder is usable again,
+ * a first new session takes the runtime the host keeps ready, so the next new session's runtime
+ * is a slow one. Answers the host's session ids before that next session, or null (the case
+ * failed). The caller opens the next new session and checks stillStarting() when it judges.
+ */
+async function slowStartSession(c, ms = 20_000) {
+  await control("/runtime/delay", { ms });
+  await control("/runtime/kill", { which: "all" });
+  await sleep(3_000);
+  await page.keyboard.press("Escape").catch(() => {});
+  const back = now();
+  let usable = false;
+  while (!usable && now() < back + 120_000) {
+    usable = await newSession().click({ trial: true, timeout: 2_000 }).then(() => true, () => false);
+    if (!usable) await sleep(1_000);
+  }
+  if (!usable) { c.fail(`after its runtimes ended the app was not usable again within 2 min (runtimes start in ${ms / 1000} s)`); await control("/runtime/delay", { ms: 0 }); return null; }
+  c.note(`the app was usable again ${Math.round((now() - back) / 1000) + 3} s after its runtimes ended`);
+  await newSession().click();
+  await textbox().waitFor({ timeout: 10_000 });
+  await typeAndSend(ask().prompt);
+  return new Set((await hostSessions()).map(item => item.sessionId));
+}
+/** The host reports the session made after `before` as starting. Otherwise the case has no verdict (the runner records ERROR). */
+async function stillStarting(c, before) {
+  const fresh = (await hostSessions()).filter(item => !before.has(item.sessionId));
+  const runtimes = await control("/runtime/starting", {});
+  c.note(`when judged: the host reports the new session as ${fresh.map(item => item.status).join(", ") || "absent"}; runtimes ${runtimes.starting} starting, ${runtimes.started} started`);
+  if (fresh.some(item => item.status === "starting")) return true;
+  c.record.skipped = true;
+  c.note("no verdict: the new session's runtime was not starting when the screen was judged (#275)");
+  await control("/runtime/delay", { ms: 0 });
+  return false;
+}
+/** The host's sessions as it reports them (GET /v1/sessions), called from the app's page as the app calls it. */
+async function hostSessions() {
+  return page.evaluate(async () => {
+    const endpoint = window.__JOUZU_HOST__ ?? { baseUrl: location.origin, token: "" };
+    const response = await fetch(`${endpoint.baseUrl}/v1/sessions`, { headers: endpoint.token ? { authorization: `Bearer ${endpoint.token}` } : {}, credentials: "include" });
+    const body = await response.json().catch(() => null);
+    return Array.isArray(body) ? body : body?.sessions ?? [];
+  }).catch(() => []);
+}
+
 // ---- Stop at every stage ----
 async function stopCase(c, prepare, stage) {
-  await freshSession();
-  await prepare();
+  let before = null;
+  if (stage === "starting") {
+    before = await slowStartSession(c);
+    if (!before) return;
+    await newSession().click();
+    await textbox().waitFor({ timeout: 10_000 });
+  } else {
+    await freshSession();
+    await prepare();
+  }
   const prompt = stage === "streaming" ? "LONG reply to be stopped" : ask().prompt;
   await typeAndSend(prompt);
   if (stage === "streaming") await page.waitForFunction(SEL => /line 3\b/.test(document.querySelector(SEL.conversation)?.textContent ?? ""), SEL, { timeout: 30_000 }).catch(() => c.fail("the reply never started writing"));
   if (stage === "waiting") await sleep(1_500);
+  if (stage === "starting" && !await stillStarting(c, before)) return;
   const start = now();
   await stopButton().click({ timeout: 3_000 }).catch(() => c.fail(`no Stop to press (${stage})`));
   const back = await idle(10_000);
@@ -465,7 +520,7 @@ add("REG-145 A message sent right after Stop", "A message sent the moment Stop g
 }, { langs: ["en"] });
 add("CHAT-017 Stop while the provider has not answered", "A provider that hangs must never trap the session: Stop gives Send back.", c => stopCase(c, () => fault({ hang: true }), "waiting"), { langs: ["en"] });
 add("CHAT-018 Stop while the reply is writing", "Stop during output keeps what was written and gives Send back.", c => stopCase(c, async () => {}, "streaming"), { langs: ["en"] });
-add("CHAT-019 Stop while a new session's runtime is still starting", "Stop during a slow start leaves a usable session.", c => stopCase(c, async () => { await control("/runtime/delay", { ms: 6_000 }); await control("/runtime/kill", { which: "all" }); await sleep(1_000); }, "starting"), { langs: ["en"] });
+add("CHAT-019 Stop while a new session's runtime is still starting", "Stop during a slow start leaves a usable session.", c => stopCase(c, async () => {}, "starting"), { langs: ["en"] });
 
 add("CHAT-020 Stop with a message waiting in the queue", "The waiting message is kept (Continue or Discard), never lost or sent twice.", async c => {
   await freshSession();
@@ -551,12 +606,10 @@ add("RT-003 Runtime keeps crashing", "A runtime that dies again and again ends i
 }, { langs: ["en", "ja"] });
 
 add("RT-004 Runtime slow to start, a new session is sendable at once", "On a slow or busy computer the runtime may take seconds; the person can still type and send at once, and the message is answered when it is ready.", async c => {
-  await control("/runtime/delay", { ms: 8_000 });
-  // Runtimes already started (the warm pool) would hide the slow start: end them, so the
-  // new session's runtime starts now, slowly.
-  await control("/runtime/kill", { which: "all" });
-  await sleep(1_000);
-  await page.keyboard.press("Escape").catch(() => {});
+  // Runtimes already started would hide the slow start: the new session's runtime must be one
+  // still starting, and the host must say so when the case judges (#275).
+  const before = await slowStartSession(c);
+  if (!before) return;
   const click = now();
   await newSession().click();
   await textbox().waitFor({ timeout: 10_000 });
@@ -570,8 +623,9 @@ add("RT-004 Runtime slow to start, a new session is sendable at once", "On a slo
   await sendButton().waitFor({ timeout: 15_000 });
   const { own } = await sendTimed(prompt);
   c.metric("ownMessageMs", own ?? -1);
+  if (!await stillStarting(c, before)) return;
   if (own === null || own > 100) c.fail(`own message took ${own === null ? "over 10 s" : `${Math.round(own)} ms`} (limit 100 ms)`);
-  if (!await replyArrives(answer, 40_000)) c.fail("the message sent during the slow start got no reply within 40 s");
+  if (!await replyArrives(answer, 60_000)) c.fail("the message sent during the slow start got no reply within 60 s");
   c.metric("newSessionToReplyMs", now() - click);
   const shown = await problems();
   if (shown.length) c.fail(`a slow start was shown as a problem: ${shown.map(item => item.text).join(" | ")}`);
@@ -914,24 +968,28 @@ add("REG-214 A finished reply is not shown as Interrupted", "After a normal turn
 }, { langs: ["en", "ja"] });
 
 add("REG-177 Send while a new session's runtime starts", "On a slow start the message is sent at once, the session is listed at once, Stop is offered and Steer is not.", async c => {
-  await control("/runtime/delay", { ms: 8_000 });
-  await control("/runtime/kill", { which: "all" });
-  await sleep(1_000);
-  await page.keyboard.press("Escape").catch(() => {});
+  // The precondition is established and checked, not assumed (#275): the host must report the
+  // session as starting when the screen is judged, because Steer is right once it has started.
+  const before = await slowStartSession(c);
+  if (!before) return;
   await newSession().click();
   await textbox().waitFor({ timeout: 10_000 });
   const { prompt, answer } = ask();
   const start = await typeAndSend(prompt);
   const listed = await sidebar().getByText(prompt, { exact: false }).first().waitFor({ timeout: 2_000 }).then(() => now() - start, () => null);
   c.metric("sendToListedMs", listed ?? -1);
+  const steer = await page.getByRole("button", { name: namedMore("steer") }).count();
+  const steerWords = /Enter to steer/i.test(await outsideConversation());
+  const stop = await stopButton().isVisible().catch(() => false);
+  if (!await stillStarting(c, before)) return;
+  await control("/runtime/delay", { ms: 0 });
   if (listed === null) c.fail("#177: the session sent while its runtime starts is not in the list within 2 s");
-  if (await page.getByRole("button", { name: namedMore("steer") }).count()) c.fail("#179: Steer is offered while the session's runtime starts");
-  if (/Enter to steer/i.test(await outsideConversation())) c.fail("#179: the composer says Jouzu reads it at its next step while nothing runs");
-  if (!await stopButton().isVisible().catch(() => false)) c.fail("#232: no Stop while the runtime starts");
-  if (!await replyArrives(answer, 40_000)) c.fail("the message sent during the slow start got no reply within 40 s");
+  if (steer) c.fail("#179: Steer is offered while the session's runtime starts");
+  if (steerWords) c.fail("#179: the composer says Jouzu reads it at its next step while nothing runs");
+  if (!stop) c.fail("#232: no Stop while the runtime starts");
+  if (!await replyArrives(answer, 60_000)) c.fail("the message sent during the slow start got no reply within 60 s");
   const times = await sidebar().getByText(prompt, { exact: false }).count();
   if (times !== 1) c.fail(`#177: the session is listed ${times} times after the reply`);
-  await control("/runtime/delay", { ms: 0 });
 }, { langs: ["en", "ja"] });
 
 add("REG-162 Waiting messages come back paused after a restart", "A message waiting in the queue is kept across a restart of the app, paused, with Continue and Discard; Continue sends it once.", async c => {
