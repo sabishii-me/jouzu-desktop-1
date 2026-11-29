@@ -311,11 +311,31 @@ release candidate. Between rounds, development works on its own.
 
 ### 9.3 Hotfix
 
-A hotfix goes through a fast QA process. It is still QA: a hotfix is never
-released without it.
+**When.** A released version has a serious defect that people are hitting,
+and the fix cannot wait for the next milestone.
 
-**Open for the product owner:** what the fast QA process contains (which
-suites, cases, platforms and languages, and which exit criteria apply).
+**Why.** To fix that one defect and get the fix to people quickly. A hotfix is
+never released without QA.
+
+**What QA verifies.**
+
+1. The defect is fixed: the hotfix's confirmation case and its regression
+   case pass.
+2. The fix broke nothing else: the full suite runs on every platform and
+   language, and each result is compared with the baseline of the released
+   version the hotfix patches.
+
+**Verdict.**
+
+- The hotfix fails as soon as any case is worse than that baseline, or the
+  defect is not fixed. QA stops the hotfix there and it goes back to
+  development.
+- The hotfix passes only when the full suite has run, no case is worse than
+  the baseline, and the defect is fixed.
+
+**Scope.** Defects the released version already had are out of scope. QA does
+not chase them or file issues for them in a hotfix round; they belong to the
+normal milestone.
 
 ## 10. Exit criteria
 
