@@ -41,6 +41,8 @@ language is in scope.
 8. **Fix the harness, not the scope.** When the harness cannot run something,
    the harness is fixed; the case is never dropped and a machine is never
    refused.
+9. **QA and development are decoupled.** Neither waits for the other
+   (section 9.1).
 
 ## 3. Test layers
 
@@ -203,8 +205,10 @@ Security problems go privately to the maintainers, never to an issue.
 
 ### 8.3 Severity
 
-Set by the product owner per issue; QA and developers propose. Severity is by
-impact on the person, never by whether the last release had it too.
+QA sets the severity label on the issue when it files or triages it, S1 and
+S2 included. The product owner reviews labels on GitHub and may change any of
+them; nothing waits for that review. Severity is by impact on the person,
+never by whether the last release had it too.
 
 | Level | Label | Meaning | Examples |
 |---|---|---|---|
@@ -226,6 +230,21 @@ impact on the person, never by whether the last release had it too.
 
 ## 9. Release candidate process
 
+### 9.1 QA and development do not wait for each other
+
+- QA runs from the last merged commit of the QA repository. A harness or case
+  change still under review never blocks a release candidate's run, its
+  triage, or development; it is used by the first run that starts after it
+  merges.
+- Development never waits on QA: not on a run finishing, a report, or a
+  harness change.
+- The release candidate under test is never changed while it is tested.
+  Fixes go into a later candidate.
+- Code changes for fixes start only when the product owner says so. Root
+  cause and fix plan on the issue (section 8.4) are written without waiting.
+
+### 9.2 Steps
+
 1. **Change list**: every PR merged since the last release candidate, and
    what each touches (UI, host, runtime, packaging, platform).
 2. **Impact**: per change, the scenarios it touches and the cases that cover
@@ -233,7 +252,8 @@ impact on the person, never by whether the last release had it too.
 3. **Plan**: `release-checks/<version>/plan.json`: suite A (every automated
    case on every platform and language), suite B (one confirmation per fix in
    this candidate), suite C (new features), suite D (install, update, first
-   run). It names one commit of the QA repository. Once the plan is approved,
+   run). It names one commit of the QA repository: the last merged one when the
+   plan is written. Once the plan is approved,
    plan, cases and runner are frozen; any change is a new plan version, and
    the affected part runs again.
 4. **Entry criteria** (all must hold before the run starts):
@@ -252,9 +272,10 @@ impact on the person, never by whether the last release had it too.
 8. **Report**: one report per machine role, then one summary: product defects
    first, then main-scenario coverage per platform and language, then harness
    defects, then the exit criteria one by one.
-9. **Triage**: root cause and proposed severity on each issue.
-10. **Decision**: the product owner ships, or the fixes go into the next
-    candidate, which starts again at step 1.
+9. **Triage**: follows the run at once, with no approval step: root cause
+   and severity label on each issue (sections 8.3, 8.4).
+10. **Decision**: the product owner ships, or says to start the fixes; they
+    go into the next candidate, which starts again at step 1.
 
 ## 10. Exit criteria
 
@@ -275,10 +296,22 @@ A release candidate ships only when all of these hold:
 
 | Role | Does | Does not |
 |---|---|---|
-| Product owner | Sets severity, release scope and thresholds; approves plans; decides to ship | Run or watch tests |
+| Product owner | Sets release scope and thresholds; approves plans; reviews and may change severity labels; says when fixes start; decides to ship; merges changes to this specification | Run or watch tests; set severity before work can go on |
 | Developers | Write L1–L3 tests with each change; fix product defects; write root causes | Change cases, baselines or verdicts in the QA repo |
-| QA | Owns L4–L6, the harness, the plans and the reports; files issues; proposes severity | Fix product code; decide severity or shipping |
+| QA | Owns L4–L6, the harness, the plans and the reports; files issues; sets severity labels; triages | Fix product code; decide shipping |
 | Maintainers | Merge in both repositories; publish candidates | Merge their own change as intended in the atlas |
+
+### 11.1 Steps that need the product owner
+
+Only these:
+
+1. Approving a round's plan.
+2. Deciding to ship.
+3. Saying when code changes for fixes start.
+4. Merging a change to this specification.
+
+Everything else (running, filing, severity labels, triage, root cause,
+reports, harness work) proceeds without the product owner.
 
 ## 12. Changing this specification
 
