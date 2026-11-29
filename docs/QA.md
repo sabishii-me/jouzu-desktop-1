@@ -258,6 +258,9 @@ impact on the person, never by whether the last release had it too.
 
 ## 9. Cycles
 
+A milestone is a release. QA tests the release candidates of each release
+milestone.
+
 QA and development run separate cycles. A QA round tests one milestone
 release candidate. Between rounds, development works on its own.
 
@@ -305,6 +308,14 @@ release candidate. Between rounds, development works on its own.
    written. Development takes them from here (section 9.1).
 10. **Decision**: the product owner ships, or the milestone goes on and its
     next release candidate starts a new round at step 1.
+
+### 9.3 Hotfix
+
+A hotfix goes through a fast QA process. It is still QA: a hotfix is never
+released without it.
+
+**Open for the product owner:** what the fast QA process contains (which
+suites, cases, platforms and languages, and which exit criteria apply).
 
 ## 10. Exit criteria
 
