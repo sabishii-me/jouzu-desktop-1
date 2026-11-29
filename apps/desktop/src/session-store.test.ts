@@ -543,6 +543,26 @@ describe("SessionStore", () => {
     expect(store.snapshot.projection.messages[0].content).toEqual([{ type: "text", text: "look" }, image]);
   });
 
+  it("Stop withdraws a send without its receipt only if the host has not taken it (#272)", async () => {
+    let release: () => void = () => {};
+    const session = fakeSession();
+    const calls: string[] = [];
+    session.interrupt = async () => { calls.push("interrupt"); };
+    session.cancel = async (id: string, options?: { unsent?: boolean }) => { calls.push(`cancel:${id}:${options?.unsent ? "unsent" : "remove"}`); };
+    session.send = async message => { await new Promise<void>(resolve => { release = resolve; }); session.sent.push(message); return { messageId: "m-2", receipt: "queued", waiting: true }; };
+    const store = SessionStore.attach(session);
+    session.emit(event(1, "session.updated", { status: "running", activeTurn: { turnId: "m-1", origin: "user", clientMessageId: "c-1", phase: "running" }, queue: [] }));
+    const sending = store.send("two", [], "c-2");
+    // The host has queued it; its receipt is still on the way when Stop is pressed.
+    await store.stop();
+    expect(calls.sort()).toEqual(["cancel:c-2:unsent", "interrupt"]);
+    release();
+    await sending;
+    session.emit(event(2, "session.updated", { status: "idle", activeTurn: null, queue: [{ clientMessageId: "c-2", text: "two", state: "returned", images: 0 }] }));
+    expect(store.snapshot.outbox).toEqual([]);
+    expect(store.snapshot.queue).toEqual([{ clientMessageId: "c-2", text: "two", state: "returned", images: 0 }]);
+  });
+
   it("gives a waiting message back for editing and removes it from the queue", async () => {
     const session = fakeSession();
     const cancelled: string[] = [];

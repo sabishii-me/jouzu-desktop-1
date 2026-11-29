@@ -221,7 +221,7 @@ export interface SessionApi {
   messages(sessionPath: string, page?: { limit?: number; before?: number }): Promise<SavedMessagesPage>;
   send(sessionId: string, message: OutgoingMessage): Promise<Receipt>;
   interrupt(sessionId: string): Promise<void>;
-  cancel(sessionId: string, clientMessageId: string): Promise<void>;
+  cancel(sessionId: string, clientMessageId: string, options?: { unsent?: boolean }): Promise<void>;
   queue(sessionId: string, action: "continue" | "discard" | "retry"): Promise<void>;
   stop(sessionId: string): Promise<void>;
   update(sessionPath: string, change: { pinned?: boolean; archived?: boolean; title?: string }): Promise<SessionSummary | unknown>;

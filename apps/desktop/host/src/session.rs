@@ -4536,6 +4536,23 @@ impl Session {
         }
     }
 
+    /// Stop withdraws the sends a window still shows as "sending" (#272). The
+    /// window's copy is only a copy: a message the host already took is the
+    /// host's, and Stop never removes it. One that waits in the queue stays
+    /// there (Stop returns it to the user, to continue or discard); one that is
+    /// the run in progress is stopped; one the host has not seen is dropped
+    /// when it arrives.
+    pub fn withdraw_unsent(&self, client_message_id: &str) -> Result<Value, ApiError> {
+        let queued = self
+            .queue_guard()
+            .iter()
+            .any(|item| item.client_message_id() == Some(client_message_id));
+        if queued {
+            return Ok(json!({ "status": "kept" }));
+        }
+        self.cancel_message(client_message_id)
+    }
+
     pub fn cancel_message(&self, client_message_id: &str) -> Result<Value, ApiError> {
         if self.run_client_message().as_deref() == Some(client_message_id) {
             // The message is the run in progress: cancelling it is a Stop.

@@ -934,6 +934,9 @@ async fn cancel_session(
     Json(request): Json<CancelRequest>,
 ) -> Result<Json<Value>, ApiError> {
     let session = state.sessions.get(&id).ok_or_else(session_not_found)?;
+    if request.unsent {
+        return Ok(Json(session.withdraw_unsent(&request.client_message_id)?));
+    }
     Ok(Json(session.cancel_message(&request.client_message_id)?))
 }
 
@@ -960,6 +963,10 @@ struct QueueRequest {
 struct CancelRequest {
     #[serde(rename = "clientMessageId")]
     client_message_id: String,
+    /// Stop's withdrawal of a send the window has no receipt for: a message
+    /// the host already took is kept (`withdraw_unsent`).
+    #[serde(default)]
+    unsent: bool,
 }
 
 async fn stop_session(
@@ -3717,6 +3724,55 @@ mod session_tests {
     /// session's run like any other: it streams, it is shown, and a message
     /// sent during it is steered into it, never written as a new prompt (which
     /// the runtime refuses: "Agent is already processing").
+    /// #272: a window shows a message as "sending" until its send request
+    /// returns, and Stop withdraws what it shows as sending. When the host has
+    /// already taken the message into the queue, that withdrawal arrives after
+    /// it: the message is the host's, and Stop keeps it, returned to the user
+    /// to continue or discard. Removing a waiting message stays a separate,
+    /// explicit request.
+    #[tokio::test]
+    async fn stop_keeps_a_waiting_message_the_window_still_shows_as_sending() {
+        let prompts = tempfile::NamedTempFile::new().unwrap();
+        let prompt_log = prompts.path().to_str().unwrap().to_string();
+        let (manager, _home, workspace) = manager_with_env(
+            200,
+            &[
+                ("FAKE_RUNTIME_STEPS", "2"),
+                ("FAKE_RUNTIME_HANG_TOOL", "1"),
+                ("FAKE_RUNTIME_PROMPT_LOG", &prompt_log),
+            ],
+        );
+        let session = manager
+            .create(workspace.path().to_str().unwrap(), None, None)
+            .unwrap();
+        wait_status(&session, Status::Idle).await;
+        let app = app(manager.clone());
+        session.send("first", "one").unwrap();
+        wait_until(|| session.history(50, None)["messages"].as_array().is_some_and(|rows| rows.iter().any(|row| row["kind"] == "assistant"))).await;
+        assert_eq!(session.send("second", "two").unwrap()["waiting"], true);
+        // Stop, as a window sends it before the receipt for "two" came back.
+        let cancel = format!("/v1/sessions/{}/cancel", session.id);
+        let (status, body) = post_json(app.clone(), &cancel, json!({ "clientMessageId": "second", "unsent": true })).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["status"], "kept", "{body}");
+        let (status, body) = post_json(app.clone(), &format!("/v1/sessions/{}/interrupt", session.id), json!({})).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        wait_until(|| session.status() == Status::Idle).await;
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        let summary = session.summary();
+        assert_eq!(queue_texts(&session), vec!["two"], "{summary}");
+        assert_eq!(summary["queue"][0]["state"], "returned", "{summary}");
+        // A send the host never saw is still dropped when it arrives.
+        let (status, body) = post_json(app.clone(), &cancel, json!({ "clientMessageId": "third", "unsent": true })).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(session.send("third", "three").unwrap()["receipt"], "cancelled");
+        // Removing a waiting message on purpose still removes it.
+        let (status, body) = post_json(app.clone(), &cancel, json!({ "clientMessageId": "second" })).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        assert_eq!(body["status"], "cancelled", "{body}");
+        assert!(queue_texts(&session).is_empty());
+    }
+
     #[tokio::test]
     async fn a_message_sent_during_a_run_the_runtime_started_steers_it() {
         let prompts = tempfile::NamedTempFile::new().unwrap();

@@ -63,7 +63,8 @@ export interface SessionPort {
   history(page?: { limit?: number; before?: number }): Promise<HistoryPage>;
   send(message: { clientMessageId: string; text: string; attachments?: Attachment[] }): Promise<Receipt>;
   interrupt(): Promise<void>;
-  cancel(clientMessageId: string): Promise<void>;
+  /** `unsent`: Stop withdrawing a send it has no receipt for; a message the host already took stays. */
+  cancel(clientMessageId: string, options?: { unsent?: boolean }): Promise<void>;
   queue(action: "continue" | "discard" | "retry"): Promise<void>;
   stop(): Promise<void>;
   detach(): void;
@@ -603,8 +604,8 @@ export class SessionStore {
   }
 
   /**
-   * Stop: cancel the messages this window is still sending (the host drops one
-   * it has not seen yet), then ask the host to stop the run in progress,
+   * Stop: withdraw the messages this window is still sending (the host drops one
+   * it has not seen yet and keeps one it already queued), then ask the host to stop the run in progress,
    * whoever started it. The host decides how and reports it: the run's phase
    * ("cancelling") and its end arrive in its snapshot.
    */
@@ -615,7 +616,9 @@ export class SessionStore {
     if (turn || pending.length) this.markShown("stop.shown", turn?.clientMessageId ?? pending[0]?.clientMessageId);
     try {
       await Promise.all([
-        ...pending.map(entry => this.session.cancel(entry.clientMessageId)),
+        // Withdrawn only if the host has not taken it yet: its receipt can still be on
+        // its way, and a message the host already queued is the host's to keep (#272).
+        ...pending.map(entry => this.session.cancel(entry.clientMessageId, { unsent: true })),
         ...(turn ? [this.session.interrupt()] : []),
       ]);
     } catch (error) {

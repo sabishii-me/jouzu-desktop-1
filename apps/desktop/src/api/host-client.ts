@@ -429,10 +429,10 @@ export class HostClient {
     return this.request(`/v1/sessions/${encodeURIComponent(sessionId)}/interrupt`, { method: "POST" });
   }
 
-  cancel(sessionId: string, clientMessageId: string): Promise<unknown> {
+  cancel(sessionId: string, clientMessageId: string, options: { unsent?: boolean } = {}): Promise<unknown> {
     return this.request(`/v1/sessions/${encodeURIComponent(sessionId)}/cancel`, {
       method: "POST",
-      body: JSON.stringify({ clientMessageId }),
+      body: JSON.stringify(options.unsent ? { clientMessageId, unsent: true } : { clientMessageId }),
     });
   }
 

@@ -64,8 +64,8 @@ function hostGroups(client: HostClient) {
     async interrupt(sessionId) {
       await client.interrupt(sessionId);
     },
-    async cancel(sessionId, clientMessageId) {
-      await client.cancel(sessionId, clientMessageId);
+    async cancel(sessionId, clientMessageId, options) {
+      await client.cancel(sessionId, clientMessageId, options);
     },
     async queue(sessionId, action) {
       await client.queue(sessionId, action);
