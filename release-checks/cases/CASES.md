@@ -2,7 +2,7 @@
 
 Generated from release-checks/cases/*.yaml by `node harness/run/catalog.mjs --table`. Edit the YAML, not this file.
 
-80 cases: 76 automated, 0 planned, 1 gap, 3 deferred.
+88 cases: 80 automated, 3 planned, 2 gap, 3 deferred.
 
 ## smoke (5)
 
@@ -14,7 +14,7 @@ Generated from release-checks/cases/*.yaml by `node harness/run/catalog.mjs --ta
 | UPD-001 | N2 D-upg-1 | Update from the last release keeps sessions, settings and sign-ins | U2 | high | windows | en, ja | automated (update-playbook.mjs) |
 | START-001 | P1 | Cold start opens the last session | U4 | high | all | en, ja | automated (release-playbook.mjs) |
 
-## main (31)
+## main (37)
 
 | ID | Old | Title | Scenario | Priority | Platforms | Languages | Automation |
 |---|---|---|---|---|---|---|---|
@@ -31,12 +31,17 @@ Generated from release-checks/cases/*.yaml by `node harness/run/catalog.mjs --ta
 | CHAT-013 | P22 | A request held by Flow | U4 | low | all | all | deferred |
 | CHAT-014 | P20 | Web access from this computer and another device | U4 | low | all | all | deferred |
 | UI-001 | P29 | Problems and notices are shown in their place | U4 | high | all | en, ja | automated (release-playbook.mjs) |
+| UI-002 |  | At the smallest window size nothing overlaps or leaves the window | U4 | medium | all | en, ja | automated (release-playbook.mjs) |
+| UI-003 |  | The right panel's divider can be dragged | U4 | medium | all | en, ja | automated (release-playbook.mjs) |
 | INST-002 | D-mac-1 D-linux-1 | First run of the installed package on macOS and Linux | U1 | high | macos, linux | en, ja | automated (release-playbook.mjs) |
 | INST-003 | D-mac-2 D-linux-1 | Quitting or killing the app leaves no host or runtime | U1 | medium | macos, linux | en, ja | automated (release-playbook.mjs) |
 | UPD-002 | D-upg-2 | Update between release candidates keeps data, sign-ins and the runtime | U3 | high | windows | en | automated (update-playbook.mjs) |
 | UPD-003 | D-upg-3 | The install folder after an update is clean | U2 | medium | windows | en | automated (update-playbook.mjs) |
 | UPD-004 | N3 | The app ends for an update while a reply runs | U2 | high | all | en, ja | automated (release-playbook.mjs) |
 | UPD-005 | P18 | Switching the update channel release → QA → release keeps data | U3 | medium | windows | en | automated (update-playbook.mjs) |
+| INST-005 |  | Uninstall keeping or deleting data does what was chosen | U1 | medium | windows | en | planned |
+| INST-006 |  | The first run's download fails with no network, and Retry works | U1 | high | all | en, ja | planned |
+| MCP-001 |  | Add an MCP server, reload it, and let it stop | U8 | medium | all | en, ja | planned |
 | START-002 | P2 | Without a remembered session the folder's latest one opens | U9 | high | all | en, ja | automated (release-playbook.mjs) |
 | SESS-001 | P3 P5 | Sending in an old session keeps it whole | U9 | high | all | en, ja | automated (release-playbook.mjs) |
 | SESS-002 | P4 | An old session of another folder stays in its folder | U11 | high | all | en, ja | automated (release-playbook.mjs) |
@@ -45,6 +50,7 @@ Generated from release-checks/cases/*.yaml by `node harness/run/catalog.mjs --ta
 | SESS-005 | P10 | A background session keeps its state in the list | U4 | medium | all | en, ja | automated (release-playbook.mjs) |
 | SESS-006 | P15 | Thirty open sessions still work | U4 | medium | all | en, ja | automated (release-playbook.mjs) |
 | SESS-007 | P16 | Reloading the window ten times and quitting leaves nothing behind | U4 | medium | all | en, ja | automated (release-playbook.mjs) |
+| SET-004 |  | Changing the language in Settings changes the whole app | U8 | high | all | en, ja | automated (release-playbook.mjs) |
 | SIGN-001 | N4 | Sign in to Shisa.AI and sign out | U5 | high | all | en, ja | automated (release-playbook.mjs) |
 | SIGN-002 | N4 C-mac-models | The model list follows sign-in and sign-out without a restart | U5 | high | all | all | gap: The runtime (jouzu 0.2.5) always fetches the Shisa.AI model list from the fixed api.shisa.ai address and does not use the model-list address the sign-in returns, so a stand-in cannot serve it, and a real account needs a person to approve the sign-in in a browser. |
 | IMG-001 | P19 C-win-image | The image tool with a paid account and with ChatGPT | U10 | high | all | en, ja | automated (release-playbook.mjs) |
@@ -72,7 +78,7 @@ Generated from release-checks/cases/*.yaml by `node harness/run/catalog.mjs --ta
 | FOLD-001 | C-mac-239 #239 | A folder opened through a symlink is listed once | U11 | medium | all | en, ja | automated (release-playbook.mjs) |
 | SEC-001 | #130 | The host token is in no file | U12 | high | all | en | automated (abnormal-playbook.mjs) |
 
-## abnormal (27)
+## abnormal (29)
 
 | ID | Old | Title | Scenario | Priority | Platforms | Languages | Automation |
 |---|---|---|---|---|---|---|---|
@@ -95,6 +101,8 @@ Generated from release-checks/cases/*.yaml by `node harness/run/catalog.mjs --ta
 | RT-003 |  | Runtime keeps crashing | U7 | high | all | en, ja | automated (abnormal-playbook.mjs) |
 | RT-004 |  | Runtime slow to start, a new session is sendable at once | U7 | high | all | en | automated (abnormal-playbook.mjs) |
 | RT-005 |  | Computer asleep for 30 s during a reply | U7 | medium | all | en | automated (abnormal-playbook.mjs) |
+| RT-007 |  | Several sessions start their runtimes at the same time | U7 | high | all | en, ja | automated (release-playbook.mjs) |
+| PROV-008 |  | An exhausted Shisa.AI quota says the quota is used up | U6 | high | all | en, ja | gap: The gateway's answer for an exhausted quota is not decided (#43 open question: today it answers 401 invalid token), so a stand-in cannot answer as the real gateway does. |
 | SESS-009 |  | Old and damaged saved sessions | U9 | medium | all | en, ja | automated (abnormal-playbook.mjs) |
 | SET-001 |  | Rapid settings changes | U8 | medium | all | en | automated (abnormal-playbook.mjs) |
 | SET-002 |  | Settings file cannot be written | U8 | high | all | en, ja | automated (abnormal-playbook.mjs) |
@@ -330,6 +338,31 @@ No floating notice or pop-up at the top; a session's notices appear in one place
 | 2 | In a non-English UI, read the main sentences on screen. | None is in English. |
 | 3 | Measure the page width. | The page never scrolls sideways. |
 
+### UI-002 At the smallest window size nothing overlaps or leaves the window
+
+At the window's smallest size every control can be clicked, nothing is cut off and the page does not scroll sideways.
+
+Before: A session with one answered turn.
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Set the window to its smallest size (960 x 640). | Nothing overlaps or is cut off; no sideways scroll. |
+| 2 | Open the workspace picker. | The same, and the composer stays in the window. |
+| 3 | Open every Settings page. | The same. |
+| 4 | Type a long draft in the composer. | The same, and the composer stays in the window. |
+
+### UI-003 The right panel's divider can be dragged
+
+Dragging the divider between the conversation and the right panel moves both panes and lets go cleanly; closing the panel gives the conversation its width back.
+
+Before: A session with one answered turn.
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Open the right panel and drag the divider both ways, also past the handle. | Both panes follow the pointer and release cleanly. |
+| 2 | Do the same in the smallest window, then send a message. | The drag works; the reply arrives. |
+| 3 | Close the panel. | The conversation takes its full width again. |
+
 ### INST-001 A new user's first run
 
 A person who never used Jouzu opens it. The app prepares its runtime by itself, asks for the languages, offers Shisa.AI sign-in and another provider, and after a provider is saved a new session answers, with no restart and nothing for the person to fix.
@@ -448,6 +481,28 @@ Moving from the release channel to the QA channel and back keeps every session a
 | 1 | Switch to the QA channel and update. | Data is complete. |
 | 2 | Switch back to the release channel and update. | Data is complete. |
 | 3 | On the Stable channel, look at the offer of the older build. | It is offered only as Install Stable, never as Update and restart. |
+
+### INST-005 Uninstall keeping or deleting data does what was chosen
+
+The uninstaller names the real data location; keeping data keeps it, deleting data removes only it.
+
+Before: The app installed by its installer into a throwaway folder and used.
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Uninstall and choose to keep data. | The prompt names the real data location; the data is still there. |
+| 2 | Install again, uninstall and choose to delete data. | The data named is removed, nothing else. |
+
+### INST-006 The first run's download fails with no network, and Retry works
+
+A new user's runtime download that fails for lack of network says in plain words what failed, offers Retry, and Retry finishes once the network is back.
+
+Before: No runtime installed; the app's network blocked.
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Start the app with the network blocked. | The prepare screen says what failed and what to do; Retry is offered; no raw paths or stack traces. |
+| 2 | Unblock the network and press Retry. | The installation finishes and a session answers. |
 
 ### PROV-001 Provider rejects the key while sending
 
@@ -593,6 +648,38 @@ Before: The runtime's files moved away before the app starts.
 Limit: prepare screen shown: 60 s (set by harness (same line as INST-004; not decided))
 
 Limit: installation finished: 9 min (set by harness (same line as INST-001; not decided))
+
+### RT-007 Several sessions start their runtimes at the same time
+
+Sessions whose runtimes start together all start and answer; none fails on a profile lock.
+
+Before: Four saved sessions, the app restarted.
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Open the four sessions and send in each at once. | Every session answers; no profile lock problem is shown or logged. |
+
+### PROV-008 An exhausted Shisa.AI quota says the quota is used up
+
+When the plan's quota is used up the person is told so and what to do, not that the sign-in is invalid; nothing is lost.
+
+Before: Signed in to the Shisa.AI stand-in, which answers the next request as the gateway answers an exhausted quota.
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Send a message. | The problem says the quota is used up and what to do; it does not say the sign-in is invalid; the message is kept. |
+
+### MCP-001 Add an MCP server, reload it, and let it stop
+
+An added MCP server is listed with its scope and its tools work; Reload updates the list without a page reload; a stopped server shows one plain message with a way to recover.
+
+Before: A fixture MCP server the harness starts.
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Add the local MCP server. | Listed with its scope; its tools work in a new session. |
+| 2 | Reload. | The list updates without reloading the page. |
+| 3 | Stop the server. | One plain message where it belongs, with a way to recover; no raw text; no warning on every new session. |
 
 ### START-001 Cold start opens the last session
 
@@ -895,6 +982,18 @@ A broken attachment is refused at the composer with the text kept, never sent ha
 | # | Do | Expect |
 |---|---|---|
 | 1 | Attach a non-image file named .png and send. | It is refused at the composer; the text is kept; nothing is sent. |
+
+### SET-004 Changing the language in Settings changes the whole app
+
+The interface and reply language changed in Settings are saved, every part of the app shows the new language, and the choice is kept after a restart.
+
+Before: The fixture model saved; the run's language set.
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Settings > Language: change the interface language and the reply language to the other language. | Saved with no problem shown. |
+| 2 | Look at the sidebar, Settings and the Tools page. | Every part shows the new language; nothing stays in the old one. |
+| 3 | Restart the app. | The choice is kept. |
 
 ### SIGN-001 Sign in to Shisa.AI and sign out
 

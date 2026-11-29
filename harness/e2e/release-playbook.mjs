@@ -1400,4 +1400,233 @@ release("P25 Automatic retry and context compaction are shown", "U6", "A failed 
   await judgeNoEndlessWait(c);
 });
 
+// ---- U8 / U4 / U7: language, window size, panes, concurrent starts (jouzu-desktop-qa #7-#15) ----
+
+const LANG_WORDS = {
+  en: { tab: "Language", ui: "Interface language", reply: "Jouzu reply language", option: "English", newSession: "New session", settings: "Settings", tools: "Tools", hide: "Hide workspaces", show: "Show workspaces", toggle: "Toggle artifacts panel", resize: "Resize pane", choose: "Choose workspace" },
+  ja: { tab: "言語", ui: "表示言語", reply: "Jouzu の応答言語", option: "日本語", newSession: "新しいセッション", settings: "設定", tools: "ツール", hide: "ワークスペースを隠す", show: "ワークスペースを表示", toggle: "アーティファクトパネルの切り替え", resize: "ペインのサイズを変更", choose: "ワークスペースを選択" },
+};
+const UIW = LANG_WORDS[lang] ?? LANG_WORDS.en;
+/** Lines that are in another language than `target` (en or ja): product and option names aside. */
+function otherLanguageLines(text, target) {
+  const lines = text.split(/\n+/).map(line => line.replace(/\s+/g, " ").trim()).filter(Boolean);
+  const names = /^(English|日本語|简体中文|繁體中文|Shisa\.AI|Jouzu( Desktop)?|OpenAI|ChatGPT|Fixture( second)? model)$/;
+  if (target === "en") return lines.filter(line => !names.test(line) && /[぀-ヿ㐀-鿿]/.test(line));
+  return lines.filter(line => !names.test(line) && !/[぀-ヿ㐀-鿿]/.test(line)
+    && (line.match(/\b[A-Za-z]{3,}\b/g) ?? []).filter(word => !/^(Jouzu|Shisa|Desktop|Fixture|model|second|OpenAI|ChatGPT|Git|Bash|Windows|Terminal|Node|MCP|API|URL)$/i.test(word)).length >= 3);
+}
+
+release("SET-004 Changing the language in Settings changes the whole app", "U8", "Settings > Language: the interface and reply language changed to the other language are saved with no problem shown; the sidebar, Settings and the Tools page all show the new language, and the choice is kept after a restart.", async c => {
+  const target = lang === "en" ? "ja" : "en";
+  const T = LANG_WORDS[target];
+  let dialog = await openSettings(UIW.tab);
+  const replyBefore = (await dialog.getByRole("combobox", { name: UIW.reply }).first().innerText().catch(() => "")).trim();
+  await dialog.getByRole("combobox", { name: UIW.ui }).first().click();
+  await page.getByRole("option", { name: T.option, exact: true }).click();
+  const switched = await dialog.getByRole("combobox", { name: T.ui }).first().waitFor({ timeout: 10_000 }).then(() => true, () => false);
+  if (!switched) { c.fail(`after choosing ${T.option} the Language page is not shown in it (#72)`); await shot(c, "not-switched"); await page.keyboard.press("Escape"); return; }
+  const reply = dialog.getByRole("combobox", { name: T.reply }).first();
+  await reply.click();
+  await page.getByRole("option", { name: T.option, exact: true }).click();
+  await sleep(1_000);
+  const shownReply = (await reply.innerText().catch(() => "")).trim();
+  if (shownReply !== T.option) c.fail(`the reply language shows "${shownReply}" after choosing ${T.option} (#72)`);
+  for (const item of await problems()) c.fail(`a problem is shown after saving the language (#72): "${item.text.slice(0, 120)}"`);
+  const settingsText = await dialog.innerText().catch(() => "");
+  await page.keyboard.press("Escape");
+  // Every part in the new language (#100).
+  if (!await page.getByRole("button", { name: T.newSession }).first().isVisible().catch(() => false)) c.fail(`the sidebar's "${T.newSession}" button is not shown after the change (#100)`);
+  const parts = { sidebar: await sidebar().innerText().catch(() => ""), Settings: settingsText };
+  const tools = await page.getByRole("button", { name: T.settings }).first().click().then(async () => {
+    const opened = page.getByRole("dialog").first();
+    await opened.getByRole("tab", { name: T.tools }).click();
+    await sleep(1_000);
+    const text = await opened.innerText().catch(() => "");
+    await page.keyboard.press("Escape");
+    return text;
+  }, () => null);
+  if (tools === null) c.fail(`there is no "${T.settings}" button after the change (#100)`);
+  else parts["the Tools page"] = tools;
+  for (const [where, text] of Object.entries(parts)) {
+    const old = otherLanguageLines(text, target);
+    if (old.length) { c.fail(`${where} still shows the old language after the change (#100): "${old.slice(0, 3).join('" | "').slice(0, 200)}"`); await shot(c, slug(where)); }
+  }
+  // Kept after a restart: the window opens on a fresh page; only the saved choice can set the language.
+  const restarted = await control("/host/restart", {});
+  if (!restarted.url) throw new Error(`the host did not restart: ${JSON.stringify(restarted)}`);
+  await page.goto(restarted.url);
+  const kept = await page.getByRole("button", { name: T.newSession }).first().waitFor({ timeout: 60_000 }).then(() => true, () => false);
+  if (!kept) { c.fail(`after a restart the app is not in ${T.option} any more`); await shot(c, "after-restart"); }
+  // Back to this run's language, as it was.
+  dialog = await page.getByRole("button", { name: kept ? T.settings : UIW.settings }).first().click().then(() => page.getByRole("dialog").first());
+  await dialog.getByRole("tab", { name: kept ? T.tab : UIW.tab }).click().catch(() => {});
+  if (kept) {
+    await dialog.getByRole("combobox", { name: T.reply }).first().click().then(() => page.getByRole("option", { name: replyBefore, exact: true }).click()).catch(() => c.note(`the reply language could not be set back to "${replyBefore}"`));
+    await dialog.getByRole("combobox", { name: T.ui }).first().click();
+    await page.getByRole("option", { name: UIW.option, exact: true }).click();
+  }
+  await page.keyboard.press("Escape");
+  await page.evaluate(value => localStorage.setItem("jouzu.ui.language", value), lang);
+  await page.reload();
+  await newSession().waitFor({ timeout: 60_000 });
+});
+
+/** Controls a person cannot click (another element is on top) or that are cut off by the window, in `scope` (a selector) or the whole page. */
+async function unreachable(scope = null) {
+  return page.evaluate(scope => {
+    const root = scope ? document.querySelector(scope) : document.body;
+    if (!root) return [];
+    const name = element => (element.getAttribute("aria-label") || element.innerText || element.getAttribute("placeholder") || element.tagName).replace(/\s+/g, " ").trim().slice(0, 40);
+    return [...root.querySelectorAll('button, [role="button"], [role="combobox"], [role="tab"], textarea, input, a[href]')].flatMap(element => {
+      const rect = element.getBoundingClientRect();
+      const style = getComputedStyle(element);
+      if (rect.width < 2 || rect.height < 2 || style.visibility === "hidden" || element.closest('[aria-hidden="true"], [inert]')) return [];
+      const x = rect.x + rect.width / 2, y = rect.y + rect.height / 2;
+      // Scrolled out of its own list is not a defect: only what its scroll containers show is judged.
+      for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+        const overflow = getComputedStyle(parent);
+        if (/(auto|scroll|hidden)/.test(overflow.overflowX + overflow.overflowY) && parent !== document.body && parent !== document.documentElement) {
+          const box = parent.getBoundingClientRect();
+          if (x < box.left || x > box.right || y < box.top || y > box.bottom) return [];
+        }
+      }
+      if (rect.left < -1 || rect.right > innerWidth + 1 || rect.top < -1 || rect.bottom > innerHeight + 1) return [`"${name(element)}" is cut off by the window`];
+      const hit = document.elementFromPoint(x, y);
+      if (hit && (hit === element || element.contains(hit) || hit.contains(element))) return [];
+      return [`"${name(element)}" is covered by "${hit ? name(hit) : "nothing"}"`];
+    });
+  }, scope);
+}
+const sidewaysScroll = () => page.evaluate(() => { const root = document.scrollingElement ?? document.documentElement; return root.scrollWidth - root.clientWidth; }).catch(() => 0);
+/** The composer is inside the window (#114). */
+const composerInView = () => page.evaluate(selector => { const element = document.querySelector(selector); if (!element) return false; const rect = element.getBoundingClientRect(); return rect.top >= 0 && rect.bottom <= innerHeight + 1 && rect.left >= 0 && rect.right <= innerWidth + 1; }, SEL.composer);
+const SMALLEST = { width: 960, height: 640 }; // tauri.conf.json minWidth / minHeight
+
+release("UI-002 At the smallest window size nothing overlaps or leaves the window", "U4", "At the window's smallest size (960 × 640) the main window, the workspace picker, every Settings page and a long draft in the composer have nothing on top of another control, nothing cut off by the window, and no sideways scroll.", async c => {
+  const before = page.viewportSize();
+  await page.setViewportSize(SMALLEST);
+  try {
+    await chatSession();
+    const judge = async (where, scope = null) => {
+      const bad = await unreachable(scope);
+      if (bad.length) { c.fail(`${where}: ${bad.slice(0, 4).join("; ")} (#27 #185)`); await shot(c, slug(where)); }
+      const sideways = await sidewaysScroll();
+      if (sideways > 1) c.fail(`${where}: the page scrolls sideways by ${sideways} px (#113)`);
+    };
+    await judge("the main window");
+    const picker = page.getByRole("button", { name: UIW.choose }).first();
+    if (await picker.count()) {
+      await picker.click();
+      await sleep(500);
+      await judge("the workspace picker", '[role="menu"]');
+      if (!await composerInView()) { c.fail("with the workspace picker open the composer is pushed out of the window (#114)"); await shot(c, "picker-composer"); }
+      await page.keyboard.press("Escape");
+    } else c.fail(`there is no "${UIW.choose}" button at the smallest size`);
+    const dialog = await openSettings();
+    const tabs = await dialog.getByRole("tab").allInnerTexts();
+    for (const tab of tabs) {
+      await dialog.getByRole("tab", { name: tab.trim(), exact: true }).first().click().catch(() => {});
+      await sleep(500);
+      await judge(`Settings > ${tab.trim()}`, '[role="dialog"]');
+    }
+    await page.keyboard.press("Escape");
+    await textbox().fill(Array.from({ length: 40 }, (_, index) => `line ${index + 1} of a long draft that wraps across the composer`).join("\n"));
+    await sleep(500);
+    await judge("a long draft in the composer");
+    if (!await composerInView()) { c.fail("a long draft pushes the composer out of the window"); await shot(c, "long-draft"); }
+    await textbox().fill("");
+  } finally {
+    if (before) await page.setViewportSize(before).catch(() => {});
+  }
+});
+
+release("UI-003 The right panel's divider can be dragged", "U4", "With the right panel open, dragging the divider both ways (also past the handle and in the smallest window) moves both panes with the pointer and lets go cleanly; the conversation stays usable, and closing the panel gives the conversation its full width back.", async c => {
+  const before = page.viewportSize();
+  try {
+    await chatSession();
+    const hide = page.getByRole("button", { name: UIW.hide }).first();
+    if (await hide.count()) await hide.click();
+    const fullWidth = (await conversation().boundingBox())?.width ?? 0;
+    const toggle = page.getByRole("button", { name: UIW.toggle }).first();
+    if (!await toggle.count()) { c.fail(`there is no "${UIW.toggle}" button`); return; }
+    await toggle.click();
+    const separator = page.getByRole("separator", { name: UIW.resize }).first();
+    if (!await separator.waitFor({ timeout: 10_000 }).then(() => true, () => false)) { c.fail("the right panel has no divider"); await shot(c, "no-divider"); return; }
+    const pane = page.locator('aside[data-pane="0"]').first();
+    const width = async () => (await pane.boundingBox())?.width ?? 0;
+    const drag = async (dx, { away = 0 } = {}) => {
+      const box = await separator.boundingBox();
+      const x = box.x + box.width / 2, y = box.y + Math.min(40, box.height / 2);
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + dx, y + away, { steps: 10 });
+      await page.mouse.up();
+      return { x: x + dx, y: y + away };
+    };
+    const check = async where => {
+      const start = await width();
+      const left = await drag(-80);
+      const wider = await width();
+      if (wider < start + 50) c.fail(`${where}: dragging the divider 80 px left widened the panel by ${Math.round(wider - start)} px (#186)`);
+      await page.mouse.move(left.x - 200, left.y);
+      if (Math.abs(await width() - wider) > 1) c.fail(`${where}: the panel kept resizing after the mouse was released (#186)`);
+      await drag(80);
+      if (await width() > wider - 50) c.fail(`${where}: dragging the divider 80 px right did not narrow the panel (#186)`);
+      // Past the handle: 40 px above or below the 8 px handle, the drag keeps following.
+      const now0 = await width();
+      await drag(-100, { away: 40 });
+      if (await width() < now0 + 60) c.fail(`${where}: the drag stopped following once the pointer left the handle (#186)`);
+    };
+    await check("in the normal window");
+    await page.setViewportSize(SMALLEST);
+    await sleep(500);
+    await check("in the smallest window");
+    const next = ask();
+    await typeAndSend(next.prompt);
+    if (!await replyArrives(next.answer)) c.fail("after dragging the divider a message got no reply");
+    if (before) await page.setViewportSize(before);
+    await sleep(300);
+    await toggle.click();
+    await sleep(500);
+    const after = (await conversation().boundingBox())?.width ?? 0;
+    if (Math.abs(after - fullWidth) > 2) { c.fail(`after closing the panel the conversation is ${Math.round(after)} px wide, not its full ${Math.round(fullWidth)} px`); await shot(c, "closed"); }
+    const show = page.getByRole("button", { name: UIW.show }).first();
+    if (await show.count()) await show.click();
+  } finally {
+    if (before) await page.setViewportSize(before).catch(() => {});
+  }
+});
+
+release("RT-007 Several sessions start their runtimes at the same time", "U7", "After a restart with four saved sessions, opening all four and sending in each at once starts every runtime: none fails with a profile lock message, and each answers.", async c => {
+  const asked = [];
+  for (let index = 0; index < 4; index += 1) {
+    await freshSession();
+    const turn = ask();
+    await typeAndSend(turn.prompt);
+    if (!await replyArrives(turn.answer)) { c.fail(`session ${index + 1} got no first reply`); return; }
+    await idle();
+    asked.push(turn);
+  }
+  await reopen();
+  await newSession().waitFor({ timeout: 60_000 });
+  // Every session opened and sent in at once, so their runtimes start together (#94).
+  const turns = [];
+  for (const turn of asked) {
+    const row = sidebar().locator("[data-session-state], [data-session-selected]").filter({ hasText: turn.prompt.slice(0, 12) }).first();
+    if (!await row.count()) { c.fail(`the session "${turn.prompt.slice(0, 30)}" is not in the list after the restart`); continue; }
+    await row.click();
+    const next = ask();
+    await typeAndSend(next.prompt, { wait: 5_000 }).catch(() => {});
+    turns.push({ row, next });
+  }
+  for (const { row, next } of turns) {
+    await row.click();
+    if (!await replyArrives(next.answer, 90_000)) { c.fail(`a session started together with three others got no reply within 90 s (#94 #269): "${next.prompt}"`); await shot(c, "no-reply"); }
+  }
+  for (const item of await problems()) if (/lock|profile/i.test(item.text)) c.fail(`a profile lock problem is shown (#94): "${item.text.slice(0, 160)}"`);
+  const log = await worldGet("/file", { path: "logs/host.log" });
+  const lock = (log.text ?? "").split("\n").filter(line => /profile\.lock/.test(line));
+  if (lock.length) c.fail(`host.log has ${lock.length} profile.lock lines (#94): ${lock[0].slice(0, 200)}`);
+});
+
 await runCases();

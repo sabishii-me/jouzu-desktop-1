@@ -255,3 +255,67 @@
     status: automated
     impl: { file: abnormal-playbook.mjs, case: "#87 Runtime files missing at start are installed again" }
   links: ["#87"]
+
+- id: RT-007
+  title: Several sessions start their runtimes at the same time
+  suite: abnormal
+  scenario: U7
+  priority: high
+  type: functional
+  purpose: "Sessions whose runtimes start together all start and answer; none fails on a profile lock."
+  preconditions:
+    world: user
+    state: "Four saved sessions, the app restarted."
+  steps:
+    - do: "Open the four sessions and send in each at once."
+      expect: "Every session answers; no profile lock problem is shown or logged."
+  languages: [en, ja]
+  automation:
+    status: automated
+    impl: { file: release-playbook.mjs, case: "RT-007 Several sessions start their runtimes at the same time" }
+  links: ["#94", "#269"]
+  added: 1.1.5
+
+- id: PROV-008
+  title: An exhausted Shisa.AI quota says the quota is used up
+  suite: abnormal
+  scenario: U6
+  priority: high
+  type: functional
+  purpose: "When the plan's quota is used up the person is told so and what to do, not that the sign-in is invalid; nothing is lost."
+  preconditions:
+    world: shisa-stand-in
+    state: "Signed in to the Shisa.AI stand-in, which answers the next request as the gateway answers an exhausted quota."
+  steps:
+    - do: "Send a message."
+      expect: "The problem says the quota is used up and what to do; it does not say the sign-in is invalid; the message is kept."
+  languages: [en, ja]
+  automation:
+    status: gap
+    reason: "The gateway's answer for an exhausted quota is not decided (#43 open question: today it answers 401 invalid token), so a stand-in cannot answer as the real gateway does."
+  links: ["#43"]
+  added: 1.1.5
+
+- id: MCP-001
+  title: Add an MCP server, reload it, and let it stop
+  suite: main
+  scenario: U8
+  priority: medium
+  type: functional
+  purpose: "An added MCP server is listed with its scope and its tools work; Reload updates the list without a page reload; a stopped server shows one plain message with a way to recover."
+  preconditions:
+    world: user
+    state: "A fixture MCP server the harness starts."
+  steps:
+    - do: "Add the local MCP server."
+      expect: "Listed with its scope; its tools work in a new session."
+    - do: "Reload."
+      expect: "The list updates without reloading the page."
+    - do: "Stop the server."
+      expect: "One plain message where it belongs, with a way to recover; no raw text; no warning on every new session."
+  languages: [en, ja]
+  automation:
+    status: planned
+    note: "Needs a fixture MCP server in the world (harness work)."
+  links: ["#191", "#194", "#217"]
+  added: 1.1.5

@@ -252,3 +252,48 @@
     impl: { file: update-playbook.mjs, case: "UPD-005 Switching the update channel release, QA, release keeps data" }
     note: Back to Stable is the older stable build the app offers as Install Stable.
   links: ["#176"]
+
+- id: INST-005
+  title: Uninstall keeping or deleting data does what was chosen
+  suite: main
+  scenario: U1
+  priority: medium
+  type: install
+  purpose: "The uninstaller names the real data location; keeping data keeps it, deleting data removes only it."
+  preconditions:
+    world: installed-app
+    state: "The app installed by its installer into a throwaway folder and used."
+  steps:
+    - do: "Uninstall and choose to keep data."
+      expect: "The prompt names the real data location; the data is still there."
+    - do: "Install again, uninstall and choose to delete data."
+      expect: "The data named is removed, nothing else."
+  languages: [en]
+  platforms: [windows]
+  automation:
+    status: planned
+    note: "Needs the uninstaller's Delete app data check box driven in the update world (the world's uninstall is silent today). Never run against a real installation."
+  links: ["#102"]
+  added: 1.1.5
+
+- id: INST-006
+  title: The first run's download fails with no network, and Retry works
+  suite: main
+  scenario: U1
+  priority: high
+  type: install
+  purpose: "A new user's runtime download that fails for lack of network says in plain words what failed, offers Retry, and Retry finishes once the network is back."
+  preconditions:
+    world: new-user
+    state: "No runtime installed; the app's network blocked."
+  steps:
+    - do: "Start the app with the network blocked."
+      expect: "The prepare screen says what failed and what to do; Retry is offered; no raw paths or stack traces."
+    - do: "Unblock the network and press Retry."
+      expect: "The installation finishes and a session answers."
+  languages: [en, ja]
+  automation:
+    status: planned
+    note: "Needs a network block the world can switch for the host's downloads only (the fixture provider stays reachable)."
+  links: ["#270"]
+  added: 1.1.5

@@ -252,3 +252,27 @@
   automation:
     status: automated
     impl: { file: abnormal-playbook.mjs, case: "A file that is not an image, named .png" }
+
+- id: SET-004
+  title: Changing the language in Settings changes the whole app
+  suite: main
+  scenario: U8
+  priority: high
+  type: i18n
+  purpose: "The interface and reply language changed in Settings are saved, every part of the app shows the new language, and the choice is kept after a restart."
+  preconditions:
+    world: user
+    state: "The fixture model saved; the run's language set."
+  steps:
+    - do: "Settings > Language: change the interface language and the reply language to the other language."
+      expect: "Saved with no problem shown."
+    - do: "Look at the sidebar, Settings and the Tools page."
+      expect: "Every part shows the new language; nothing stays in the old one."
+    - do: "Restart the app."
+      expect: "The choice is kept."
+  languages: [en, ja]
+  automation:
+    status: automated
+    impl: { file: release-playbook.mjs, case: "SET-004 Changing the language in Settings changes the whole app" }
+  links: ["#72", "#100"]
+  added: 1.1.5

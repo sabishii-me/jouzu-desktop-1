@@ -482,3 +482,53 @@
     note: Not a case of its own. Every release-playbook case runs this end check; abnormal cases run the same judgements (judgeShown).
   links: ["#100", "#167", "#113"]
   added: 1.1.5
+
+- id: UI-002
+  title: At the smallest window size nothing overlaps or leaves the window
+  suite: main
+  scenario: U4
+  priority: medium
+  type: functional
+  purpose: "At the window's smallest size every control can be clicked, nothing is cut off and the page does not scroll sideways."
+  preconditions:
+    world: user
+    state: "A session with one answered turn."
+  steps:
+    - do: "Set the window to its smallest size (960 x 640)."
+      expect: "Nothing overlaps or is cut off; no sideways scroll."
+    - do: "Open the workspace picker."
+      expect: "The same, and the composer stays in the window."
+    - do: "Open every Settings page."
+      expect: "The same."
+    - do: "Type a long draft in the composer."
+      expect: "The same, and the composer stays in the window."
+  languages: [en, ja]
+  automation:
+    status: automated
+    impl: { file: release-playbook.mjs, case: "UI-002 At the smallest window size nothing overlaps or leaves the window" }
+  links: ["#27", "#113", "#114", "#185"]
+  added: 1.1.5
+
+- id: UI-003
+  title: The right panel's divider can be dragged
+  suite: main
+  scenario: U4
+  priority: medium
+  type: functional
+  purpose: "Dragging the divider between the conversation and the right panel moves both panes and lets go cleanly; closing the panel gives the conversation its width back."
+  preconditions:
+    world: user
+    state: "A session with one answered turn."
+  steps:
+    - do: "Open the right panel and drag the divider both ways, also past the handle."
+      expect: "Both panes follow the pointer and release cleanly."
+    - do: "Do the same in the smallest window, then send a message."
+      expect: "The drag works; the reply arrives."
+    - do: "Close the panel."
+      expect: "The conversation takes its full width again."
+  languages: [en, ja]
+  automation:
+    status: automated
+    impl: { file: release-playbook.mjs, case: "UI-003 The right panel's divider can be dragged" }
+  links: ["#186"]
+  added: 1.1.5
