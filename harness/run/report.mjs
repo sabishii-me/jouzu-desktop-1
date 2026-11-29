@@ -56,8 +56,8 @@ const rows = firsts.map(first => {
 });
 const count = status => rows.filter(row => row.status === status).length;
 
-// Acceptance items (suites C and D) planned for this machine or platform.
-const planned = (plan.acceptance ?? []).filter(item => (!item.platforms || item.platforms.includes(platform)) && (!item.machines || !run.machine || item.machines.includes(run.machine)));
+// Acceptance items (suites C and D) planned for this role or platform.
+const planned = (plan.acceptance ?? []).filter(item => (!item.platforms || item.platforms.includes(platform)) && (!(item.roles ?? item.machines) || !(run.role ?? run.machine) || (item.roles ?? item.machines).includes(run.role ?? run.machine)));
 const accepted = records.filter(r => r.phase === 'acceptance');
 const acceptanceRows = planned.map(item => {
   const last = accepted.filter(r => r.id === item.id).at(-1);
@@ -65,7 +65,8 @@ const acceptanceRows = planned.map(item => {
 });
 
 const lines = [];
-lines.push(`# ${version}: ${run.machine ?? ''} (${platform ?? ''})`, '');
+lines.push(`# ${version}: ${run.role ?? run.machine ?? ''} (${platform ?? ''})`, '');
+if (run.ci) lines.push(`- CI run: ${run.ci.url}`);
 lines.push(`- Plan: ${plan.planId ?? planPath ?? 'defaults'}`);
 lines.push(`- App: ${Object.entries(run.app ?? {}).map(([k, v]) => `${k}=${v}`).join(', ')}`);
 lines.push(`- Harness commit: ${run.harness ?? 'unknown'}`);
@@ -113,11 +114,11 @@ lines.push('## Acceptance items', '');
 lines.push('| Item | Suite | Title | Result | Actual | Evidence |');
 lines.push('|---|---|---|---|---|---|');
 for (const row of acceptanceRows) lines.push(`| ${row.item.id} | ${row.item.suite} | ${cell(row.item.title)} | ${row.status} | ${cell(row.record?.actual ?? '')} | ${cell((row.record?.evidence ?? []).join(', '))} |`);
-if (!acceptanceRows.length) lines.push('| - | | none planned for this machine | | | |');
+if (!acceptanceRows.length) lines.push('| - | | none planned for this role | | | |');
 lines.push('');
 
 writeFileSync(join(out, 'report.md'), `${lines.join('\n')}\n`);
 // The same format as a baseline: a run's results.txt is the next version's baseline as it is.
-const text = [`# ${version} on ${platform ?? '?'} (${run.machine ?? '?'}), ${(run.languages ?? []).join(', ')}, ${run.startedAt ?? ''}, harness ${run.harness ?? 'unknown'}`, ...suiteRecords.map(r => `${r.status} [${r.language}] ${r.id ?? r.case}${r.phase === 'rerun' ? ` (re-run ${r.attempt})` : ''}${r.problems.length ? `: ${r.problems.join('; ')}` : ''}`)];
+const text = [`# ${version} on ${platform ?? '?'} (${run.role ?? run.machine ?? '?'}), ${(run.languages ?? []).join(', ')}, ${run.startedAt ?? ''}, harness ${run.harness ?? 'unknown'}`, ...suiteRecords.map(r => `${r.status} [${r.language}] ${r.id ?? r.case}${r.phase === 'rerun' ? ` (re-run ${r.attempt})` : ''}${r.problems.length ? `: ${r.problems.join('; ')}` : ''}`)];
 writeFileSync(join(out, 'results.txt'), `${text.join('\n')}\n`);
 console.log(`report: ${join(out, 'report.md')}`);

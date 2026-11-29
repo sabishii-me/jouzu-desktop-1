@@ -2,7 +2,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { appendFileSync, copyFileSync, mkdtempSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, statfsSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import { platformName, readResults, slug } from './common.mjs';
+import { ciRun, platformName, readResults, roleOf, slug } from './common.mjs';
 import { listPlaybook, loadCatalog, matchCode, selected } from './catalog.mjs';
 
 // The neutral suite runner. It runs the cases the plan selects from the case catalog
@@ -11,7 +11,7 @@ import { listPlaybook, loadCatalog, matchCode, selected } from './catalog.mjs';
 // ABN_ONLY set to that one case), and records what happened. It judges nothing beyond
 // the case's own checks, never stops early, and never decides what a failure means.
 //
-//   node harness/run/run-suite.mjs --version <version under test> --out <folder> --machine <name>
+//   node harness/run/run-suite.mjs --version <version under test> --out <folder> --role <role>
 //     [--langs en,ja] [--baseline <earlier version>] [--baselines <folder>] [--plan <plan.json>]
 //
 // Nothing in the harness names a version: the version under test, the baseline it is compared
@@ -47,7 +47,8 @@ import { listPlaybook, loadCatalog, matchCode, selected } from './catalog.mjs';
 //     already there (file-issues.mjs; plan.issueRepo; --no-issues turns it off).
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((pairs, item, index, all) => item.startsWith('--') ? [...pairs, [item.slice(2), all[index + 1]]] : pairs, []));
-for (const name of ['out', 'machine']) if (!args[name]) { console.error(`--${name} is required`); process.exit(2); }
+if (!args.out) { console.error('--out is required'); process.exit(2); }
+const role = roleOf(args);
 const plan = args.plan ? JSON.parse(readFileSync(resolve(args.plan), 'utf8')) : {};
 const version = args.version ?? plan.version;
 if (!version) { console.error('--version (the version under test) is required'); process.exit(2); }
@@ -99,8 +100,9 @@ const notCovered = chosen.filter(entry => entry.platforms.includes(platform) && 
 const declaredSkip = (item) => (plan.declaredSkips ?? []).find(skip => (skip.case === item.id || skip.case === item.name) && (!skip.platforms || skip.platforms.includes(platform)));
 
 writeFileSync(join(out, 'run.json'), `${JSON.stringify({
-  plan: args.plan ? resolve(args.plan) : null, version, baseline: baselineVersion, baselines: args.baselines ? resolve(args.baselines) : null, machine: args.machine, platform, languages,
-  app: Object.fromEntries(['ABN_HOST', 'ABN_DIST', 'ABN_RUNTIME_APP', 'ABN_UNIX_LAYOUT', 'ABN_INSTALL', 'ABN_MANAGED', 'ABN_SHELL', 'ABN_EXTENSIONS'].filter(name => process.env[name]).map(name => [name, process.env[name]])),
+  plan: args.plan ? resolve(args.plan) : null, version, baseline: baselineVersion, baselines: args.baselines ? resolve(args.baselines) : null, role, platform, languages, ci: ciRun(),
+  // Only the last part of each path: run.json is published with the evidence (#24), a person's folders never are.
+  app: Object.fromEntries(['ABN_HOST', 'ABN_DIST', 'ABN_RUNTIME_APP', 'ABN_UNIX_LAYOUT', 'ABN_INSTALL', 'ABN_MANAGED', 'ABN_SHELL', 'ABN_EXTENSIONS'].filter(name => process.env[name]).map(name => [name, String(process.env[name]).split(/[\\/]/).filter(Boolean).pop() ?? ''])),
   harness: harnessCommit(), select: plan.select ?? 'all', cases: queue.length, notCovered, startedAt: new Date().toISOString(),
 }, null, 2)}\n`);
 
@@ -185,7 +187,7 @@ async function runOnce(item, phase, attempt) {
   const notDeleted = await keepAndDelete(temp, folder);
 
   const record = {
-    id: item.id, case: item.name, language: item.language, suite: item.suite, layer: item.layer, scenario: item.scenario, playbook: relative(join(here, '..', 'e2e'), item.playbook).split('\\').join('/'), phase, attempt, machine: args.machine, platform,
+    id: item.id, case: item.name, language: item.language, suite: item.suite, layer: item.layer, scenario: item.scenario, playbook: relative(join(here, '..', 'e2e'), item.playbook).split('\\').join('/'), phase, attempt, role, platform,
     status: 'ERROR', problems: [], notes: [], ms: Date.now() - started, exitCode: code,
     evidence: relative(out, folder).split('\\').join('/'),
     leftProcesses: left.map(row => row.name), at: new Date().toISOString(),
@@ -314,7 +316,7 @@ try { execFileSync(process.execPath, reportArgs, { stdio: 'inherit' }); } catch 
 // report is written again with the issue numbers. --no-issues (or the selftest) turns it off.
 let issuesFiled = true;
 if (!('no-issues' in args) && !process.env.RUN_SELFTEST) {
-  try { execFileSync(process.execPath, [join(here, 'file-issues.mjs'), '--out', out, '--repo', plan.issueRepo ?? 'shisa-ai/jouzu-desktop'], { stdio: 'inherit' }); }
+  try { execFileSync(process.execPath, [join(here, 'file-issues.mjs'), '--out', out, '--repo', plan.issueRepo ?? 'shisa-ai/jouzu-desktop', '--qa-repo', plan.qaRepo ?? 'shisa-ai/jouzu-desktop-qa'], { stdio: 'inherit' }); }
   catch { issuesFiled = false; console.error(`*** Some FAILs were not filed as issues: see ${join(out, 'issue-actions.json')} ***`); }
   try { execFileSync(process.execPath, reportArgs, { stdio: 'inherit' }); } catch { /* written above */ }
 }

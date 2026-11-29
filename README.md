@@ -70,11 +70,13 @@ never against a real data folder.
 npm install
 npm run catalog:check
 # The app under test (see the top of harness/e2e-runtime/abnormal-exam.mjs), then:
-node harness/run/run-suite.mjs --version <version under test> --baseline <earlier version> --out <out> --machine <machine> --langs en,ja
+node harness/run/run-suite.mjs --version <version under test> --baseline <earlier version> --out <out> --role <role> --langs en,ja
 ```
 
 Nothing in the harness names a version: the version under test, the baseline and the
-app (the variables at the top of `abnormal-exam.mjs`) are inputs. `--plan <plan.json>`
+app (the variables at the top of `abnormal-exam.mjs`) are inputs. `--role` is the kind
+of machine, one of `windows-clean`, `windows-upgrade`, `linux-clean`, `macos-clean`; a
+machine's own name is never recorded or posted. `--plan <plan.json>`
 is optional: a test round's choices (selected cases, time limits, re-runs, declared
 skips, acceptance items checked by hand). A round's plan, results and notes belong to
 that round and are kept with its results, not in this repository.
@@ -104,9 +106,12 @@ review step first. One issue per finding: an issue that names the case ID and
 describes the same failure (open ones first), or else the issue the catalog
 links, gets a comment (a closed one is never reopened by the filer: it is listed in `issues.json` for people to decide); otherwise a new issue
 is opened, naming any issue of the same case that describes another failure. Filing the same run twice adds
-nothing. ERROR results are harness gaps and are listed, not filed. It needs a
-GitHub sign-in that may write issues (`GH_TOKEN`, or `gh` signed in); without
-one the run ends with exit code 4 and `issue-actions.json` holds what to file.
+nothing. ERROR results are harness gaps: each is filed the same way in this
+repository with the label `qa-harness` (`plan.qaRepo`), never in the product's.
+Issues are filed only as the QA bot, with its token in `QA_BOT_TOKEN` (Issues
+read and write on the product and QA repositories only); never with a person's
+sign-in. Without the token, or when GitHub refuses it, the run ends with exit
+code 4 and `issue-actions.json` holds what to file.
 `--no-issues` turns it off. To file a run recorded elsewhere:
 `node harness/run/file-issues.mjs --out <folder with results.jsonl and run.json>`.
 

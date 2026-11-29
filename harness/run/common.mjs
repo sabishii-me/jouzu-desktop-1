@@ -3,6 +3,24 @@ import { join } from 'node:path';
 
 export const slug = text => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
 
+/**
+ * The machine roles a run may name (#25): what kind of machine it is, never which one. A role
+ * is posted on GitHub with the results, so a machine's own name never is.
+ */
+export const ROLES = ['windows-clean', 'windows-upgrade', 'linux-clean', 'macos-clean'];
+/** The --role of a run, checked against ROLES (the runner's self-test may use 'selftest'). Exits when it is not one. */
+export function roleOf(args) {
+  const role = args.role;
+  if (ROLES.includes(role) || (process.env.RUN_SELFTEST && role === 'selftest')) return role;
+  console.error(`--role must be one of ${ROLES.join(', ')} (got ${role === undefined ? 'nothing' : JSON.stringify(role)})`);
+  process.exit(2);
+}
+/** The CI run this happens in, when it does: a link people can open (evidence, #24). */
+export function ciRun() {
+  const { GITHUB_SERVER_URL: server, GITHUB_REPOSITORY: repo, GITHUB_RUN_ID: id, GITHUB_RUN_ATTEMPT: attempt } = process.env;
+  return server && repo && id ? { id: `${id}${attempt && attempt !== '1' ? `.${attempt}` : ''}`, url: `${server}/${repo}/actions/runs/${id}` } : null;
+}
+
 export function platformName() {
   return process.platform === 'win32' ? 'windows' : process.platform === 'darwin' ? 'macos' : 'linux';
 }

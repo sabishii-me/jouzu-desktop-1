@@ -1,12 +1,12 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { platformName } from './common.mjs';
+import { platformName, roleOf } from './common.mjs';
 
 // Records one acceptance item (suite C or D) of the plan, as it was seen. No judgement
 // beyond the plan's own "expected" lines: PASS when every expected line was seen, FAIL
 // otherwise. Evidence files must exist under <out>.
 //
-//   node harness/run/record.mjs --out <folder> --plan <plan.json> --machine <name> \
+//   node harness/run/record.mjs --out <folder> --plan <plan.json> --role <role> \
 //     --id <item id> --result PASS|FAIL --actual "<what was seen>" --evidence accept/a.png,accept/b.txt [--lang en]
 //
 // Print an item's steps and expected results first:
@@ -23,7 +23,8 @@ if (args.show) {
   process.exit(0);
 }
 
-for (const name of ['out', 'machine', 'id', 'result', 'actual']) if (!args[name]) { console.error(`--${name} is required`); process.exit(2); }
+for (const name of ['out', 'id', 'result', 'actual']) if (!args[name]) { console.error(`--${name} is required`); process.exit(2); }
+const role = roleOf(args);
 const item = find(args.id);
 if (!item) { console.error(`No acceptance item ${args.id} in the plan`); process.exit(2); }
 if (!['PASS', 'FAIL'].includes(args.result)) { console.error('--result is PASS or FAIL'); process.exit(2); }
@@ -34,7 +35,7 @@ const missing = evidence.filter(path => !existsSync(join(out, path)));
 if (!evidence.length || missing.length) { console.error(`Evidence is required and must exist under ${out}${missing.length ? `; missing: ${missing.join(', ')}` : ''}`); process.exit(2); }
 const record = {
   phase: 'acceptance', id: item.id, suite: item.suite, case: item.title, language: args.lang ?? '-',
-  machine: args.machine, platform: platformName(), status: args.result, actual: args.actual, evidence,
+  role, platform: platformName(), status: args.result, actual: args.actual, evidence,
   problems: args.result === 'FAIL' ? [args.actual] : [], at: new Date().toISOString(),
 };
 appendFileSync(join(out, 'results.jsonl'), `${JSON.stringify(record)}\n`);

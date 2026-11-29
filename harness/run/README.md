@@ -41,14 +41,14 @@ beyond each case's own checks, never stops early, and writes no conclusions.
 set ABN_HOST=R\pkg\jouzu-host.exe
 set ABN_DIST=R\pkg\dist
 set ABN_RUNTIME_APP=R\rt
-node harness/run/run-suite.mjs --version <version under test> --baseline <earlier version> --out R\out\<machine> --machine <machine> --langs en [--plan <plan.json>]
+node harness/run/run-suite.mjs --version <version under test> --baseline <earlier version> --out R\out\<role> --role <role> --langs en [--plan <plan.json>]
 
 # Acceptance items for this machine:
 node harness/run/record.mjs --plan <plan.json> --show <item id>
-node harness/run/record.mjs --plan ... --out R\out\<machine> --machine <machine> --id <item id> --result PASS --actual "..." --evidence accept\<file>
+node harness/run/record.mjs --plan ... --out R\out\<role> --role <role> --id <item id> --result PASS --actual "..." --evidence accept\<file>
 
 # Report again after acceptance records or a triage file (<out>/triage.json: {"<lang>\t<case>" or "<item id>": {"issue": 123, "severity": "S2"}}):
-node harness/run/report.mjs --out R\out\<machine>
+node harness/run/report.mjs --out R\out\<role>
 ```
 
 Without `--plan` every automated case runs with the defaults (10 min per case, 3 re-runs,
