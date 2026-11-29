@@ -12,6 +12,8 @@ export type HostStub = {
   onCancel(cancel: () => void): () => void;
   /** Set the runtime installation the host reports (`AppView.installation`) and publish it. */
   installation(value: Record<string, unknown> | null): void;
+  /** With `holdModels`: the runtimes of the current generation answer now. */
+  answerModels(): void;
 };
 
 /**
@@ -43,6 +45,8 @@ export async function stubHost(
     installation?: Record<string, unknown>;
     /** `POST /v1/runtime/{action}`: the stub's installation answers through `host.installation`. */
     runtime?: (action: string, host: HostStub) => void;
+    /** The runtimes do not answer until `host.answerModels()`: the models stay `updating`. */
+    holdModels?: boolean;
   },
 ) {
   const workspaces = [...(options.workspaces ?? [])];
@@ -79,7 +83,9 @@ export async function stubHost(
     emit(event, data) { send(event, data); },
     onCancel(cancel) { cancels.add(cancel); return () => cancels.delete(cancel); },
     installation(value) { view.installation = value; publish(); },
+    answerModels() { held = false; answer(); },
   };
+  let held = options.holdModels ?? false;
   let chain: Promise<unknown> = Promise.resolve();
   let next = 0;
   const enqueue = (kind: string, body: Record<string, unknown>) => {
@@ -115,7 +121,7 @@ export async function stubHost(
       const provider = typeof body.provider === "string" ? body.provider : null;
       view.config.lastResult[kind] = { ...result, provider, finishedAt: new Date().toISOString() };
       publish();
-      if (changed || view.models.state !== "ready") setTimeout(answer, 50);
+      if ((changed || view.models.state !== "ready") && !held) setTimeout(answer, 50);
     });
     return { operationId, position };
   };
