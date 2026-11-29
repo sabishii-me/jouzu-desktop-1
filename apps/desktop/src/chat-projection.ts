@@ -20,6 +20,11 @@ export interface ChatProjection {
    * their keys when earlier messages are loaded.
    */
   firstIndex?: number;
+  /**
+   * Where the runtime compacted the context (#271): the index of the message
+   * the compaction came before, `messages.length` for one after the last.
+   */
+  compactions?: number[];
 }
 export function emptyProjection(): ChatProjection { return { messages: [], activeMessage: null, tools: {}, flowReports: [], running: false, turnStartedAt: undefined }; }
 export function object(value: unknown): value is WireObject { return !!value && typeof value === "object" && !Array.isArray(value); }
@@ -39,7 +44,13 @@ export function parseMessage(value: unknown): ChatMessage {
 }
 export function historyProjection(messages: unknown): ChatProjection {
   if (!Array.isArray(messages)) throw new Error("Invalid runtime history");
-  const parsed = messages.map(parseMessage);
+  // A compaction is a line in the transcript (#271), not a message of its own.
+  const parsed: ChatMessage[] = [];
+  const compactions: number[] = [];
+  for (const message of messages.map(parseMessage)) {
+    if (message.role === "compactionSummary") compactions.push(parsed.length);
+    else parsed.push(message);
+  }
   const tools: Record<string, ToolView> = {};
   for (const message of parsed) {
     for (const block of message.content) {
@@ -52,7 +63,7 @@ export function historyProjection(messages: unknown): ChatProjection {
       tools[id] = { id, name: message.toolName ?? tools[id]?.name ?? "tool", args: tools[id]?.args, phase: message.isError === true ? "error" : "complete", result: { content: message.content, details: message.details } };
     }
   }
-  return { ...emptyProjection(), messages: parsed, tools };
+  return { ...emptyProjection(), messages: parsed, tools, ...(compactions.length ? { compactions } : {}) };
 }
 /** Host history/`message.done` blocks in the shape the transcript renders. */
 export function hostBlocks(blocks: unknown): ChatBlock[] {
@@ -117,9 +128,11 @@ export function historyRowsProjection(rows: unknown, sessionId?: string): ChatPr
   if (!Array.isArray(rows)) throw new Error("Invalid host history");
   const messages: ChatMessage[] = [];
   const tools: Record<string, ToolView> = {};
+  const compactions: number[] = [];
   for (const row of rows) {
     if (!object(row)) continue;
     const kind = typeof row.kind === "string" ? row.kind : "";
+    if (kind === "compaction") { compactions.push(messages.length); continue; }
     const timestamp = typeof row.createdAt === "string" ? Date.parse(row.createdAt) : undefined;
     if (kind === "user" || kind === "assistant") {
       const content = [...hostBlocks(row.blocks), ...attachmentBlocks(row.attachments, sessionId)];
@@ -155,7 +168,7 @@ export function historyRowsProjection(rows: unknown, sessionId?: string): ChatPr
       };
     }
   }
-  return { ...emptyProjection(), messages, tools };
+  return { ...emptyProjection(), messages, tools, ...(compactions.length ? { compactions } : {}) };
 }
 
 /**
@@ -197,7 +210,7 @@ export function savedPageProjection(messages: unknown, turn: number): ChatProjec
  */
 export function prependHistory(state: ChatProjection, earlier: ChatProjection): ChatProjection {
   const count = earlier.messages.length;
-  if (!count) return state;
+  if (!count && !earlier.compactions?.length) return state;
   const tools: Record<string, ToolView> = { ...earlier.tools };
   // A call in the earlier page can have its result in the later one: the later state wins.
   for (const [id, tool] of Object.entries(state.tools)) tools[id] = tools[id] ? { ...tools[id], ...tool, args: tool.args ?? tools[id].args } : tool;
@@ -205,6 +218,7 @@ export function prependHistory(state: ChatProjection, earlier: ChatProjection): 
     ...state,
     messages: [...earlier.messages, ...state.messages],
     tools,
+    ...(earlier.compactions?.length || state.compactions?.length ? { compactions: [...(earlier.compactions ?? []), ...(state.compactions ?? []).map(index => index + count)] } : {}),
     activeMessage: state.activeMessage === null ? null : state.activeMessage + count,
     firstIndex: (state.firstIndex ?? 0) - count,
   };

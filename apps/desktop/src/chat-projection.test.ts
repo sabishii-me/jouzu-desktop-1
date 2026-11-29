@@ -38,7 +38,26 @@ describe("saved history projection", () => {
   });
   it("accepts internal history entries without content", () => {
     const state = historyProjection([{ role: "compactionSummary", summary: "Older turns compacted" }]);
-    expect(state.messages[0]).toMatchObject({ role: "compactionSummary", content: [] });
+    expect(state.messages).toEqual([]);
+  });
+  it("marks where the context was compacted, saved or from the host (#271)", () => {
+    const saved = historyProjection([
+      { role: "user", content: "first" },
+      { role: "assistant", content: "one" },
+      { role: "compactionSummary", summary: "first and one" },
+      { role: "user", content: "second" },
+    ]);
+    expect(saved.messages.map(message => message.role)).toEqual(["user", "assistant", "user"]);
+    expect(saved.compactions).toEqual([2]);
+    const host = historyRowsProjection([
+      { kind: "user", text: "first", blocks: [{ type: "text", text: "first" }] },
+      { kind: "assistant", text: "one", blocks: [{ type: "text", text: "one" }] },
+      { kind: "compaction", id: "c1" },
+    ]);
+    expect(host.messages).toHaveLength(2);
+    expect(host.compactions).toEqual([2]);
+    // An earlier page put in front moves the marks with the messages.
+    expect(prependHistory(host, saved).compactions).toEqual([2, 5]);
   });
   it("rejects invalid history", () => {
     expect(() => historyProjection({})).toThrow();

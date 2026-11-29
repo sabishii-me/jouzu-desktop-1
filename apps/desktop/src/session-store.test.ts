@@ -142,6 +142,19 @@ describe("SessionStore", () => {
     expect(projection.running).toBe(false);
   });
 
+  it("puts a compaction the host reports after what is shown, and the next reply after it (#271)", () => {
+    const session = fakeSession();
+    const store = SessionStore.attach(session);
+    session.emit(event(1, "message.start", { messageId: "m-1", turnId: "m-1", role: "assistant" }));
+    session.emit(event(2, "message.done", { messageId: "m-1", blocks: [{ type: "text", text: "one" }], stopReason: "completed" }));
+    session.emit(event(3, "session.compacted", { kind: "compaction", id: "c1", reason: "threshold" }));
+    expect(store.snapshot.projection.compactions).toEqual([1]);
+    session.emit(event(4, "message.start", { messageId: "m-2", turnId: "m-2", role: "assistant" }));
+    session.emit(event(5, "message.done", { messageId: "m-2", blocks: [{ type: "text", text: "two" }], stopReason: "completed" }));
+    expect(store.snapshot.projection.messages).toHaveLength(2);
+    expect(store.snapshot.projection.compactions).toEqual([1]);
+  });
+
   it("starts from the state the host reported at attach", () => {
     const session = { ...fakeSession(), initial: { sessionId: "s-test", status: "idle", model: { provider: "p", id: "saved", name: "Saved model", state: "ready" } } };
     const store = SessionStore.attach(session);

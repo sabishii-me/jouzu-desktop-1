@@ -212,6 +212,9 @@ function ChatConversationView({ projection, reasoningLive = false, workspace, bu
     setLimit(value => Math.max(value, visible.length - position + 1));
   }
   const rows: ReactNode[] = [];
+  // Where the runtime compacted the context (#271): a lasting line in the transcript.
+  const compactedBefore = new Set(projection.compactions ?? []);
+  const compactionMark = (index: number) => <div key={`compaction-${key(index)}`} role="note" data-compaction className="flex items-center gap-3 py-1 text-xs text-muted-foreground"><span aria-hidden="true" className="h-px flex-1 bg-border" />{t.compacted}<span aria-hidden="true" className="h-px flex-1 bg-border" /></div>;
   for (let cursor = 0; cursor < shown.length;) {
     const group = [shown[cursor]];
     cursor += 1;
@@ -220,6 +223,7 @@ function ChatConversationView({ projection, reasoningLive = false, workspace, bu
       cursor += 1;
     }
     const user = group.find(item => item.message.role === "user");
+    if (user && compactedBefore.has(user.index)) rows.push(compactionMark(user.index));
     if (user) {
       rows.push(<article key={key(user.index)} ref={node => { if (node) articleRefs.current.set(user.index, node); else articleRefs.current.delete(user.index); }} aria-label="user message" className="ml-6 rounded-xl border border-border bg-muted/50 px-4 py-2 text-left [content-visibility:auto] [contain-intrinsic-size:auto_160px]">
         <div className="mb-2 text-xs font-medium text-muted-foreground">{t.you}</div>
@@ -231,6 +235,7 @@ function ChatConversationView({ projection, reasoningLive = false, workspace, bu
     let last: (typeof shown)[number] | undefined;
     for (const item of group) {
       if (item.message.role === "user") continue;
+      if (compactedBefore.has(item.index)) parts.push(compactionMark(item.index));
       const split = contentParts(item.message, item.index, projection, reasoningLive, t);
       parts.push(...split.parts);
       activity.push(...split.activity);
@@ -262,6 +267,8 @@ function ChatConversationView({ projection, reasoningLive = false, workspace, bu
       }
     }
   }
+  // A compaction after the last message (Pi compacts once a turn ended) closes the transcript.
+  for (const index of compactedBefore) if (index >= projection.messages.length) rows.push(compactionMark(index));
   return <WorkspaceContext.Provider value={workspace}>
     <section aria-label={t.conversation} className="relative flex min-h-0 min-w-0 flex-1 flex-col">
     <div ref={scroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-8" onScroll={event => { const view = event.currentTarget; following.current = view.scrollHeight - view.scrollTop - view.clientHeight < 80; setShowLatest(!following.current); if (turnMarkers.length) { const max = view.scrollHeight - view.clientHeight; const ratio = max > 0 ? Math.min(1, Math.max(0, view.scrollTop / max)) : 0; setActiveTurn(Math.min(turnMarkers.length - 1, Math.round(ratio * (turnMarkers.length - 1)))); } }}>

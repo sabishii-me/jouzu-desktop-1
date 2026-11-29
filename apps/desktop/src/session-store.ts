@@ -984,6 +984,12 @@ export class SessionStore {
         if (report) this.update({ projection: { ...this.state.projection, flowReports: [...this.state.projection.flowReports, report].slice(-30) } });
         break;
       }
+      case "session.compacted": {
+        // The compaction comes after everything shown so far (#271).
+        const projection = this.state.projection;
+        this.update({ projection: { ...projection, compactions: [...(projection.compactions ?? []), projection.messages.length] } });
+        break;
+      }
       case "session.notice":
         this.applyNotice(text(data.message) ?? "", data.level, commandOf(data.command), data.source === "extension");
         break;
