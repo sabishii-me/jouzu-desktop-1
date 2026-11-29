@@ -16,8 +16,8 @@ import { listPlaybook, loadCatalog, matchCode, selected } from './catalog.mjs';
 //
 // Nothing in the harness names a version: the version under test, the baseline it is compared
 // with (release-checks/baselines/<version>/<platform>-<language>.txt by default) and the plan
-// are inputs. The plan is optional; without one every automated case runs with the defaults
-// below. A plan of one test round is kept with that round's results, not in this repository.
+// are inputs. A test round's plan is release-checks/<version>/plan.json (docs/QA.md 9.3); it is
+// read when --plan is not given, and without one every automated case runs with the defaults below.
 //
 // The app under test is given exactly as for abnormal-exam.mjs (ABN_HOST + ABN_DIST +
 // ABN_RUNTIME_APP [+ ABN_UNIX_LAYOUT], or ABN_INSTALL, or ABN_SHELL, and ABN_APP on macOS/Linux);
@@ -51,9 +51,12 @@ import { listPlaybook, loadCatalog, matchCode, selected } from './catalog.mjs';
 const args = Object.fromEntries(process.argv.slice(2).reduce((pairs, item, index, all) => item.startsWith('--') ? [...pairs, [item.slice(2), all[index + 1]]] : pairs, []));
 if (!args.out) { console.error('--out is required'); process.exit(2); }
 const role = roleOf(args);
-const plan = args.plan ? JSON.parse(readFileSync(resolve(args.plan), 'utf8')) : {};
-const version = args.version ?? plan.version;
-if (!version) { console.error('--version (the version under test) is required'); process.exit(2); }
+if (!args.version) { console.error('--version (the version under test) is required'); process.exit(2); }
+const version = args.version;
+// The round's plan: --plan, else release-checks/<version>/plan.json when there is one.
+const planFile = args.plan ? resolve(args.plan) : [join(import.meta.dirname, '..', '..', 'release-checks', version, 'plan.json')].find(existsSync) ?? null;
+const plan = planFile ? JSON.parse(readFileSync(planFile, 'utf8')) : {};
+if (plan.version && plan.version !== version) { console.error(`The plan ${planFile} is for ${plan.version}, not ${version}`); process.exit(2); }
 const baselineVersion = args.baseline ?? plan.baselineVersion ?? null;
 const out = resolve(args.out);
 mkdirSync(out, { recursive: true });
@@ -102,7 +105,7 @@ const notCovered = chosen.filter(entry => entry.platforms.includes(platform) && 
 const declaredSkip = (item) => (plan.declaredSkips ?? []).find(skip => (skip.case === item.id || skip.case === item.name) && (!skip.platforms || skip.platforms.includes(platform)));
 
 writeFileSync(join(out, 'run.json'), `${JSON.stringify({
-  plan: args.plan ? resolve(args.plan) : null, version, baseline: baselineVersion, baselines: args.baselines ? resolve(args.baselines) : null, role, platform, languages, ci: ciRun(),
+  plan: planFile ? relative(resolve(import.meta.dirname, '..', '..'), planFile).split('\\').join('/') : null, version, baseline: baselineVersion, baselines: args.baselines ? resolve(args.baselines) : null, role, platform, languages, ci: ciRun(),
   // Only the last part of each path: run.json is published with the evidence (#24), a person's folders never are.
   app: Object.fromEntries(['ABN_HOST', 'ABN_DIST', 'ABN_RUNTIME_APP', 'ABN_UNIX_LAYOUT', 'ABN_INSTALL', 'ABN_SHELL', 'ABN_APP', 'ABN_EXTENSIONS'].filter(name => process.env[name]).map(name => [name, String(process.env[name]).split(/[\\/]/).filter(Boolean).pop() ?? ''])),
   harness: harnessCommit(), ownInstallation: existsSync(ownJouzu()), select: plan.select ?? 'all', cases: queue.length, notCovered, startedAt: new Date().toISOString(),
@@ -166,6 +169,21 @@ function caseTemp(folder) {
 /** One case, once, in its own world. Resolves to a result record; never throws. */
 async function runOnce(item, phase, attempt) {
   const folder = join(out, 'cases', item.language, `${slug(item.name)}${phase === 'rerun' ? `-rerun-${attempt}` : ''}`);
+  // Install and update cases change what an installer leaves on the account (registry entries,
+  // shortcuts, the install location the update follows). They run only on a clean account
+  // (docs/QA.md 5.3): on an account that has its own Jouzu Desktop they record ERROR and start nothing.
+  const own = INSTALL_WORLDS.has(item.world) ? ownInstallation() : null;
+  if (own) {
+    mkdirSync(folder, { recursive: true });
+    const record = {
+      id: item.id, case: item.name, language: item.language, suite: item.suite, layer: item.layer, scenario: item.scenario, playbook: relative(join(here, '..', 'e2e'), item.playbook).split('\\').join('/'), phase, attempt, role, platform,
+      status: 'ERROR', problems: [`not run: this account has its own Jouzu Desktop (${own}); install and update cases run only on a clean account, and nothing on this one was touched`], notes: [], ms: 0, exitCode: null,
+      evidence: relative(out, folder).split('\\').join('/'), leftProcesses: [], at: new Date().toISOString(),
+    };
+    appendFileSync(resultsFile, `${JSON.stringify(record)}\n`);
+    console.log(`${record.status} [${item.language}] ${item.name}: ${record.problems[0]}`);
+    return record;
+  }
   const temp = caseTemp(folder);
   const started = Date.now();
   const log = join(folder, 'exam.log');
@@ -302,6 +320,15 @@ function checkDisk() {
 // so every case runs on the version under test and none on what was last installed on this machine.
 // The account's own Jouzu Desktop folder is never read; whether one exists is recorded as a fact.
 const packaged = Boolean(process.env.ABN_SHELL || process.env.ABN_INSTALL || process.env.ABN_APP);
+const INSTALL_WORLDS = new Set(['installed-app', 'installed-package']);
+/** What shows this account has its own Jouzu Desktop: its data folder, or (Windows) the installer's uninstall entry. Null when clean. */
+function ownInstallation() {
+  if (existsSync(ownJouzu())) return 'its data folder exists';
+  if (process.platform === 'win32') {
+    try { execFileSync('reg.exe', ['query', 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Jouzu Desktop'], { stdio: 'ignore' }); return 'the installer\'s uninstall entry exists'; } catch { /* none */ }
+  }
+  return null;
+}
 function ownJouzu() {
   if (process.platform === 'win32') return join(process.env.LOCALAPPDATA ?? '', 'Shisa.ai', 'JouzuDesktop', 'data');
   if (process.platform === 'darwin') return join(process.env.HOME ?? '', 'Library', 'Application Support', 'Shisa.ai', 'JouzuDesktop');

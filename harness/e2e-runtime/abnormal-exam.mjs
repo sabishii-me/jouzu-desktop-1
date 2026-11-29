@@ -549,6 +549,8 @@ function worldServer(stack) {
             const installer = { release: process.env.ABN_UPDATE_FROM_RELEASE, rc: process.env.ABN_UPDATE_FROM_RC }[input.from ?? 'release'];
             if (!installer || !existsSync(installer)) throw new Error(`no installer for "${input.from}" (ABN_UPDATE_FROM_${String(input.from ?? 'release').toUpperCase()})`);
             for (const dir of [paths.localappdata, paths.appdata, paths.profile, join(paths.profile, 'AppData', 'Local'), join(paths.profile, 'AppData', 'Roaming')]) mkdirSync(dir, { recursive: true });
+            // Only on a clean account: with the account's own installation there, nothing is installed and no entry is touched.
+            if (!stack.keys && installedVersion()) throw new Error(`this account has its own Jouzu Desktop (${installedVersion()} in the registry); the update world runs only on a clean account and touched nothing`);
             stack.keys ??= saveKeys(paths.install);
             stack.update = paths;
             const exe = await installInto(installer, paths, appEnv());
@@ -675,7 +677,7 @@ async function buildSeed(target) {
   const started = Date.now();
   const limit = Number(process.env.ABN_SEED_MINUTES ?? 15) * 60_000;
   const root = mkdtempSync(join(tmpdir(), windows ? 's' : 'jouzu-seed-'));
-  let home = null, pids = () => [], stop = () => {};
+  let home = null, pids = () => [], stop = () => {}, world = root;
   if (process.env.ABN_APP) {
     const app = await startApp({ executable: process.env.ABN_APP, root, env: cleanEnv(root, {}), name: 'seed' });
     home = app.managed;
@@ -683,7 +685,7 @@ async function buildSeed(target) {
     stop = () => endGroup(app.group);
   } else if (pkg) {
     if (!newUser) throw new Error('ABN_SEED_BUILD runs in the new-user world (ABN_WORLD=new-user)');
-    const stack = { pkg, paths: makeRoot(0, pkg, null) };
+    const stack = { pkg, paths: makeRoot(0, pkg, { root }) };
     if (pkg.shell) { startShell(stack, Number(process.env.ABN_PORT ?? 9240)); await shellHost(stack); } else startHost(stack);
     home = stack.paths.home;
     pids = () => (stack.host ? runtimes(stack.host.pid) : []);
@@ -699,7 +701,8 @@ async function buildSeed(target) {
   const parts = ['runtime', 'app', 'bin'].filter(part => existsSync(join(home, part)));
   for (const part of parts) cpSync(join(home, part), join(target, part), { recursive: true, verbatimSymlinks: true });
   writeFileSync(join(target, 'seed.json'), `${JSON.stringify({ builtAt: new Date().toISOString(), ms: Date.now() - started, parts }, null, 2)}\n`);
-  try { rmSync(root, { recursive: true, force: true, maxRetries: 3 }); } catch { /* the runner deletes its temp folder */ }
+  // Everything the build started lived under root (and the run's temp folder); only the seed is kept.
+  try { rmSync(world, { recursive: true, force: true, maxRetries: 3 }); } catch { /* the runner deletes its temp folder */ }
   console.log(`seed ready: ${parts.join(', ')} in ${Math.round((Date.now() - started) / 1000)} s`);
   process.exit(0);
 }

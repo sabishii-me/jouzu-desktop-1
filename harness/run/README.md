@@ -52,8 +52,8 @@ node harness/run/report.mjs --out R\out\<role>
 ```
 
 Without `--plan` every automated case runs with the defaults (10 min per case, 3 re-runs,
-2000 MB run folder, 5000 MB free). A round's plan is kept with its results, outside this
-repository.
+2000 MB run folder, 5000 MB free). A round's plan is `release-checks/<version>/plan.json`
+(docs/QA.md 9.3), read by default when `--plan` is not given.
 
 The runner and the plan are frozen for a test round: the round names one commit of this
 repository, and a fix to the runner or a case waits until the round is over.

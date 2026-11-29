@@ -83,10 +83,13 @@ node harness/run/run-suite.mjs --version <version under test> --baseline <earlie
 Nothing in the harness names a version: the version under test, the baseline and the
 app (the variables at the top of `abnormal-exam.mjs`) are inputs. `--role` is the kind
 of machine, one of `windows-clean`, `windows-upgrade`, `linux-clean`, `macos-clean`; a
-machine's own name is never recorded or posted. `--plan <plan.json>`
-is optional: a test round's choices (selected cases, time limits, re-runs, declared
-skips, acceptance items checked by hand). A round's plan, results and notes belong to
-that round and are kept with its results, not in this repository.
+machine's own name is never recorded or posted. A test round's plan is
+`release-checks/<version>/plan.json` in this repository (docs/QA.md 9.3): its choices
+(selected cases, time limits, re-runs, declared skips, acceptance items checked by hand)
+and the QA commit it runs. The runner reads it when `--plan` is not given; without one
+every automated case runs with the defaults. The plan is data of one version; the harness
+code names no version. Run output (results, evidence) is never committed: it is published
+as a CI artifact.
 
 For an installed package (`ABN_SHELL`, `ABN_INSTALL`, `ABN_APP`) the runner first
 installs the package under test once, as a person's first run does, into `<out>/seed`,

@@ -18,8 +18,9 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((pairs, item, index
 const out = resolve(args.out);
 const run = existsSync(join(out, 'run.json')) ? JSON.parse(readFileSync(join(out, 'run.json'), 'utf8')) : {};
 // The plan (time limits, acceptance items) is optional; the version and the baseline are inputs of the run.
-const planPath = args.plan ?? run.plan ?? null;
-const plan = planPath && existsSync(resolve(planPath)) ? JSON.parse(readFileSync(resolve(planPath), 'utf8')) : {};
+// run.json names the plan relative to this repository's root.
+const planPath = args.plan ? resolve(args.plan) : run.plan ? resolve(import.meta.dirname, '..', '..', run.plan) : null;
+const plan = planPath && existsSync(planPath) ? JSON.parse(readFileSync(planPath, 'utf8')) : {};
 const version = args.version ?? run.version ?? plan.version ?? 'unknown version';
 const records = readResults(out);
 const triage = existsSync(join(out, 'triage.json')) ? JSON.parse(readFileSync(join(out, 'triage.json'), 'utf8')) : {};
@@ -67,7 +68,7 @@ const acceptanceRows = planned.map(item => {
 const lines = [];
 lines.push(`# ${version}: ${run.role ?? run.machine ?? ''} (${platform ?? ''})`, '');
 if (run.ci) lines.push(`- CI run: ${run.ci.url}`);
-lines.push(`- Plan: ${plan.planId ?? planPath ?? 'defaults'}`);
+lines.push(`- Plan: ${plan.planId ?? run.plan ?? 'defaults'}`);
 lines.push(`- App: ${Object.entries(run.app ?? {}).map(([k, v]) => `${k}=${v}`).join(', ')}`);
 lines.push(`- Harness commit: ${run.harness ?? 'unknown'}`);
 lines.push(`- Languages: ${(run.languages ?? []).join(', ')}`);

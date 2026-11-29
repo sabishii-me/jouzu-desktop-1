@@ -15,8 +15,11 @@ The runner judges each case by its own checks; you do not judge, edit or excuse 
 - Use a test machine or a CI runner, logged in as a **normal user**. The runner refuses root
   and administrators (exit 2). On Linux, installing packages may need `sudo`; the run itself
   must not.
-- The account must not be someone's own Jouzu Desktop. The harness never reads or changes
-  the account's Jouzu Desktop folder, and `run.json` records whether one exists.
+- Use an account with no Jouzu Desktop of its own (a clean CI account or test user). The
+  harness never reads or changes the account's Jouzu Desktop folder, and `run.json` records
+  whether one exists. Install and update cases (worlds `installed-app`, `installed-package`)
+  run only on a clean account; on one with its own Jouzu Desktop they record ERROR and touch
+  nothing.
 - Needs: Node.js 22 or later, git, network access to github.com, the Jouzu runtime download
   (the app installs its runtime on first run) and npm. On Linux, for the installed-app cases
   (INST-002/003/004): `xvfb`, `dbus` and `webkit2gtk-driver`.
@@ -54,7 +57,7 @@ V=<version>
 mkdir -p ../pkg && cd ../pkg
 gh release download "v$V" -R shisa-ai/jouzu-desktop -p "*_amd64.deb" -p SHA256SUMS.txt
 # without gh: curl -LO https://github.com/shisa-ai/jouzu-desktop/releases/download/v$V/JouzuDesktop_${V}_amd64.deb (and SHA256SUMS.txt)
-grep "_amd64.deb" SHA256SUMS.txt | sha256sum -c -        # must say OK
+grep "_amd64.deb$" SHA256SUMS.txt | sha256sum -c -       # must say OK
 dpkg -x JouzuDesktop_${V}_amd64.deb unpacked
 sudo apt-get install -y ./JouzuDesktop_${V}_amd64.deb   # only for the INST cases (ABN_APP)
 cd -
@@ -75,11 +78,20 @@ export ABN_APP=/usr/bin/jouzu-desktop                                       # on
 export ABN_EXTENSIONS="$(cd ../product/packaging/desktop/extensions && pwd)"
 ```
 
-Windows: install `JouzuDesktop_<version>_x64-setup.exe` on the test account and set
-`ABN_SHELL` to the installed `Jouzu Desktop.exe`. For the UPD cases also set
-`ABN_UPDATE_FROM_RELEASE` (the last release's setup .exe), `ABN_UPDATE_FROM_RC` (the previous
-release candidate's setup .exe) and `ABN_UPDATE_TO=<version>`. macOS: the `.dmg`, with
-`ABN_APP` set to `.../Jouzu Desktop.app/Contents/MacOS/Jouzu Desktop`. Every variable is
+Windows: do not install the package on the account (an account with its own Jouzu Desktop
+gets ERROR for every install and update case). Unpack it instead; 7-Zip reads the installer:
+
+```
+gh release download "v%V%" -R shisa-ai/jouzu-desktop -p "*_x64-setup.exe" -p SHA256SUMS.txt -D ..\pkg
+7z x -y -o..\pkg\unpacked ..\pkg\JouzuDesktop_%V%_x64-setup.exe     :: gives host\jouzu-host.exe and dist\
+set ABN_INSTALL=<full path of ..\pkg\unpacked>
+```
+
+For the UPD cases also set `ABN_UPDATE_FROM_RELEASE` (the last release's setup .exe),
+`ABN_UPDATE_FROM_RC` (the previous release candidate's setup .exe) and
+`ABN_UPDATE_TO=<version>`; each UPD case installs into a throwaway folder of its own and
+removes it again. macOS: the `.dmg`, with `ABN_APP` set to
+`.../Jouzu Desktop.app/Contents/MacOS/Jouzu Desktop`. Every variable is
 explained at the top of `harness/e2e-runtime/abnormal-exam.mjs`.
 
 You do not prepare a runtime: for an installed package the runner first installs the package
@@ -99,8 +111,8 @@ node harness/run/run-suite.mjs --version "$V" --baseline <baseline version> \
 
 On Linux without a display, run it under `xvfb-run -a`. Options:
 
-- `--plan <plan.json>`: a round's choices, kept with that round's results, not in this
-  repository. Fields: `select` (`{ids, suites, scenarios, priorities}`; none = every case),
+- The round's plan is `release-checks/<version>/plan.json` (read by default; `--plan <file>`
+  gives another, e.g. for a trial). Fields: `select` (`{ids, suites, scenarios, priorities}`; none = every case),
   `exclude` (IDs), `caseTimeoutMinutes` (default 10), `reruns` (default 3), `diskCapMB`
   (2000), `minFreeMB` (5000), `declaredSkips` (`[{case, reason, platforms}]`), `confirmation`
   (IDs in suite B), `acceptance` (items checked by hand), `issueRepo`, `qaRepo`.
@@ -161,7 +173,7 @@ Do not open, edit or close issues by hand to change a verdict. Root cause and fi
 ## 6. Publish and clean up
 
 - Keep the run folder with the round's results: in CI, as a workflow artifact (see
-  `.github/workflows/linux-run.yml`). It must not go into this repository. `<out>/seed` is
+  `.github/workflows/linux-run.yml` and `windows-run.yml`). It must not go into this repository. `<out>/seed` is
   large and can be left out.
 - The worlds are deleted by the runner. If a run was killed, delete `<out>/cases/*/*/tmp`
   (on Windows, the folders named in each case's `world.txt`). On Windows, if an update case
