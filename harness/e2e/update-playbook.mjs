@@ -212,7 +212,7 @@ add("UPD-002 Update between release candidates keeps data and the runtime", "An 
   if (preparing) c.fail("after the update the app shows Preparing although its runtime is already the pinned version");
   const runtimeAfter = await worldGet("/file", { path: "app/node_modules/jouzu/package.json" });
   const version = text => { try { return JSON.parse(text).version; } catch { return null; } };
-  if (version(runtimeBefore.text) !== version(runtimeAfter.text)) c.note(`the runtime changed from ${version(runtimeBefore.text)} to ${version(runtimeAfter.text)} (this rc pins another version)`);
+  if (version(runtimeBefore.text) !== version(runtimeAfter.text)) c.note(`the runtime changed from ${version(runtimeBefore.text)} to ${version(runtimeAfter.text)} (the version under test pins another runtime)`);
   await dataKept(c, before, "after the update");
 }, { scenario: "U3" });
 

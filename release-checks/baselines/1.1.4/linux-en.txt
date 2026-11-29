@@ -1,0 +1,43 @@
+# 1.1.4 in the cloud (Linux, source build of v1.1.4), en and ja, 2026-11-23, runtime 0.2.5
+PASS [en] PROV-001
+PASS [en] PROV-002
+PASS [en] PROV-003
+PASS [en] PROV-004
+PASS [en] PROV-005
+PASS [en] PROV-006
+PASS [en] PROV-007
+PASS [en] CHAT-015
+PASS [en] CHAT-016
+PASS [en] CHAT-017
+PASS [en] CHAT-018
+PASS [en] CHAT-019
+PASS [en] CHAT-020
+PASS [en] RT-001
+PASS [en] RT-002
+PASS [en] RT-003
+PASS [en] RT-004
+PASS [en] RT-005
+PASS [en] INPUT-001
+PASS [en] INPUT-002
+FAIL [en] INPUT-003: after the cause was fixed, the next message got no reply within 30 s; problems still shown outside the old reply after recovery: No replyWhat is 46 × 7? Reply with only the number. | The session was not reloaded.
+PASS [en] INPUT-004
+PASS [en] SET-001
+SKIP [en] SET-002
+PASS [en] SET-003
+PASS [en] SESS-009
+PASS [en] REG-233
+FAIL [en] REG-212: a session writing in the background shows "null", not running; a finished background reply shows "null", not finished
+PASS [en] REG-214
+FAIL [en] REG-177: #177: the session sent while its runtime starts is not in the list within 2 s; #179: Steer is offered while the session's runtime starts; #179: the composer says Jouzu reads it at its next step while nothing runs
+FAIL [en] REG-162: the waiting message is gone or not paused with Continue after the restart
+SKIP [en] REG-173
+FAIL [en] REG-171: no Remove connection for a custom connection
+FAIL [en] REG-174: the reason does not name the folder: "The runtime could not open this session.
+FAIL [en] REG-178: both say the same: "The provider did not answer"
+FAIL [en] REG-205: #168: the Model providers page speaks of a launcher; #168: the Tools page speaks of a launcher; #168: the Appearance page speaks of a launcher; #168: the Environment page speaks of a launcher; #168: the Language page speaks of a launcher; #168: the System page speaks of a launcher
+FAIL [en] REG-208: the case could not finish: locator.click: Timeout 30000ms exceeded.
+PASS [en] SEC-001
+PASS [en] SESS-008
+PASS [en] REG-026
+PASS [en] REG-119
+# Added from the 1.1.5-rc.2 regression report (2026-11-23): #87 run separately on 1.1.4 in the cloud, en and ja, failed

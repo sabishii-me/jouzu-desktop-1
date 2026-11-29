@@ -1,0 +1,4 @@
+PASS [en] SELF-001
+PASS [en] SELF-002
+FAIL [en] SELF-003: something
+PASS SELF-007

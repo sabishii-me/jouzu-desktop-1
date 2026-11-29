@@ -4,7 +4,7 @@ Independent QA for Jouzu Desktop. This repository holds:
 
 - the **case catalog**: every test case once, in YAML, with a permanent ID
   (`release-checks/cases/`, read `CASES.md`);
-- the **release test runner** that runs a release candidate's cases one by one,
+- the **release test runner** that runs the cases against any version one by one,
   each in its own throwaway world, and records PASS / FAIL / ERROR / SKIP
   (`harness/run/`);
 - the **playbooks**: the code of each case (`harness/e2e/`), and the world they
@@ -31,9 +31,7 @@ scenarios that use them live here.
 |---|---|
 | `release-checks/cases/*.yaml` | The case catalog: one entry per case (ISO/IEC/IEEE 29119-3 fields). Its README says what each field means. |
 | `release-checks/cases/CASES.md` | The table people read, generated from the YAML (`npm run catalog:table`). Never edited by hand. |
-| `release-checks/<version>/plan.json` | One test round's frozen plan: which cases, time limits, re-runs, declared skips, baselines. |
-| `release-checks/baselines/<version>/` | The recorded per-case results of a release, used as the regression baseline. |
-| `release-checks/1.1.5-rc.2/close-comments/` | The evidence comments written when issues were closed after 1.1.5-rc.2. |
+| `release-checks/baselines/<version>/<platform>-<language>.txt` | The recorded per-case results (by case ID) of an earlier version, used as the regression baseline. A run's `results.txt` has the same form, so it can be added here as the next baseline. |
 | `harness/run/run-suite.mjs` | The runner: takes the plan's cases from the catalog, runs each in its own world, re-runs FAIL and ERROR at the end, writes `results.jsonl`. |
 | `harness/run/catalog.mjs` | Checks the catalog against the code (`npm run catalog:check`) and writes `CASES.md`. |
 | `harness/run/record.mjs` | Records an acceptance item that is checked by hand. |
@@ -60,7 +58,7 @@ scenarios that use them live here.
 | `atlas/versions/<version>/index.json` | Each state of that version: id, language, device, theme, image, words. |
 | `tools/scan-public.mjs` | Checks files about to be committed for keys, tokens, personal folders and private names. |
 
-## Run a release candidate's cases
+## Run the cases against a version
 
 On a test machine only, as a normal user (the runner refuses an administrator),
 never against a real data folder.
@@ -69,8 +67,14 @@ never against a real data folder.
 npm install
 npm run catalog:check
 # The app under test (see the top of harness/e2e-runtime/abnormal-exam.mjs), then:
-node harness/run/run-suite.mjs --plan release-checks/<version>/plan.json --out <out> --machine <machine> --langs en,ja
+node harness/run/run-suite.mjs --version <version under test> --baseline <earlier version> --out <out> --machine <machine> --langs en,ja
 ```
+
+Nothing in the harness names a version: the version under test, the baseline and the
+app (the variables at the top of `abnormal-exam.mjs`) are inputs. `--plan <plan.json>`
+is optional: a test round's choices (selected cases, time limits, re-runs, declared
+skips, acceptance items checked by hand). A round's plan, results and notes belong to
+that round and are kept with its results, not in this repository.
 
 What each world needs besides the app under test:
 
@@ -115,9 +119,9 @@ npm install
 set ABN_SHELL=C:\Program Files\Jouzu Desktop\Jouzu Desktop.exe
 set ABN_PLAYBOOK=ui-states.mjs
 set ABN_LANGS=en,ja
-set ABN_OUT=runs\1.1.5-dev.x
+set ABN_OUT=runs\<version>
 node harness\e2e-runtime\abnormal-exam.mjs
-node tools\atlas-build.mjs --version 1.1.5-dev.x --run runs\1.1.5-dev.x --device desktop-1280 --theme dark --source "installed app"
+node tools\atlas-build.mjs --version <version> --run runs\<version> --device desktop-1280 --theme dark --source "installed app"
 ```
 
 `abnormal-exam.mjs` also runs the installed package's host and UI in a test
@@ -127,7 +131,7 @@ browser (`ABN_INSTALL`, `ABN_MANAGED`) or a source build (`ABN_HOST`,
 ## Compare two versions
 
 ```
-node tools/atlas-diff.mjs 1.1.4 1.1.5-rc.1 --json runs/diff.json
+node tools/atlas-diff.mjs <older version> <newer version> --json runs/diff.json
 ```
 
 Every change it lists must be marked **intended** (name the issue or PR) or a
@@ -142,8 +146,8 @@ states that differ, older image first.
 
 ## State of the atlas
 
-No version has been recorded into `atlas/` yet. The state tour was written against the 1.1.3/1.1.4 UI (148 states, en/ja,
-desktop 1280 wide). It has not yet been run against the current develop UI;
-some states may need their steps updated. Devices other than the desktop
+No version has been recorded into `atlas/` yet. The state tour has 148 states (en/ja,
+desktop 1280 wide); it was written against an earlier UI and some states may need
+their steps updated for the current one. Devices other than the desktop
 window (web on desktop, iPad, phone), themes other than the default, and
 states the tour does not reach yet are still to be added. See `AGENTS.md`.

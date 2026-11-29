@@ -7,8 +7,7 @@
 // --no-issues on the runner, or RUN_SELFTEST, turns it off).
 //
 // One issue per finding, not per language or attempt:
-//   - cases are grouped by case ID; cases that name the same finding in legacy/links (N1, O8,
-//     P25: a letter and a number) are one finding;
+//   - cases are grouped by case ID (every language and attempt of a case is one finding);
 //   - the issue it belongs to is, in this order: an issue that names the case ID (in its title,
 //     text or a comment; open ones first) and says the same failure (at least half of the
 //     failure's words); else an issue the failure names (#179: ...) or the catalog links (#123);
@@ -76,16 +75,11 @@ const reruns = (row) => results.filter(other => other.phase === 'rerun' && other
 const fails = firsts.filter(row => row.status === 'FAIL' && row.id);
 const harnessGaps = firsts.filter(row => row.status === 'ERROR').map(row => ({ id: row.id, language: row.language, problems: row.problems }));
 
-const findingTokens = entry => [...(entry?.legacy ?? []), ...(entry?.links ?? [])].map(String).filter(item => /^[A-Z]\d+$/.test(item));
 const linkedIssues = entry => (entry?.links ?? []).map(String).map(item => item.match(/^#(\d+)$/)?.[1]).filter(Boolean).map(Number);
 const groups = [];
 for (const row of fails) {
-  const entry = catalog.get(row.id);
-  const tokens = findingTokens(entry);
-  let group = groups.find(item => item.ids.includes(row.id) || tokens.some(token => item.tokens.includes(token)));
-  if (!group) groups.push(group = { ids: [], tokens: [], rows: [] });
-  if (!group.ids.includes(row.id)) group.ids.push(row.id);
-  for (const token of tokens) if (!group.tokens.includes(token)) group.tokens.push(token);
+  let group = groups.find(item => item.ids.includes(row.id));
+  if (!group) groups.push(group = { ids: [row.id], rows: [] });
   group.rows.push(row);
 }
 

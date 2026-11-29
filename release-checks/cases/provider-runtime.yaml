@@ -16,7 +16,7 @@
       expect: The reply arrives.
   automation:
     status: automated
-    impl: { file: abnormal-playbook.mjs, case: Provider rejects the key while sending }
+    impl: { file: abnormal-playbook.mjs, case: "PROV-001 Provider rejects the key while sending" }
 
 - id: PROV-002
   title: Provider rate-limits the request
@@ -34,7 +34,7 @@
       expect: The reply arrives.
   automation:
     status: automated
-    impl: { file: abnormal-playbook.mjs, case: Provider rate-limits the request }
+    impl: { file: abnormal-playbook.mjs, case: "PROV-002 Provider rate-limits the request" }
 
 - id: PROV-003
   title: Provider fails with a server error
@@ -52,7 +52,7 @@
       expect: The reply arrives.
   automation:
     status: automated
-    impl: { file: abnormal-playbook.mjs, case: Provider fails with a server error }
+    impl: { file: abnormal-playbook.mjs, case: "PROV-003 Provider fails with a server error" }
 
 - id: PROV-004
   title: Provider unreachable (network down)
@@ -70,7 +70,7 @@
       expect: The reply arrives.
   automation:
     status: automated
-    impl: { file: abnormal-playbook.mjs, case: Provider unreachable (network down) }
+    impl: { file: abnormal-playbook.mjs, case: "PROV-004 Provider unreachable (network down)" }
 
 - id: PROV-005
   title: Model removed by the provider
@@ -86,7 +86,7 @@
       expect: The reply says the model is no longer offered, once.
   automation:
     status: automated
-    impl: { file: abnormal-playbook.mjs, case: Model removed by the provider }
+    impl: { file: abnormal-playbook.mjs, case: "PROV-005 Model removed by the provider" }
 
 - id: PROV-006
   title: Reply cut off mid-stream
@@ -104,7 +104,7 @@
       expect: The reply arrives.
   automation:
     status: automated
-    impl: { file: abnormal-playbook.mjs, case: Reply cut off mid-stream }
+    impl: { file: abnormal-playbook.mjs, case: "PROV-006 Reply cut off mid-stream" }
 
 - id: PROV-007
   title: Provider slow to answer (8 s to first word)
@@ -120,10 +120,9 @@
       expect: The message shows at once; the turn shows it is working; the reply arrives; nothing shows as failed.
   automation:
     status: automated
-    impl: { file: abnormal-playbook.mjs, case: Provider slow to answer (8 s to first word) }
+    impl: { file: abnormal-playbook.mjs, case: "PROV-007 Provider slow to answer (8 s to first word)" }
 
 - id: REG-178
-  legacy: ["#178"]
   title: A provider server error is not called no network
   suite: regression
   scenario: U6
@@ -137,11 +136,10 @@
   languages: [en, ja]
   automation:
     status: automated
-    impl: { file: abnormal-playbook.mjs, case: "#178 A provider server error is not called no network" }
+    impl: { file: abnormal-playbook.mjs, case: "REG-178 A provider server error is not called no network" }
   links: ["#178"]
 
 - id: RT-001
-  legacy: [P14]
   title: Runtime killed while the session is idle
   suite: abnormal
   scenario: U7
@@ -156,10 +154,9 @@
       expect: The reply arrives.
   automation:
     status: automated
-    impl: { file: abnormal-playbook.mjs, case: Runtime killed while the session is idle }
+    impl: { file: abnormal-playbook.mjs, case: "RT-001 Runtime killed while the session is idle" }
 
 - id: RT-002
-  legacy: [P14]
   title: Runtime killed while the reply is writing
   suite: abnormal
   scenario: U7
@@ -174,7 +171,7 @@
       expect: The reply arrives.
   automation:
     status: automated
-    impl: { file: abnormal-playbook.mjs, case: Runtime killed while the reply is writing }
+    impl: { file: abnormal-playbook.mjs, case: "RT-002 Runtime killed while the reply is writing" }
 
 - id: RT-003
   title: Runtime keeps crashing
@@ -192,7 +189,7 @@
   languages: [en, ja]
   automation:
     status: automated
-    impl: { file: abnormal-playbook.mjs, case: Runtime keeps crashing }
+    impl: { file: abnormal-playbook.mjs, case: "RT-003 Runtime keeps crashing" }
 
 - id: RT-004
   title: Runtime slow to start, a new session is sendable at once
@@ -209,7 +206,7 @@
   languages: [en]
   automation:
     status: automated
-    impl: { file: abnormal-playbook.mjs, case: "Runtime slow to start: a new session is sendable at once" }
+    impl: { file: abnormal-playbook.mjs, case: "RT-004 Runtime slow to start, a new session is sendable at once" }
 
 - id: RT-005
   title: Computer asleep for 30 s during a reply
@@ -227,10 +224,9 @@
   languages: [en]
   automation:
     status: automated
-    impl: { file: abnormal-playbook.mjs, case: Computer asleep for 30 s during a reply }
+    impl: { file: abnormal-playbook.mjs, case: "RT-005 Computer asleep for 30 s during a reply" }
 
 - id: RT-006
-  legacy: ["#87"]
   title: Runtime files missing at start are installed again
   suite: regression
   scenario: U7
@@ -253,7 +249,7 @@
   languages: [en, ja]
   automation:
     status: automated
-    impl: { file: abnormal-playbook.mjs, case: "#87 Runtime files missing at start are installed again" }
+    impl: { file: abnormal-playbook.mjs, case: "RT-006 Runtime files missing at start are installed again" }
   links: ["#87"]
 
 - id: RT-007
@@ -274,7 +270,6 @@
     status: automated
     impl: { file: release-playbook.mjs, case: "RT-007 Several sessions start their runtimes at the same time" }
   links: ["#94", "#269"]
-  added: 1.1.5
 
 - id: PROV-008
   title: An exhausted Shisa.AI quota says the quota is used up
@@ -294,7 +289,6 @@
     status: gap
     reason: "The gateway's answer for an exhausted quota is not decided (#43 open question: today it answers 401 invalid token), so a stand-in cannot answer as the real gateway does."
   links: ["#43"]
-  added: 1.1.5
 
 - id: MCP-001
   title: Add an MCP server, reload it, and let it stop
@@ -318,4 +312,3 @@
     status: planned
     note: "Needs a fixture MCP server in the world (harness work)."
   links: ["#191", "#194", "#217"]
-  added: 1.1.5

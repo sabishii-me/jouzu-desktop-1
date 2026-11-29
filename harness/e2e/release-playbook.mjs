@@ -7,8 +7,8 @@ import {
 import { webDriver } from "../e2e-runtime/app-window.mjs";
 
 /**
- * Release playbook: the paths of the release playbook (P1-P29) and the main user scenarios
- * (N1-N4), as cases the neutral runner runs one by one on every platform and language.
+ * Release playbook: the main user paths, as cases the neutral runner runs one by one on
+ * every platform and language. Each case is named by its catalog ID.
  *
  * Each case is one thing a person does. It passes when the person sees what the playbook's
  * "expected (what the user sees)" column says; timings come from the host's own log
@@ -16,10 +16,10 @@ import { webDriver } from "../e2e-runtime/app-window.mjs";
  * the fixture provider in the throwaway home, and the world (host restart, a second folder,
  * the files) is the exam's.
  *
- * Every case also runs the shared end check (P29): nothing floats over the page, and no
+ * Every case also runs the shared end check (UI-001): nothing floats over the page, and no
  * raw technical text is shown as a main sentence.
  *
- * Scenarios (release/1.1.5 user-centred draft): U1 new install, U2 update from the last
+ * Scenarios: U1 new install, U2 update from the last
  * release, U3 update between rcs, U4 everyday chat, U5 sign-in and models, U6 provider or
  * network trouble, U7 runtime trouble, U8 settings, U9 saved sessions, U10 image tool,
  * U11 folders, U12 security.
@@ -74,7 +74,7 @@ async function composerModel() {
 }
 const connectingWords = /Connecting|接続しています|接続中|正在连接|正在連線/i;
 
-/** P29, the end check every case shares: no floating message, no raw technical text as a main sentence. */
+/** UI-001, the end check every case shares: no floating message, no raw technical text as a main sentence. */
 async function endCheck(c) {
   const floating = await page.evaluate(() => [...document.querySelectorAll("body *")].filter(element => {
     const style = getComputedStyle(element);
@@ -82,9 +82,9 @@ async function endCheck(c) {
     return style.position === "fixed" && rect.width > 0 && rect.height > 0 && !element.closest('[role="dialog"], [role="menu"], [role="listbox"], [data-radix-popper-content-wrapper]')
       && /\S/.test(element.innerText ?? "") && (element.matches('[role="alert"], [role="status"], [data-sonner-toast], [data-toast]') || element.querySelector('[role="alert"]'));
   }).map(element => (element.innerText ?? "").trim().slice(0, 80)));
-  if (floating.length) c.fail(`P29: a floating message is shown: ${floating.join(" | ")}`);
+  if (floating.length) c.fail(`UI-001: a floating message is shown: ${floating.join(" | ")}`);
   for (const item of await problems()) {
-    if (technical.test(item.text)) c.fail(`P29: raw technical text in a main sentence (${item.scope}): "${item.text}"`);
+    if (technical.test(item.text)) c.fail(`UI-001: raw technical text in a main sentence (${item.scope}): "${item.text}"`);
   }
   // #100 #167: in a non-English interface no problem or status sentence is in English.
   if (lang !== "en") {
@@ -92,11 +92,11 @@ async function endCheck(c) {
     const statuses = await page.locator('[role="status"]').allInnerTexts().catch(() => []);
     const shown = [...(await problems()).map(item => item.text), ...statuses.flatMap(text => text.split(/\s*[|\n]\s*/))].map(text => text.replace(/\s+/g, " ").trim()).filter(Boolean);
     const inEnglish = shown.filter(english);
-    if (inEnglish.length) c.fail(`P29: a sentence in English in the ${lang} interface: "${inEnglish[0].slice(0, 100)}"`);
+    if (inEnglish.length) c.fail(`UI-001: a sentence in English in the ${lang} interface: "${inEnglish[0].slice(0, 100)}"`);
   }
   // #113: the page never scrolls sideways.
   const sideways = await page.evaluate(() => { const root = document.scrollingElement ?? document.documentElement; return root.scrollWidth - root.clientWidth; }).catch(() => 0);
-  if (sideways > 1) c.fail(`P29: the page scrolls sideways by ${sideways} px`);
+  if (sideways > 1) c.fail(`UI-001: the page scrolls sideways by ${sideways} px`);
 }
 /** A release case: its scenario, and the shared end check after it. */
 const release = (name, scenario, why, run, langs = ["en", "ja"], world = null) => add(name, why, async c => {
@@ -107,7 +107,7 @@ const release = (name, scenario, why, run, langs = ["en", "ja"], world = null) =
 
 // ---- U4 / U9: starting the app and saved sessions ----
 
-release("P1 Cold start opens the last session", "U4", "After the app is closed and opened again, loading ends on the session the person was in: its history and title are there and a message can be sent at once.", async c => {
+release("START-001 Cold start opens the last session", "U4", "After the app is closed and opened again, loading ends on the session the person was in: its history and title are there and a message can be sent at once.", async c => {
   await freshSession();
   const first = ask();
   await typeAndSend(first.prompt);
@@ -158,7 +158,7 @@ release("P1 Cold start opens the last session", "U4", "After the app is closed a
   if (!await replyArrives(after.answer)) c.fail("after a start interrupted by a reload, a message got no reply within 30 s");
 });
 
-release("P2 Without a remembered session the folder's latest one opens", "U9", "When the window remembers only the folder, its most recent session opens with its whole history, tool results included.", async c => {
+release("START-002 Without a remembered session the folder's latest one opens", "U9", "When the window remembers only the folder, its most recent session opens with its whole history, tool results included.", async c => {
   await freshSession();
   await typeAndSend("TOOL read the readme please");
   await conversation().getByText("tool finished", { exact: false }).first().waitFor({ timeout: 30_000 }).catch(() => c.fail("the tool reply never arrived"));
@@ -175,8 +175,8 @@ release("P2 Without a remembered session the folder's latest one opens", "U9", "
   if (/Unsupported content/i.test(text)) c.fail('the history shows "Unsupported content"');
 });
 
-/** P3 and P5: an old session of this folder, opened and sent to, stays one session with its title. */
-release("P3 P5 Sending in an old session keeps it whole", "U9", "Opening an old session of the same folder and sending: the history stays, the title does not change, the same file is written, no new row appears; after a reload and a full restart it is still there.", async c => {
+/** SESS-001: an old session of this folder, opened and sent to, stays one session with its title. */
+release("SESS-001 Sending in an old session keeps it whole", "U9", "Opening an old session of the same folder and sending: the history stays, the title does not change, the same file is written, no new row appears; after a reload and a full restart it is still there.", async c => {
   await freshSession();
   const first = ask();
   await typeAndSend(first.prompt);
@@ -214,13 +214,13 @@ release("P3 P5 Sending in an old session keeps it whole", "U9", "Opening an old 
   if (await rows() > rowsBefore) c.fail("a new row appeared in the list");
   const titleNow = ((await sidebar().getByText(first.prompt, { exact: false }).first().textContent().catch(() => "")) ?? "").trim();
   if (title && titleNow && !titleNow.includes(first.prompt)) c.fail(`the title changed: "${title}" -> "${titleNow}"`);
-  // P5: a reload and a full restart.
+  // A reload and a full restart.
   await page.reload();
   await newSession().waitFor({ timeout: 60_000 });
-  if (!await sidebar().getByText(first.prompt, { exact: false }).count()) c.fail("P5: after a reload the old session is gone from the list");
+  if (!await sidebar().getByText(first.prompt, { exact: false }).count()) c.fail("after a reload the old session is gone from the list");
   await reopen();
   await newSession().waitFor({ timeout: 60_000 });
-  if (!await sidebar().getByText(first.prompt, { exact: false }).count()) c.fail("P5: after a full restart the old session is gone from the list");
+  if (!await sidebar().getByText(first.prompt, { exact: false }).count()) c.fail("after a full restart the old session is gone from the list");
 });
 
 /** The folder group in the sidebar whose name is `name`, and whether `text` is listed inside it. */
@@ -235,7 +235,7 @@ async function listedUnder(name, text) {
   }, { name, text });
 }
 
-release("P4 An old session of another folder stays in its folder", "U9", "Opening an old session that belongs to another folder and sending: same as P3, and the session stays in its own folder (the file's header says which).", async c => {
+release("SESS-002 An old session of another folder stays in its folder", "U9", "Opening an old session that belongs to another folder and sending: same as P3, and the session stays in its own folder (the file's header says which).", async c => {
   const made = await control("/workspace", { name: "second-folder" });
   if (!made.path) { c.fail("could not make a second folder"); return; }
   const adding = await host("/workspaces", { method: "POST", body: JSON.stringify({ paths: [made.path] }) });
@@ -301,7 +301,7 @@ const FIRST = {
   ja: { proceed: "次へ", signIn: "Shisa.AI にログイン", service: "サービス", custom: "カスタムプロバイダー", providerId: "プロバイダー ID", endpoint: "API ベース URL", modelId: "モデル ID", apiKey: "API キー", save: "保存", failed: "インストールに失敗しました" },
 }[lang];
 
-release("N1 A new user's first run", "U1", "A person who never used Jouzu opens it: the app prepares its runtime by itself, asks for the languages, offers Shisa.AI sign-in and another provider, and after a provider is saved a new session answers, with no restart and nothing for the person to fix.", async c => {
+release("INST-001 A new user's first run", "U1", "A person who never used Jouzu opens it: the app prepares its runtime by itself, asks for the languages, offers Shisa.AI sign-in and another provider, and after a provider is saved a new session answers, with no restart and nothing for the person to fix.", async c => {
   const state = await worldGet("/state");
   if (state.world !== "new-user") { c.skip("this case needs the new-user world (ABN_WORLD=new-user)"); return; }
   const start = now();
@@ -398,7 +398,7 @@ async function windowAsk(wd, timeout = 60_000) {
 }
 const pageText = async wd => (await wd.text().catch(() => "")).replace(/\s+/g, " ").trim();
 
-/** The first run in the app's window, as N1 does it in the browser: languages, the connection page, a custom provider, a reply. */
+/** The first run in the app's window, as INST-001 does it in the browser: languages, the connection page, a custom provider, a reply. */
 async function windowFirstRun(c, wd) {
   const start = now();
   const proceed = W2.proceed;
@@ -563,7 +563,7 @@ const SIGN = {
 }[lang];
 const standIn = () => fetch(`${fixture}/__shisa`).then(response => response.json());
 
-release("N4 Sign in to Shisa.AI and sign out", "U5", "In Settings the person signs in to Shisa.AI: the app shows the sign-in address and the device code, and once the device is approved in the browser it says it is connected, with no restart. Signing out tells Shisa.AI to revoke the device and the app shows the signed-out state again. Nothing is shown as an error. (The approval is made by a stand-in for the Shisa.AI platform, through the runtime's own address setting.)", async c => {
+release("SIGN-001 Sign in to Shisa.AI and sign out", "U5", "In Settings the person signs in to Shisa.AI: the app shows the sign-in address and the device code, and once the device is approved in the browser it says it is connected, with no restart. Signing out tells Shisa.AI to revoke the device and the app shows the signed-out state again. Nothing is shown as an error. (The approval is made by a stand-in for the Shisa.AI platform, through the runtime's own address setting.)", async c => {
   const state = await worldGet("/state");
   if (state.world !== "shisa-stand-in") { c.skip("this case needs the Shisa.AI stand-in world (ABN_WORLD=shisa-stand-in)"); return; }
   const dialog = await openSettings(SIGN.providers);
@@ -603,7 +603,7 @@ release("N4 Sign in to Shisa.AI and sign out", "U5", "In Settings the person sig
 
 // ---- U4: new sessions, Stop, steer and the queue ----
 
-release("P7 A new session answers at once", "U4", "A new session in this folder can be used at once: from the host taking the message to the reply's first output is under 2 s (playbook gate; target 0.5 s).", async c => {
+release("CHAT-001 A new session answers at once", "U4", "A new session in this folder can be used at once: from the host taking the message to the reply's first output is under 2 s (playbook gate; target 0.5 s).", async c => {
   await chatSession();
   const since = Date.now();
   await freshSession();
@@ -626,7 +626,7 @@ release("P7 A new session answers at once", "U4", "A new session in this folder 
   else if (ms > 500) c.note(`over the 0.5 s target (${ms} ms)`);
 });
 
-release("P11 Stop while a tool runs", "U4", "Stop while a tool is running: the turn ends safely, the tool is shown as stopped (not running), nothing is shown as an error, and the next message is answered.", async c => {
+release("CHAT-003 Stop while a tool runs", "U4", "Stop while a tool is running: the turn ends safely, the tool is shown as stopped (not running), nothing is shown as an error, and the next message is answered.", async c => {
   await freshSession();
   await typeAndSend("TOOLWAIT run the long command");
   // The status line names the running tool (tool names are not translated): "Running bash · 0:03".
@@ -647,7 +647,7 @@ release("P11 Stop while a tool runs", "U4", "Stop while a tool is running: the t
   await judgeRecovers(c);
 });
 
-release("N3 The app ends for an update while a reply runs", "U2", "An update ends the app while a reply is running (on Windows the installer ends the host and its runtimes at once, as here). When the app opens again the session is there, the interrupted message has an end the person can see (not still running, not waiting forever), and the next message is answered.", async c => {
+release("UPD-004 The app ends for an update while a reply runs", "U2", "An update ends the app while a reply is running (on Windows the installer ends the host and its runtimes at once, as here). When the app opens again the session is there, the interrupted message has an end the person can see (not still running, not waiting forever), and the next message is answered.", async c => {
   await freshSession();
   await typeAndSend("TOOLWAIT run the long command before the update");
   const running = await page.waitForFunction(() => /\bbash\b/.test(document.body.innerText), null, { timeout: 30_000 }).then(() => true, () => false);
@@ -682,7 +682,7 @@ release("N3 The app ends for an update while a reply runs", "U2", "An update end
 /** The queued-message area above the composer. */
 const queue = () => page.getByRole("region", { name: named("queued") });
 
-release("P27 Two messages sent while a reply runs are each used once", "U4", "While a reply runs, two messages go to the queue above the composer (not into the conversation yet) and the button says Steer; the runtime takes them in order, each shows once in the conversation, the model is asked about each once, and the queue empties.", async c => {
+release("CHAT-010 Two messages sent while a reply runs are each used once", "U4", "While a reply runs, two messages go to the queue above the composer (not into the conversation yet) and the button says Steer; the runtime takes them in order, each shows once in the conversation, the model is asked about each once, and the queue empties.", async c => {
   await freshSession();
   await typeAndSend("LONG reply while two more are sent");
   await page.waitForFunction(selector => /line 3\b/.test(document.querySelector(selector)?.textContent ?? ""), '[aria-label="Conversation"], [aria-label="会話"]', { timeout: 30_000 }).catch(() => {});
@@ -715,7 +715,7 @@ release("P27 Two messages sent while a reply runs are each used once", "U4", "Wh
   if (await queue().getByText(one).count() || await queue().getByText(two).count()) c.fail("the queue did not empty");
 });
 
-release("P28 Queued messages can be deleted, edited and kept on Stop", "U4", "A queued message that is deleted is never sent; edit puts its text and image back in the composer; after Stop the rest wait with Continue and Discard, Continue sends once, and Stop is not shown as an error.", async c => {
+release("CHAT-011 Queued messages can be deleted, edited and kept on Stop", "U4", "A queued message that is deleted is never sent; edit puts its text and image back in the composer; after Stop the rest wait with Continue and Discard, Continue sends once, and Stop is not shown as an error.", async c => {
   await freshSession();
   await typeAndSend("LONG reply while the queue is changed");
   await sleep(1_500);
@@ -783,7 +783,7 @@ const runningTools = async () => (await toolChips()).filter(label => / · runnin
 /** The conversation's text with live timers taken out, to compare what is shown at two moments. */
 const steady = async () => (await conversationText()).replace(/\d+:\d{2}/g, "").replace(/\s+/g, " ").trim();
 
-release("P8 A new session while another one is running", "U4", "A new session can be opened while another reply runs; the running one is not affected and both rows show their state.", async c => {
+release("CHAT-002 A new session while another one is running", "U4", "A new session can be opened while another reply runs; the running one is not affected and both rows show their state.", async c => {
   await freshSession();
   const long = "LONG reply while a new session starts";
   await typeAndSend(long);
@@ -820,7 +820,7 @@ release("P8 A new session while another one is running", "U4", "A new session ca
   if (firstText.includes(theirs)) c.fail(`the first session lists ${theirs}, a file the second session changed`);
 });
 
-release("P9 Switching away and back shows the reply as it was live", "U4", "Switching to another session and back, while a reply runs and after it ended, shows the same tool calls and results as live, never \"Unsupported content\".", async c => {
+release("SESS-004 Switching away and back shows the reply as it was live", "U4", "Switching to another session and back, while a reply runs and after it ended, shows the same tool calls and results as live, never \"Unsupported content\".", async c => {
   await chatSession();
   const other = (await conversationText()).match(/What is \d+ × 7\?/)?.[0];
   await freshSession();
@@ -850,7 +850,7 @@ release("P9 Switching away and back shows the reply as it was live", "U4", "Swit
   if (await runningTools()) c.fail("a tool of the finished reply shows as running after switching back");
 });
 
-release("P12 Switching the model", "U5", "The model list shows only chat models, also before the first message; the next turn uses the chosen model and the model shown is the one used.", async c => {
+release("CHAT-004 Switching the model", "U5", "The model list shows only chat models, also before the first message; the next turn uses the chosen model and the model shown is the one used.", async c => {
   await freshSession();
   const button = page.getByRole("button", { name: { en: "Model", ja: "モデル", "zh-Hans": "模型", "zh-Hant": "模型" }[lang], exact: true }).first();
   if (!await button.isVisible().catch(() => false)) { c.fail("the new session shows no model button before the first message"); await shot(c, "no-model"); return; }
@@ -880,7 +880,7 @@ release("P12 Switching the model", "U5", "The model list shows only chat models,
   if (!/Fixture second model/.test(await page.locator(SEL.composer).first().innerText().catch(() => ""))) c.fail("after the reply the composer no longer shows the model that was used");
 });
 
-release("P23 A reply with many steps keeps every step on screen", "U4", "In a reply of five or more steps (thinking, tool, thinking) each step's reasoning and tool stay on screen; after a reload and a restart it looks the same.", async c => {
+release("CHAT-006 A reply with many steps keeps every step on screen", "U4", "In a reply of five or more steps (thinking, tool, thinking) each step's reasoning and tool stay on screen; after a reload and a restart it looks the same.", async c => {
   await freshSession();
   const prompt = "STEPS:6 read the readme six times";
   const start = now();
@@ -913,7 +913,7 @@ release("P23 A reply with many steps keeps every step on screen", "U4", "In a re
   if (restarted !== live) c.fail("after a restart the reply looks different from the live one");
 });
 
-release("P26 A tool cut off when the runtime ends shows as interrupted", "U7", "A tool cut off when the runtime ends shows as interrupted or failed, never still running, and the next turn works; in an old session a tool call without a result also shows as interrupted. (Stop while a tool runs is P11.)", async c => {
+release("CHAT-009 A tool stopped or cut off shows as interrupted", "U7", "A tool cut off when the runtime ends shows as interrupted or failed, never still running, and the next turn works; in an old session a tool call without a result also shows as interrupted. (Stop while a tool runs is P11.)", async c => {
   await freshSession();
   const prompt = "TOOLWAIT run the long command before the runtime ends";
   await typeAndSend(prompt);
@@ -1012,7 +1012,7 @@ release("IMG-001 The image tool with a paid account and with ChatGPT", "U10", "W
     await signInWith({ shisa: { type: "api_key", key: process.env.JOUZU_QA_SHISA_KEY } }, { provider: "shisa" });
     const made = await askImage(c, "IMAGE:shisa draw a red circle");
     if (!made.found || made.error || !made.images) c.fail(`with the paid Shisa.AI account no image was made: ${made.found ? `"${made.text.slice(0, 200)}"` : "the tool never ran"}`);
-    // O3 (1.1.5-rc.3): with image generation switched off in Settings > Tools the image tool is never called.
+    // With image generation switched off in Settings > Tools the image tool is never called.
     const enable = { en: "Enable image generation", ja: "画像生成を有効にする" }[lang];
     const tools = await openSettings({ en: "Tools", ja: "ツール" }[lang]);
     const toggle = tools.getByRole("switch", { name: enable }).first();
@@ -1024,7 +1024,7 @@ release("IMG-001 The image tool with a paid account and with ChatGPT", "U10", "W
       if (off !== "false") c.fail(`the "${enable}" switch did not turn off (aria-checked ${off})`);
       else {
         const asked = await askImage(c, "IMAGE:shisa draw a red circle");
-        if (asked.found) c.fail(`with image generation switched off the image tool was still called (O3): "${asked.text.slice(0, 160)}"`);
+        if (asked.found) c.fail(`with image generation switched off the image tool was still called: "${asked.text.slice(0, 160)}"`);
       }
       // Back on, as the person had it.
       const again = await openSettings({ en: "Tools", ja: "ツール" }[lang]);
@@ -1061,7 +1061,7 @@ release("IMG-002 The image tool with a free Shisa.AI account", "U10", "With a fr
   else if (!/plan does not include image generation/i.test(asked.text)) c.fail(`asking for an image did not give the plan's message: "${asked.text.slice(0, 200)}"`);
 });
 
-release("P13 A question or approval from the agent", "U4", "When the agent needs an approval for a tool call, the app shows it with its choices and the session's row says it waits; the reply continues after Approve, and after Deny the reply ends without running the tool. (The review is switched on for the read tool in the saved tool settings, as the image tool has it by default.)", async c => {
+release("CHAT-005 A question or approval from the agent", "U4", "When the agent needs an approval for a tool call, the app shows it with its choices and the session's row says it waits; the reply continues after Approve, and after Deny the reply ends without running the tool. (The review is switched on for the read tool in the saved tool settings, as the image tool has it by default.)", async c => {
   await control("/file", { path: "data/agent/tools.json", text: JSON.stringify({ reviewTools: ["read"] }) });
   const ask1 = async (prompt, choice) => {
     await freshSession();
@@ -1112,7 +1112,7 @@ function largeSession(workspace, megabytes) {
   return { text: `${lines.join("\n")}\n`, last: parent };
 }
 
-release("P6 A very large old session opens and answers", "U9", "The history of a saved session of 20 MB or more is readable at once, sending does not freeze the window, the status first says it is starting, and the reply arrives. (The session is generated, never a person's real one.)", async c => {
+release("SESS-003 A very large old session (20 MB or more) opens and answers", "U9", "The history of a saved session of 20 MB or more is readable at once, sending does not freeze the window, the status first says it is starting, and the reply arrives. (The session is generated, never a person's real one.)", async c => {
   const state = await worldGet("/state");
   const large = largeSession(state.workspace, 20);
   await control("/file", { path: "data/state/sessions/2026-01-08T00-00-00-000Z_large-session.jsonl", text: large.text });
@@ -1170,7 +1170,7 @@ release("P6 A very large old session opens and answers", "U9", "The history of a
   if (longest > 1_000) c.note(`the window did not respond for ${longest} ms while the large session started (no line decided)`);
 });
 
-release("P10 A background session keeps its state in the list", "U4", "A session nobody is looking at keeps its state up to date in the list (running, then finished) and is complete when opened again.", async c => {
+release("SESS-005 A background session keeps its state in the list", "U4", "A session nobody is looking at keeps its state up to date in the list (running, then finished) and is complete when opened again.", async c => {
   await chatSession();
   const other = (await conversationText()).match(/What is \d+ × 7\?/)?.[0] ?? "×";
   await freshSession();
@@ -1190,7 +1190,7 @@ release("P10 A background session keeps its state in the list", "U4", "A session
   if (!await conversation().getByText("line 40", { exact: false }).first().waitFor({ timeout: 10_000 }).then(() => true, () => false)) c.fail("opened again, the background reply is not complete (no line 40)");
 });
 
-release("P15 Thirty open sessions still work", "U4", "With 30 sessions, the list shows them all, switching between them shows each one's history, and messages sent in several of them are answered.", async c => {
+release("SESS-006 Thirty open sessions still work", "U4", "With 30 sessions, the list shows them all, switching between them shows each one's history, and messages sent in several of them are answered.", async c => {
   const made = [];
   for (let k = 0; k < 30; k += 1) {
     await freshSession();
@@ -1247,7 +1247,7 @@ release("P15 Thirty open sessions still work", "U4", "With 30 sessions, the list
   else if (!inView) { c.fail("with 16 folders the default workspace is scrolled out of the sidebar's view (#19)"); await shot(c, "default-workspace"); }
 });
 
-release("P16 Reloading the window ten times and quitting leaves nothing behind", "U4", "After ten window reloads the app works and no runtime piles up; when the person quits, the host and every runtime it started end.", async c => {
+release("SESS-007 Reloading the window ten times and quitting leaves nothing behind", "U4", "After ten window reloads the app works and no runtime piles up; when the person quits, the host and every runtime it started end.", async c => {
   await chatSession();
   await sleep(2_000);
   const start = await worldGet("/state");
@@ -1300,7 +1300,7 @@ const PHASE = {
   ja: { waiting: "モデルを待っています", thinking: /思考|推論/, tool: "bash を実行中", writing: "書き込み中", working: "作業中…" },
 }[lang];
 
-release("P24 The status line says what the reply is doing", "U4", "While a reply runs, the status line says what is happening: waiting for the model (and for how long), thinking, which tool runs (and for how long), writing; never a bare Working.", async c => {
+release("CHAT-007 The status line says what the reply is doing", "U4", "While a reply runs, the status line says what is happening: waiting for the model (and for how long), thinking, which tool runs (and for how long), writing; never a bare Working.", async c => {
   await freshSession();
   await typeAndSend("PHASES show every phase");
   const seen = new Set();
@@ -1339,7 +1339,7 @@ release("P24 The status line says what the reply is doing", "U4", "While a reply
 const RETRY = { en: "Model request failed, retrying", ja: "モデルへのリクエストが失敗しました。再試行中" }[lang];
 const COMPACT = { en: "Compacting context", ja: "コンテキストを圧縮中" }[lang];
 
-release("P25 Automatic retry and context compaction are shown", "U6", "A failed model request that is retried shows that it failed and is retried, with the count and the reason, and the reply arrives; compaction of a full context shows as such; neither looks stuck.", async c => {
+release("CHAT-008 Automatic retry and context compaction are shown", "U6", "A failed model request that is retried shows that it failed and is retried, with the count and the reason, and the reply arrives; compaction of a full context shows as such; neither looks stuck.", async c => {
   await freshSession();
   await post(fixture, "/__fault", { status: 500, times: 1 });
   const first = ask();

@@ -96,7 +96,7 @@ const english = allWords.en;
  */
 const escape = text => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const named = key => new RegExp(`^(${escape(words[key])}|${escape(english[key])})$`);
-/** CSS for an element labelled in the interface language or in English (labels localized in 1.1.4, #100). */
+/** CSS for an element labelled in the interface language or in English (older versions label some in English only, #100). */
 const labelled = key => `:is(${[...new Set([words[key], english[key]])].map(text => `[aria-label="${text}"]`).join(", ")})`;
 const SEL = { composer: labelled("composer"), conversation: labelled("conversation"), workspaces: labelled("workspaces") };
 const newSession = () => page.getByRole("button", { name: named("newSession") }).first();

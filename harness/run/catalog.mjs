@@ -26,7 +26,7 @@ const ENUMS = {
   platform: ['windows', 'macos', 'linux'],
   language: ['en', 'ja', 'zh-Hans', 'zh-Hant'],
 };
-const KEYS = ['id', 'legacy', 'title', 'suite', 'scenario', 'priority', 'type', 'purpose', 'preconditions', 'data', 'steps', 'limits', 'measures', 'languages', 'platforms', 'automation', 'links', 'added'];
+const KEYS = ['id', 'title', 'suite', 'scenario', 'priority', 'type', 'purpose', 'preconditions', 'data', 'steps', 'limits', 'measures', 'languages', 'platforms', 'automation', 'links'];
 export const ALL_LANGUAGES = ENUMS.language;
 export const ALL_PLATFORMS = ENUMS.platform;
 
@@ -55,7 +55,7 @@ export function loadCatalog(dir = casesDir) {
     need(ENUMS.type.includes(entry.type), `type must be one of ${ENUMS.type.join(', ')}`);
     need(ENUMS.world.includes(entry.preconditions?.world), `preconditions.world must be one of ${ENUMS.world.join(', ')}`);
     need(Array.isArray(entry.steps) && entry.steps.length > 0 && entry.steps.every(step => step?.do && step?.expect), 'steps must be a list of {do, expect}');
-    for (const key of ['legacy', 'measures', 'links']) need(entry[key] === undefined || Array.isArray(entry[key]), `${key} must be a list`);
+    for (const key of ['measures', 'links']) need(entry[key] === undefined || Array.isArray(entry[key]), `${key} must be a list`);
     need(entry.languages === undefined || (Array.isArray(entry.languages) && entry.languages.every(item => ENUMS.language.includes(item))), `languages must be from ${ENUMS.language.join(', ')}`);
     need(entry.platforms === undefined || (Array.isArray(entry.platforms) && entry.platforms.every(item => ENUMS.platform.includes(item))), `platforms must be from ${ENUMS.platform.join(', ')}`);
     need(entry.limits === undefined || (Array.isArray(entry.limits) && entry.limits.every(item => item?.what && item?.line && item?.by && Object.keys(item).every(key => ['what', 'line', 'by', 'status'].includes(key)))), 'limits must be a list of {what, line, by}: every line says who set it (quote a value that has a comma)');
@@ -116,10 +116,10 @@ export function table(catalog) {
   for (const suite of ENUMS.suite) {
     const rows = catalog.filter(entry => entry.suite === suite);
     if (!rows.length) continue;
-    lines.push(`## ${suite} (${rows.length})`, '', '| ID | Old | Title | Scenario | Priority | Platforms | Languages | Automation |', '|---|---|---|---|---|---|---|---|');
+    lines.push(`## ${suite} (${rows.length})`, '', '| ID | Title | Scenario | Priority | Platforms | Languages | Automation |', '|---|---|---|---|---|---|---|');
     for (const entry of rows) {
       const automation = entry.automation.status === 'automated' ? `automated (${entry.automation.impl.file})` : `${entry.automation.status}${entry.automation.reason ? `: ${entry.automation.reason}` : ''}`;
-      lines.push(`| ${entry.id} | ${cell((entry.legacy ?? []).join(' '))} | ${cell(entry.title)} | ${entry.scenario} | ${entry.priority} | ${entry.platforms.length === 3 ? 'all' : entry.platforms.join(', ')} | ${entry.languages.length === 4 ? 'all' : entry.languages.join(', ')} | ${cell(automation)} |`);
+      lines.push(`| ${entry.id} | ${cell(entry.title)} | ${entry.scenario} | ${entry.priority} | ${entry.platforms.length === 3 ? 'all' : entry.platforms.join(', ')} | ${entry.languages.length === 4 ? 'all' : entry.languages.join(', ')} | ${cell(automation)} |`);
     }
     lines.push('');
   }

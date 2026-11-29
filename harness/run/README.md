@@ -1,6 +1,6 @@
 # Release test runner
 
-Runs a release candidate's test plan and records what happened. It judges nothing
+Runs the case catalog against a version given as input and records what happened. It judges nothing
 beyond each case's own checks, never stops early, and writes no conclusions.
 
 | Script | What it does |
@@ -28,8 +28,9 @@ beyond each case's own checks, never stops early, and writes no conclusions.
    `reruns` times (default 3). Re-runs are recorded next to the first result and never replace it.
 6. **Nothing is lost.** Each result is appended to `results.jsonl` when the case ends. Started
    again with the same `--out`, the runner continues after the last recorded case.
-7. **Baseline by lookup.** `report.mjs` puts each result next to the last release's recorded
-   result (`plan.baselines`) and states what the two say together: `REGRESSION` (baseline PASS,
+7. **Baseline by lookup.** `report.mjs` puts each result next to the recorded result of the
+   same case ID in the baseline version (`--baseline <version>`:
+   `release-checks/baselines/<version>/<platform>-<language>.txt`) and states what the two say together: `REGRESSION` (baseline PASS,
    now FAIL/ERROR), `also fails in baseline`, `fixed since baseline`, `same`, `no baseline record`,
    or `N/A` (no release on this platform). Nothing is re-run to decide it.
 
@@ -40,15 +41,19 @@ beyond each case's own checks, never stops early, and writes no conclusions.
 set ABN_HOST=R\pkg\jouzu-host.exe
 set ABN_DIST=R\pkg\dist
 set ABN_RUNTIME_APP=R\rt
-node harness/run/run-suite.mjs --plan release-checks/<version>/plan.json --out R\out\<machine> --machine <machine> --langs en
+node harness/run/run-suite.mjs --version <version under test> --baseline <earlier version> --out R\out\<machine> --machine <machine> --langs en [--plan <plan.json>]
 
 # Acceptance items for this machine:
-node harness/run/record.mjs --plan release-checks/<version>/plan.json --show D-mac-1
-node harness/run/record.mjs --plan ... --out R\out\<machine> --machine <machine> --id D-mac-1 --result PASS --actual "..." --evidence accept\d-mac-1.png
+node harness/run/record.mjs --plan <plan.json> --show <item id>
+node harness/run/record.mjs --plan ... --out R\out\<machine> --machine <machine> --id <item id> --result PASS --actual "..." --evidence accept\<file>
 
 # Report again after acceptance records or a triage file (<out>/triage.json: {"<lang>\t<case>" or "<item id>": {"issue": 123, "severity": "S2"}}):
-node harness/run/report.mjs --out R\out\<machine> --plan release-checks/<version>/plan.json
+node harness/run/report.mjs --out R\out\<machine>
 ```
+
+Without `--plan` every automated case runs with the defaults (10 min per case, 3 re-runs,
+2000 MB run folder, 5000 MB free). A round's plan is kept with its results, outside this
+repository.
 
 The runner and the plan are frozen for a test round: the round names one commit of this
 repository, and a fix to the runner or a case waits until the round is over.

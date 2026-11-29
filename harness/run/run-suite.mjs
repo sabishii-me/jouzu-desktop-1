@@ -10,7 +10,13 @@ import { listPlaybook, loadCatalog, matchCode, selected } from './catalog.mjs';
 // ABN_ONLY set to that one case), and records what happened. It judges nothing beyond
 // the case's own checks, never stops early, and never decides what a failure means.
 //
-//   node harness/run/run-suite.mjs --plan <plan.json> --out <folder> --machine <name> [--langs en,ja]
+//   node harness/run/run-suite.mjs --version <version under test> --out <folder> --machine <name>
+//     [--langs en,ja] [--baseline <earlier version>] [--baselines <folder>] [--plan <plan.json>]
+//
+// Nothing in the harness names a version: the version under test, the baseline it is compared
+// with (release-checks/baselines/<version>/<platform>-<language>.txt by default) and the plan
+// are inputs. The plan is optional; without one every automated case runs with the defaults
+// below. A plan of one test round is kept with that round's results, not in this repository.
 //
 // The app under test is given exactly as for abnormal-exam.mjs (ABN_HOST + ABN_DIST +
 // ABN_RUNTIME_APP [+ ABN_UNIX_LAYOUT], or ABN_INSTALL + ABN_MANAGED, or ABN_SHELL); those
@@ -40,8 +46,11 @@ import { listPlaybook, loadCatalog, matchCode, selected } from './catalog.mjs';
 //     already there (file-issues.mjs; plan.issueRepo; --no-issues turns it off).
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((pairs, item, index, all) => item.startsWith('--') ? [...pairs, [item.slice(2), all[index + 1]]] : pairs, []));
-for (const name of ['plan', 'out', 'machine']) if (!args[name]) { console.error(`--${name} is required`); process.exit(2); }
-const plan = JSON.parse(readFileSync(resolve(args.plan), 'utf8'));
+for (const name of ['out', 'machine']) if (!args[name]) { console.error(`--${name} is required`); process.exit(2); }
+const plan = args.plan ? JSON.parse(readFileSync(resolve(args.plan), 'utf8')) : {};
+const version = args.version ?? plan.version;
+if (!version) { console.error('--version (the version under test) is required'); process.exit(2); }
+const baselineVersion = args.baseline ?? plan.baselineVersion ?? null;
 const out = resolve(args.out);
 mkdirSync(out, { recursive: true });
 const here = import.meta.dirname;
@@ -89,7 +98,7 @@ const notCovered = chosen.filter(entry => entry.platforms.includes(platform) && 
 const declaredSkip = (item) => (plan.declaredSkips ?? []).find(skip => (skip.case === item.id || skip.case === item.name) && (!skip.platforms || skip.platforms.includes(platform)));
 
 writeFileSync(join(out, 'run.json'), `${JSON.stringify({
-  plan: resolve(args.plan), version: plan.version, machine: args.machine, platform, languages,
+  plan: args.plan ? resolve(args.plan) : null, version, baseline: baselineVersion, baselines: args.baselines ? resolve(args.baselines) : null, machine: args.machine, platform, languages,
   app: Object.fromEntries(['ABN_HOST', 'ABN_DIST', 'ABN_RUNTIME_APP', 'ABN_UNIX_LAYOUT', 'ABN_INSTALL', 'ABN_MANAGED', 'ABN_SHELL', 'ABN_EXTENSIONS'].filter(name => process.env[name]).map(name => [name, process.env[name]])),
   harness: harnessCommit(), select: plan.select ?? 'all', cases: queue.length, notCovered, startedAt: new Date().toISOString(),
 }, null, 2)}\n`);
@@ -275,8 +284,8 @@ meta.finishedAt = new Date().toISOString();
 writeFileSync(join(out, 'run.json'), `${JSON.stringify(meta, null, 2)}\n`);
 // The report is written by its own script so it can be written again later (with
 // acceptance records, or a triage file) without running anything.
-const reportArgs = [join(here, 'report.mjs'), '--out', out, '--plan', resolve(args.plan)];
-if (args.baseline) reportArgs.push('--baseline', resolve(args.baseline));
+// It reads the version, plan and baseline from run.json.
+const reportArgs = [join(here, 'report.mjs'), '--out', out];
 try { execFileSync(process.execPath, reportArgs, { stdio: 'inherit' }); } catch { console.log('report.mjs failed; results.jsonl holds every result'); }
 // Every product FAIL is filed as a GitHub issue now, deduplicated (file-issues.mjs), and the
 // report is written again with the issue numbers. --no-issues (or the selftest) turns it off.

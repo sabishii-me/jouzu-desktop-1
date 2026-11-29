@@ -1,6 +1,5 @@
 # Starting the app and saved sessions (scenarios U4, U9).
 - id: START-001
-  legacy: [P1]
   title: Cold start opens the last session
   suite: smoke
   scenario: U4
@@ -25,12 +24,10 @@
   languages: [en, ja]
   automation:
     status: automated
-    impl: { file: release-playbook.mjs, case: P1 Cold start opens the last session }
+    impl: { file: release-playbook.mjs, case: "START-001 Cold start opens the last session" }
   links: ["#29", "#236", "#73"]
-  added: 1.1.5
 
 - id: START-002
-  legacy: [P2]
   title: Without a remembered session the folder's latest one opens
   suite: main
   scenario: U9
@@ -48,11 +45,9 @@
   languages: [en, ja]
   automation:
     status: automated
-    impl: { file: release-playbook.mjs, case: P2 Without a remembered session the folder's latest one opens }
-  added: 1.1.5
+    impl: { file: release-playbook.mjs, case: "START-002 Without a remembered session the folder's latest one opens" }
 
 - id: SESS-001
-  legacy: [P3, P5]
   title: Sending in an old session keeps it whole
   suite: main
   scenario: U9
@@ -76,11 +71,9 @@
   languages: [en, ja]
   automation:
     status: automated
-    impl: { file: release-playbook.mjs, case: P3 P5 Sending in an old session keeps it whole }
-  added: 1.1.5
+    impl: { file: release-playbook.mjs, case: "SESS-001 Sending in an old session keeps it whole" }
 
 - id: SESS-002
-  legacy: [P4]
   title: An old session of another folder stays in its folder
   suite: main
   scenario: U11
@@ -100,12 +93,10 @@
   languages: [en, ja]
   automation:
     status: automated
-    impl: { file: release-playbook.mjs, case: P4 An old session of another folder stays in its folder }
+    impl: { file: release-playbook.mjs, case: "SESS-002 An old session of another folder stays in its folder" }
     note: A new session file without messages (a prepared session) appearing meanwhile is recorded as a note.
-  added: 1.1.5
 
 - id: SESS-003
-  legacy: [P6]
   title: A very large old session (20 MB or more) opens and answers
   suite: main
   scenario: U9
@@ -129,12 +120,10 @@
   languages: [en, ja]
   automation:
     status: automated
-    impl: { file: release-playbook.mjs, case: P6 A very large old session opens and answers }
+    impl: { file: release-playbook.mjs, case: "SESS-003 A very large old session (20 MB or more) opens and answers" }
   links: ["#20"]
-  added: 1.1.5
 
 - id: SESS-004
-  legacy: [P9]
   title: Switching away and back shows the reply as it was live
   suite: main
   scenario: U4
@@ -152,11 +141,9 @@
   languages: [en, ja]
   automation:
     status: automated
-    impl: { file: release-playbook.mjs, case: P9 Switching away and back shows the reply as it was live }
-  added: 1.1.5
+    impl: { file: release-playbook.mjs, case: "SESS-004 Switching away and back shows the reply as it was live" }
 
 - id: SESS-005
-  legacy: [P10]
   title: A background session keeps its state in the list
   suite: main
   scenario: U4
@@ -174,12 +161,10 @@
   languages: [en, ja]
   automation:
     status: automated
-    impl: { file: release-playbook.mjs, case: P10 A background session keeps its state in the list }
+    impl: { file: release-playbook.mjs, case: "SESS-005 A background session keeps its state in the list" }
     note: The list state part is REG-212.
-  added: 1.1.5
 
 - id: SESS-006
-  legacy: [P15]
   title: Thirty open sessions still work
   suite: main
   scenario: U4
@@ -201,12 +186,10 @@
   languages: [en, ja]
   automation:
     status: automated
-    impl: { file: release-playbook.mjs, case: P15 Thirty open sessions still work }
+    impl: { file: release-playbook.mjs, case: "SESS-006 Thirty open sessions still work" }
   links: ["#19", "#93"]
-  added: 1.1.5
 
 - id: SESS-007
-  legacy: [P16]
   title: Reloading the window ten times and quitting leaves nothing behind
   suite: main
   scenario: U4
@@ -223,18 +206,16 @@
     - do: "Compare the session files before and after the reloads."
       expect: "No extra empty session file was made."
   limits:
-    - { what: processes left 15 s after quitting, line: none, by: release playbook P16 }
+    - { what: processes left 15 s after quitting, line: none, by: nobody decided }
     - { what: host handles after ten reloads, line: none decided; recorded only, by: nobody decided }
   measures: [processCount, handleCount, quitMs]
   languages: [en, ja]
   automation:
     status: automated
-    impl: { file: release-playbook.mjs, case: P16 Reloading the window ten times and quitting leaves nothing behind }
+    impl: { file: release-playbook.mjs, case: "SESS-007 Reloading the window ten times and quitting leaves nothing behind" }
   links: ["#92"]
-  added: 1.1.5
 
 - id: SESS-008
-  legacy: [P17, "#33"]
   title: A draft stays in its own session
   suite: regression
   scenario: U4
@@ -251,8 +232,8 @@
   languages: [en]
   automation:
     status: automated
-    impl: { file: abnormal-playbook.mjs, case: "#33 A draft stays in its own session" }
-    note: P17 also asks for drafts across folders and after a reload; those parts are planned.
+    impl: { file: abnormal-playbook.mjs, case: "SESS-008 A draft stays in its own session" }
+    note: Drafts across folders and after a reload are planned parts of this case.
   links: ["#33"]
 
 - id: SESS-009
@@ -275,11 +256,10 @@
   languages: [en, ja]
   automation:
     status: automated
-    impl: { file: abnormal-playbook.mjs, case: Old and damaged saved sessions }
+    impl: { file: abnormal-playbook.mjs, case: "SESS-009 Old and damaged saved sessions" }
   links: ["#264"]
 
 - id: REG-233
-  legacy: ["#233"]
   title: Opening a saved session does not show it as Running
   suite: regression
   scenario: U9
@@ -294,11 +274,10 @@
   languages: [en, ja]
   automation:
     status: automated
-    impl: { file: abnormal-playbook.mjs, case: "#233 Opening a saved session does not show it as Running" }
+    impl: { file: abnormal-playbook.mjs, case: "REG-233 Opening a saved session does not show it as Running" }
   links: ["#233", "#213"]
 
 - id: REG-212
-  legacy: ["#212"]
   title: A background session's live state shows in the list
   suite: regression
   scenario: U4
@@ -315,11 +294,10 @@
   languages: [en, ja]
   automation:
     status: automated
-    impl: { file: abnormal-playbook.mjs, case: "#212 A background session's live state shows in the list" }
+    impl: { file: abnormal-playbook.mjs, case: "REG-212 A background session's live state shows in the list" }
   links: ["#212"]
 
 - id: REG-162
-  legacy: ["#162"]
   title: Waiting messages come back paused after a restart
   suite: regression
   scenario: U4
@@ -339,11 +317,10 @@
   languages: [en]
   automation:
     status: automated
-    impl: { file: abnormal-playbook.mjs, case: "#162 Waiting messages come back paused after a restart" }
+    impl: { file: abnormal-playbook.mjs, case: "REG-162 Waiting messages come back paused after a restart" }
   links: ["#162"]
 
 - id: REG-174
-  legacy: ["#174"]
   title: A session whose folder was deleted
   suite: regression
   scenario: U11
@@ -361,11 +338,10 @@
   languages: [en, ja]
   automation:
     status: automated
-    impl: { file: abnormal-playbook.mjs, case: "#174 A session whose folder was deleted" }
+    impl: { file: abnormal-playbook.mjs, case: "REG-174 A session whose folder was deleted" }
   links: ["#174", "#267"]
 
 - id: REG-119
-  legacy: ["#119"]
   title: An image in a sent message stays after switching sessions
   suite: regression
   scenario: U4
@@ -380,5 +356,5 @@
   languages: [en]
   automation:
     status: automated
-    impl: { file: abnormal-playbook.mjs, case: "#119 An image in a sent message stays after switching sessions" }
+    impl: { file: abnormal-playbook.mjs, case: "REG-119 An image in a sent message stays after switching sessions" }
   links: ["#119"]

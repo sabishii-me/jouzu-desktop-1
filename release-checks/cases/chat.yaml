@@ -1,6 +1,5 @@
 # Everyday chat: new sessions, replies, Stop, the queue (scenario U4).
 - id: CHAT-001
-  legacy: [P7]
   title: A new session answers at once
   suite: smoke
   scenario: U4
@@ -22,12 +21,10 @@
   languages: [en, ja]
   automation:
     status: automated
-    impl: { file: release-playbook.mjs, case: P7 A new session answers at once }
+    impl: { file: release-playbook.mjs, case: "CHAT-001 A new session answers at once" }
   links: ["#143", "#50"]
-  added: 1.1.5
 
 - id: CHAT-002
-  legacy: [P8]
   title: A new session while another one is running
   suite: main
   scenario: U4
@@ -44,12 +41,10 @@
   languages: [en, ja]
   automation:
     status: automated
-    impl: { file: release-playbook.mjs, case: P8 A new session while another one is running }
+    impl: { file: release-playbook.mjs, case: "CHAT-002 A new session while another one is running" }
   links: ["#79"]
-  added: 1.1.5
 
 - id: CHAT-003
-  legacy: [P11]
   title: Stop while a tool runs
   suite: smoke
   scenario: U4
@@ -72,12 +67,10 @@
   languages: [en, ja]
   automation:
     status: automated
-    impl: { file: release-playbook.mjs, case: P11 Stop while a tool runs }
+    impl: { file: release-playbook.mjs, case: "CHAT-003 Stop while a tool runs" }
     note: Stop while starting and while writing are CHAT-017 and CHAT-019.
-  added: 1.1.5
 
 - id: CHAT-004
-  legacy: [P12]
   title: Switching the model
   suite: main
   scenario: U5
@@ -95,11 +88,9 @@
   languages: [en, ja]
   automation:
     status: automated
-    impl: { file: release-playbook.mjs, case: P12 Switching the model }
-  added: 1.1.5
+    impl: { file: release-playbook.mjs, case: "CHAT-004 Switching the model" }
 
 - id: CHAT-005
-  legacy: [P13]
   title: A question or approval from the agent
   suite: main
   scenario: U4
@@ -119,11 +110,9 @@
   languages: [en, ja]
   automation:
     status: automated
-    impl: { file: release-playbook.mjs, case: P13 A question or approval from the agent }
-  added: 1.1.5
+    impl: { file: release-playbook.mjs, case: "CHAT-005 A question or approval from the agent" }
 
 - id: CHAT-006
-  legacy: [P23]
   title: A reply with many steps keeps every step on screen
   suite: main
   scenario: U4
@@ -142,11 +131,9 @@
   languages: [en, ja]
   automation:
     status: automated
-    impl: { file: release-playbook.mjs, case: P23 A reply with many steps keeps every step on screen }
-  added: 1.1.5
+    impl: { file: release-playbook.mjs, case: "CHAT-006 A reply with many steps keeps every step on screen" }
 
 - id: CHAT-007
-  legacy: [P24]
   title: The status line says what the reply is doing
   suite: main
   scenario: U4
@@ -163,12 +150,10 @@
   languages: [en, ja]
   automation:
     status: automated
-    impl: { file: release-playbook.mjs, case: P24 The status line says what the reply is doing }
+    impl: { file: release-playbook.mjs, case: "CHAT-007 The status line says what the reply is doing" }
   links: ["#266"]
-  added: 1.1.5
 
 - id: CHAT-008
-  legacy: [P25]
   title: Automatic retry and context compaction are shown
   suite: main
   scenario: U6
@@ -186,11 +171,9 @@
   languages: [en, ja]
   automation:
     status: automated
-    impl: { file: release-playbook.mjs, case: P25 Automatic retry and context compaction are shown }
-  added: 1.1.5
+    impl: { file: release-playbook.mjs, case: "CHAT-008 Automatic retry and context compaction are shown" }
 
 - id: CHAT-009
-  legacy: [P26]
   title: A tool stopped or cut off shows as interrupted
   suite: main
   scenario: U7
@@ -207,12 +190,10 @@
   languages: [en, ja]
   automation:
     status: automated
-    impl: { file: release-playbook.mjs, case: P26 A tool cut off when the runtime ends shows as interrupted }
+    impl: { file: release-playbook.mjs, case: "CHAT-009 A tool stopped or cut off shows as interrupted" }
     note: The Stop part is CHAT-003.
-  added: 1.1.5
 
 - id: CHAT-010
-  legacy: [P27]
   title: Two messages sent while a reply runs are each used once
   suite: main
   scenario: U4
@@ -229,11 +210,9 @@
   languages: [en, ja]
   automation:
     status: automated
-    impl: { file: release-playbook.mjs, case: P27 Two messages sent while a reply runs are each used once }
-  added: 1.1.5
+    impl: { file: release-playbook.mjs, case: "CHAT-010 Two messages sent while a reply runs are each used once" }
 
 - id: CHAT-011
-  legacy: [P28]
   title: Queued messages can be deleted, edited and kept on Stop
   suite: main
   scenario: U4
@@ -254,12 +233,10 @@
   languages: [en, ja]
   automation:
     status: automated
-    impl: { file: release-playbook.mjs, case: "P28 Queued messages can be deleted, edited and kept on Stop" }
+    impl: { file: release-playbook.mjs, case: "CHAT-011 Queued messages can be deleted, edited and kept on Stop" }
   links: ["#47"]
-  added: 1.1.5
 
 - id: CHAT-012
-  legacy: [P21]
   title: TextGuard per session (on, strict, off)
   suite: main
   scenario: U8
@@ -276,7 +253,6 @@
     note: The product owner put TextGuard, Flow and web access last (release playbook 2026-11-14).
 
 - id: CHAT-013
-  legacy: [P22]
   title: A request held by Flow
   suite: main
   scenario: U4
@@ -293,7 +269,6 @@
     note: Put last by the product owner (2026-11-14).
 
 - id: CHAT-014
-  legacy: [P20]
   title: Web access from this computer and another device
   suite: main
   scenario: U4
@@ -326,7 +301,7 @@
   languages: [en]
   automation:
     status: automated
-    impl: { file: abnormal-playbook.mjs, case: Nothing moves while a reply runs }
+    impl: { file: abnormal-playbook.mjs, case: "CHAT-015 Nothing moves while a reply runs" }
   links: ["#30"]
 
 - id: CHAT-016
@@ -345,7 +320,7 @@
   languages: [en]
   automation:
     status: automated
-    impl: { file: abnormal-playbook.mjs, case: Stop right after Send }
+    impl: { file: abnormal-playbook.mjs, case: "CHAT-016 Stop right after Send" }
 
 - id: CHAT-017
   title: Stop while the provider has not answered
@@ -363,7 +338,7 @@
   languages: [en]
   automation:
     status: automated
-    impl: { file: abnormal-playbook.mjs, case: Stop while the provider has not answered }
+    impl: { file: abnormal-playbook.mjs, case: "CHAT-017 Stop while the provider has not answered" }
 
 - id: CHAT-018
   title: Stop while the reply is writing
@@ -380,7 +355,7 @@
   languages: [en]
   automation:
     status: automated
-    impl: { file: abnormal-playbook.mjs, case: Stop while the reply is writing }
+    impl: { file: abnormal-playbook.mjs, case: "CHAT-018 Stop while the reply is writing" }
 
 - id: CHAT-019
   title: Stop while a new session's runtime is still starting
@@ -398,7 +373,7 @@
   languages: [en]
   automation:
     status: automated
-    impl: { file: abnormal-playbook.mjs, case: "Stop while a new session's runtime is still starting" }
+    impl: { file: abnormal-playbook.mjs, case: "CHAT-019 Stop while a new session's runtime is still starting" }
 
 - id: CHAT-020
   title: Stop with a message waiting in the queue
@@ -417,10 +392,9 @@
   languages: [en]
   automation:
     status: automated
-    impl: { file: abnormal-playbook.mjs, case: Stop with a message waiting in the queue }
+    impl: { file: abnormal-playbook.mjs, case: "CHAT-020 Stop with a message waiting in the queue" }
 
 - id: REG-214
-  legacy: ["#214"]
   title: A finished reply is not shown as Interrupted
   suite: regression
   scenario: U4
@@ -435,11 +409,10 @@
   languages: [en, ja]
   automation:
     status: automated
-    impl: { file: abnormal-playbook.mjs, case: "#214 A finished reply is not shown as Interrupted" }
+    impl: { file: abnormal-playbook.mjs, case: "REG-214 A finished reply is not shown as Interrupted" }
   links: ["#214"]
 
 - id: REG-177
-  legacy: ["#177", "#179"]
   title: Send while a new session's runtime starts
   suite: regression
   scenario: U4
@@ -455,11 +428,10 @@
   languages: [en, ja]
   automation:
     status: automated
-    impl: { file: abnormal-playbook.mjs, case: "#177 #179 Send while a new session's runtime starts" }
+    impl: { file: abnormal-playbook.mjs, case: "REG-177 Send while a new session's runtime starts" }
   links: ["#177", "#179"]
 
 - id: UI-001
-  legacy: [P29]
   title: Problems and notices are shown in their place
   suite: main
   scenario: U4
@@ -481,7 +453,6 @@
     impl: { file: release-playbook.mjs, check: endCheck }
     note: Not a case of its own. Every release-playbook case runs this end check; abnormal cases run the same judgements (judgeShown).
   links: ["#100", "#167", "#113"]
-  added: 1.1.5
 
 - id: UI-002
   title: At the smallest window size nothing overlaps or leaves the window
@@ -507,7 +478,6 @@
     status: automated
     impl: { file: release-playbook.mjs, case: "UI-002 At the smallest window size nothing overlaps or leaves the window" }
   links: ["#27", "#113", "#114", "#185"]
-  added: 1.1.5
 
 - id: UI-003
   title: The right panel's divider can be dragged
@@ -531,4 +501,3 @@
     status: automated
     impl: { file: release-playbook.mjs, case: "UI-003 The right panel's divider can be dragged" }
   links: ["#186"]
-  added: 1.1.5

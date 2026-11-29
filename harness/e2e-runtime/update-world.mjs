@@ -18,7 +18,7 @@ import { join } from 'node:path';
 //
 //   ABN_UPDATE_FROM_RELEASE  the last release's installer (setup .exe), for UPD-001 and UPD-005
 //   ABN_UPDATE_FROM_RC       the previous release candidate's installer, for UPD-002 and UPD-003
-//   ABN_UPDATE_TO            the version under test the feed must offer (for example 1.1.5-rc.4)
+//   ABN_UPDATE_TO            the version under test the feed must offer (for example 2.0.0-rc.1)
 
 const PRODUCT = 'Jouzu Desktop';
 const UNINSTALL_KEY = `HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\${PRODUCT}`;

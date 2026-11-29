@@ -15,26 +15,24 @@ export function readResults(out) {
 }
 
 /**
- * A baseline: the recorded results of the last release on the same kind of machine, as
- * results.txt lines ("PASS [en] <case>: <problems>"; without a language tag the line holds
- * for every language). Case names can hold ": ", so a line is matched against the known
- * names (longest first). Re-run lines are ignored. Returns Map("<lang>\t<case>" -> status).
+ * A baseline: the recorded results of an earlier version on the same platform, one line per
+ * case ID ("PASS [en] CHAT-001", "FAIL [ja] RT-003: <problems>"; without a language tag the
+ * line holds for every language). Re-run lines are ignored. Returns Map("<lang>\t<id>" -> status).
  */
-export function readBaseline(file, names) {
+export function readBaseline(file) {
+  // One line per case: "PASS [en] CHAT-001" or "FAIL [ja] RT-003: what failed". Keyed by case ID.
   const map = new Map();
   if (!file) return map;
-  const known = [...names].sort((a, b) => b.length - a.length);
   for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
-    const m = line.match(/^(PASS|FAIL|SKIP|ERROR)\s+(?:\[([\w-]+)\]\s+)?(.+)$/);
+    const m = line.match(/^(PASS|FAIL|SKIP|ERROR)\s+(?:\[([\w-]+)\]\s+)?([A-Z]+-\d+)\b/);
     if (!m || /\(re-run \d+\)/.test(line)) continue;
-    const [, status, language, rest] = m;
-    const name = known.find(item => rest === item || rest.startsWith(`${item}:`) || rest.startsWith(`${item} `));
-    if (name) map.set(`${language ?? '*'}\t${name}`, status);
+    const [, status, language, id] = m;
+    map.set(`${language ?? '*'}\t${id}`, status);
   }
   return map;
 }
-export function baselineOf(map, language, name) {
-  return map.get(`${language}\t${name}`) ?? map.get(`*\t${name}`) ?? null;
+export function baselineOf(map, language, id) {
+  return map.get(`${language}\t${id}`) ?? map.get(`*\t${id}`) ?? null;
 }
 
 /** What the two results say together. A fact for the report; it never decides anything. */

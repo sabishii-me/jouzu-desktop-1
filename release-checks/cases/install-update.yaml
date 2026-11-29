@@ -1,6 +1,5 @@
 # New install and update (scenarios U1, U2, U3).
 - id: INST-001
-  legacy: [N1]
   title: A new user's first run
   suite: smoke
   scenario: U1
@@ -24,12 +23,9 @@
   languages: [en, ja]
   automation:
     status: automated
-    impl: { file: release-playbook.mjs, case: "N1 A new user's first run" }
-  links: [O8]
-  added: 1.1.5
+    impl: { file: release-playbook.mjs, case: "INST-001 A new user's first run" }
 
 - id: INST-002
-  legacy: [D-mac-1, D-linux-1]
   title: First run of the installed package on macOS and Linux
   suite: main
   scenario: U1
@@ -38,7 +34,7 @@
   purpose: The DMG app, the AppImage and the .deb, started with a throwaway home, install their runtime on their own, walk the person through the first-run pages and answer a message.
   preconditions:
     world: installed-package
-    state: The package of this rc installed (ABN_APP names its executable), a throwaway home that never had Jouzu.
+    state: The package under test installed (ABN_APP names its executable), a throwaway home that never had Jouzu.
   data: The fixture model, entered on the first-run connection page as a custom provider.
   steps:
     - do: Start the installed app with a throwaway home.
@@ -54,13 +50,10 @@
   platforms: [macos, linux]
   automation:
     status: automated
-    impl: { file: release-playbook.mjs, case: INST-002 First run of the installed app }
-    note: The real app's window is driven through WebKitWebDriver (Linux, package webkit2gtk-driver) on a virtual display. N1 checks the same pages in a test browser on every platform.
-  links: [N1]
-  added: 1.1.5
+    impl: { file: release-playbook.mjs, case: "INST-002 First run of the installed app" }
+    note: The real app's window is driven through WebKitWebDriver (Linux, package webkit2gtk-driver) on a virtual display. INST-001 checks the same pages in a test browser on every platform.
 
 - id: INST-003
-  legacy: [D-mac-2, D-linux-1]
   title: Quitting or killing the app leaves no host or runtime
   suite: main
   scenario: U1
@@ -82,12 +75,10 @@
   platforms: [macos, linux]
   automation:
     status: automated
-    impl: { file: release-playbook.mjs, case: INST-003 Quitting or killing the app leaves nothing running }
+    impl: { file: release-playbook.mjs, case: "INST-003 Quitting or killing the app leaves nothing running" }
     note: On Linux the Quit item is clicked over the app's session bus, as the desktop's tray clicks it.
-  added: 1.1.5
 
 - id: INST-004
-  legacy: [D-mac-3, D-linux-1]
   title: Runtime files deleted while the app runs are reinstalled
   suite: abnormal
   scenario: U7
@@ -109,12 +100,10 @@
   platforms: [linux]
   automation:
     status: automated
-    impl: { file: release-playbook.mjs, case: INST-004 Runtime files deleted while the app runs are reinstalled }
-    note: macOS is recorded by hand as acceptance item D-mac-3 (no WebDriver for the window). The source-build form of this path is RT-007.
-  added: 1.1.5
+    impl: { file: release-playbook.mjs, case: "INST-004 Runtime files deleted while the app runs are reinstalled" }
+    note: macOS is recorded by hand as an acceptance item of the plan (no WebDriver for the window). The source-build form of this path is RT-006.
 
 - id: UPD-001
-  legacy: [N2, D-upg-1]
   title: Update from the last release keeps sessions, settings and sign-ins
   suite: smoke
   scenario: U2
@@ -127,7 +116,7 @@
   data: The real QA update feed (the feed is compiled into the app; there is no address switch).
   steps:
     - do: Settings > check for updates.
-      expect: The rc under test is offered.
+      expect: The version under test is offered.
     - do: Install it.
       expect: The app restarts on the new version by itself.
     - do: Open the sessions, Settings and the model list.
@@ -147,19 +136,17 @@
     note: "Update world (update-world.mjs): ABN_WORLD=installed-app, ABN_UPDATE_FROM_RELEASE (the last release's installer), ABN_UPDATE_TO (the version under test). The changed setting is the update channel; the sign-ins are the saved providers with their keys (a Shisa.AI account sign-in cannot be made without a person, SIGN-002)."
   links: ["#206"]
 
-  added: 1.1.5
 
 - id: UPD-002
-  legacy: [D-upg-2]
   title: Update between release candidates keeps data, sign-ins and the runtime
   suite: main
   scenario: U3
   priority: high
   type: update
-  purpose: An update from the previous rc keeps data and sign-ins, keeps a runtime that is already the pinned version, and never stops on Preparing.
+  purpose: An update from the previous QA-channel version keeps data and sign-ins, keeps a runtime that is already the pinned version, and never stops on Preparing.
   preconditions:
     world: installed-app
-    state: The previous rc installed and used.
+    state: The previous QA-channel version installed and used.
   steps:
     - do: Update through the app.
       expect: The app restarts on the new version; it does not stop on Preparing.
@@ -170,12 +157,10 @@
   platforms: [windows]
   automation:
     status: automated
-    impl: { file: update-playbook.mjs, case: UPD-002 Update between release candidates keeps data and the runtime }
+    impl: { file: update-playbook.mjs, case: "UPD-002 Update between release candidates keeps data and the runtime" }
     note: Update world with ABN_UPDATE_FROM_RC (the previous release candidate's installer).
-  added: 1.1.5
 
 - id: UPD-003
-  legacy: [D-upg-3]
   title: The install folder after an update is clean
   suite: main
   scenario: U2
@@ -195,13 +180,11 @@
   platforms: [windows]
   automation:
     status: automated
-    impl: { file: update-playbook.mjs, case: UPD-003 The install folder after an update is clean }
+    impl: { file: update-playbook.mjs, case: "UPD-003 The install folder after an update is clean" }
     note: Runs its own update from the previous release candidate first (UPD-002's path), so it does not depend on another case.
   links: ["#207"]
-  added: 1.1.5
 
 - id: UPD-004
-  legacy: [N3]
   title: The app ends for an update while a reply runs
   suite: main
   scenario: U2
@@ -223,13 +206,10 @@
   languages: [en, ja]
   automation:
     status: automated
-    impl: { file: release-playbook.mjs, case: "N3 The app ends for an update while a reply runs" }
+    impl: { file: release-playbook.mjs, case: "UPD-004 The app ends for an update while a reply runs" }
     note: The in-app update itself is UPD-001; this case covers what the update does to a running reply.
-  links: [O9]
-  added: 1.1.5
 
 - id: UPD-005
-  legacy: [P18]
   title: Switching the update channel release → QA → release keeps data
   suite: main
   scenario: U3
@@ -274,7 +254,6 @@
     status: planned
     note: "Needs the uninstaller's Delete app data check box driven in the update world (the world's uninstall is silent today). Never run against a real installation."
   links: ["#102"]
-  added: 1.1.5
 
 - id: INST-006
   title: The first run's download fails with no network, and Retry works
@@ -296,4 +275,3 @@
     status: planned
     note: "Needs a network block the world can switch for the host's downloads only (the fixture provider stays reachable)."
   links: ["#270"]
-  added: 1.1.5

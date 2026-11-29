@@ -86,7 +86,7 @@ function makeRoot(fixturePort, pkg, at = null) {
   const root = at?.root ?? mkdtempSync(join(tmpdir(), 'jouzu-abnormal-'));
   if (newUser) {
     // ABN_WORLD=new-user: a person who never used Jouzu. Nothing is prepared: no runtime, no
-    // model, no settings, no sessions. The app installs its runtime itself (release playbook N1).
+    // model, no settings, no sessions. The app installs its runtime itself (INST-001).
     const home = pkg?.shell ? join(root, 'localappdata', 'Shisa.ai', 'JouzuDesktop') : join(root, 'home');
     const data = join(home, 'data');
     const workspace = join(root, 'workspace');
@@ -185,7 +185,7 @@ function cleanEnv(root, extra) {
     // would: a change in Settings > Environment must reach open sessions (#173).
     FIXTURE_SECRET: 'fixture-key',
     JOUZU_E2E_RUNTIME_DELAY: join(root, 'runtime-delay.json'),
-    // The address switch the runtime has for Shisa.AI sign-in, pointed at the fixture's stand-in (N4).
+    // The address switch the runtime has for Shisa.AI sign-in, pointed at the fixture's stand-in (SIGN-001).
     ...(shisaStandIn && fixturePortNow ? { JOUZU_SHISA_PLATFORM_URL: `http://127.0.0.1:${fixturePortNow}/shisa` } : {}),
     ...extra,
   };
@@ -226,7 +226,7 @@ function startHost(stack) {
   const { pkg, paths } = stack;
   // stack.managed: the source build runs its runtime as an installation does, from <home>\app
   // and a Node it is given, so the runtime's files can go missing and come back (#87).
-  // A new user's host is laid out as an installation is and given no runtime: it installs one (N1).
+  // A new user's host is laid out as an installation is and given no runtime: it installs one (INST-001).
   const args = pkg || newUser
     ? ['--dist', pkg ? pkg.dist : resolve(process.env.ABN_DIST), '--home', paths.home, '--runtime-home', paths.data, '--install', paths.home]
     : stack.managed
@@ -244,7 +244,7 @@ function startHost(stack) {
   child.on('exit', () => children.delete(child));
   stack.host = child;
   // Since #130 the host gives its port and token only to its starter, on its first output
-  // line; host.json no longer has the token. Older hosts (1.1.3 and before) have it there.
+  // line; host.json no longer has the token. Older hosts have it there.
   stack.ready = null;
   let text = '';
   child.stdout.on('data', chunk => {
@@ -454,7 +454,7 @@ function worldServer(stack) {
           return reply({ frozen: pids.length });
         }
         if (url.pathname === '/workspace') {
-          // Another folder the person works in, beside the first one (release playbook P4).
+          // Another folder the person works in, beside the first one (SESS-002).
           const path = join(stack.paths.root, String(input.name ?? 'second-workspace').replace(/[^A-Za-z0-9_-]/g, '-'));
           // A symlink to another folder, as a person makes one (#239).
           if (input.linkTo) { symlinkSync(resolve(input.linkTo), path, windows ? 'junction' : 'dir'); return reply({ path, linkTo: resolve(input.linkTo) }); }

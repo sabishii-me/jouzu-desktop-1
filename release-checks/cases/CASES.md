@@ -6,111 +6,111 @@ Generated from release-checks/cases/*.yaml by `node harness/run/catalog.mjs --ta
 
 ## smoke (5)
 
-| ID | Old | Title | Scenario | Priority | Platforms | Languages | Automation |
-|---|---|---|---|---|---|---|---|
-| CHAT-001 | P7 | A new session answers at once | U4 | high | all | en, ja | automated (release-playbook.mjs) |
-| CHAT-003 | P11 | Stop while a tool runs | U4 | high | all | en, ja | automated (release-playbook.mjs) |
-| INST-001 | N1 | A new user's first run | U1 | high | all | en, ja | automated (release-playbook.mjs) |
-| UPD-001 | N2 D-upg-1 | Update from the last release keeps sessions, settings and sign-ins | U2 | high | windows | en, ja | automated (update-playbook.mjs) |
-| START-001 | P1 | Cold start opens the last session | U4 | high | all | en, ja | automated (release-playbook.mjs) |
+| ID | Title | Scenario | Priority | Platforms | Languages | Automation |
+|---|---|---|---|---|---|---|
+| CHAT-001 | A new session answers at once | U4 | high | all | en, ja | automated (release-playbook.mjs) |
+| CHAT-003 | Stop while a tool runs | U4 | high | all | en, ja | automated (release-playbook.mjs) |
+| INST-001 | A new user's first run | U1 | high | all | en, ja | automated (release-playbook.mjs) |
+| UPD-001 | Update from the last release keeps sessions, settings and sign-ins | U2 | high | windows | en, ja | automated (update-playbook.mjs) |
+| START-001 | Cold start opens the last session | U4 | high | all | en, ja | automated (release-playbook.mjs) |
 
 ## main (37)
 
-| ID | Old | Title | Scenario | Priority | Platforms | Languages | Automation |
-|---|---|---|---|---|---|---|---|
-| CHAT-002 | P8 | A new session while another one is running | U4 | high | all | en, ja | automated (release-playbook.mjs) |
-| CHAT-004 | P12 | Switching the model | U5 | high | all | en, ja | automated (release-playbook.mjs) |
-| CHAT-005 | P13 | A question or approval from the agent | U4 | high | all | en, ja | automated (release-playbook.mjs) |
-| CHAT-006 | P23 | A reply with many steps keeps every step on screen | U4 | high | all | en, ja | automated (release-playbook.mjs) |
-| CHAT-007 | P24 | The status line says what the reply is doing | U4 | medium | all | en, ja | automated (release-playbook.mjs) |
-| CHAT-008 | P25 | Automatic retry and context compaction are shown | U6 | medium | all | en, ja | automated (release-playbook.mjs) |
-| CHAT-009 | P26 | A tool stopped or cut off shows as interrupted | U7 | high | all | en, ja | automated (release-playbook.mjs) |
-| CHAT-010 | P27 | Two messages sent while a reply runs are each used once | U4 | high | all | en, ja | automated (release-playbook.mjs) |
-| CHAT-011 | P28 | Queued messages can be deleted, edited and kept on Stop | U4 | high | all | en, ja | automated (release-playbook.mjs) |
-| CHAT-012 | P21 | TextGuard per session (on, strict, off) | U8 | low | all | all | deferred |
-| CHAT-013 | P22 | A request held by Flow | U4 | low | all | all | deferred |
-| CHAT-014 | P20 | Web access from this computer and another device | U4 | low | all | all | deferred |
-| UI-001 | P29 | Problems and notices are shown in their place | U4 | high | all | en, ja | automated (release-playbook.mjs) |
-| UI-002 |  | At the smallest window size nothing overlaps or leaves the window | U4 | medium | all | en, ja | automated (release-playbook.mjs) |
-| UI-003 |  | The right panel's divider can be dragged | U4 | medium | all | en, ja | automated (release-playbook.mjs) |
-| INST-002 | D-mac-1 D-linux-1 | First run of the installed package on macOS and Linux | U1 | high | macos, linux | en, ja | automated (release-playbook.mjs) |
-| INST-003 | D-mac-2 D-linux-1 | Quitting or killing the app leaves no host or runtime | U1 | medium | macos, linux | en, ja | automated (release-playbook.mjs) |
-| UPD-002 | D-upg-2 | Update between release candidates keeps data, sign-ins and the runtime | U3 | high | windows | en | automated (update-playbook.mjs) |
-| UPD-003 | D-upg-3 | The install folder after an update is clean | U2 | medium | windows | en | automated (update-playbook.mjs) |
-| UPD-004 | N3 | The app ends for an update while a reply runs | U2 | high | all | en, ja | automated (release-playbook.mjs) |
-| UPD-005 | P18 | Switching the update channel release → QA → release keeps data | U3 | medium | windows | en | automated (update-playbook.mjs) |
-| INST-005 |  | Uninstall keeping or deleting data does what was chosen | U1 | medium | windows | en | planned |
-| INST-006 |  | The first run's download fails with no network, and Retry works | U1 | high | all | en, ja | planned |
-| MCP-001 |  | Add an MCP server, reload it, and let it stop | U8 | medium | all | en, ja | planned |
-| START-002 | P2 | Without a remembered session the folder's latest one opens | U9 | high | all | en, ja | automated (release-playbook.mjs) |
-| SESS-001 | P3 P5 | Sending in an old session keeps it whole | U9 | high | all | en, ja | automated (release-playbook.mjs) |
-| SESS-002 | P4 | An old session of another folder stays in its folder | U11 | high | all | en, ja | automated (release-playbook.mjs) |
-| SESS-003 | P6 | A very large old session (20 MB or more) opens and answers | U9 | medium | all | en, ja | automated (release-playbook.mjs) |
-| SESS-004 | P9 | Switching away and back shows the reply as it was live | U4 | high | all | en, ja | automated (release-playbook.mjs) |
-| SESS-005 | P10 | A background session keeps its state in the list | U4 | medium | all | en, ja | automated (release-playbook.mjs) |
-| SESS-006 | P15 | Thirty open sessions still work | U4 | medium | all | en, ja | automated (release-playbook.mjs) |
-| SESS-007 | P16 | Reloading the window ten times and quitting leaves nothing behind | U4 | medium | all | en, ja | automated (release-playbook.mjs) |
-| SET-004 |  | Changing the language in Settings changes the whole app | U8 | high | all | en, ja | automated (release-playbook.mjs) |
-| SIGN-001 | N4 | Sign in to Shisa.AI and sign out | U5 | high | all | en, ja | automated (release-playbook.mjs) |
-| SIGN-002 | N4 C-mac-models | The model list follows sign-in and sign-out without a restart | U5 | high | all | all | gap: The runtime (jouzu 0.2.5) always fetches the Shisa.AI model list from the fixed api.shisa.ai address and does not use the model-list address the sign-in returns, so a stand-in cannot serve it, and a real account needs a person to approve the sign-in in a browser. |
-| IMG-001 | P19 C-win-image | The image tool with a paid account and with ChatGPT | U10 | high | all | en, ja | automated (release-playbook.mjs) |
-| IMG-002 | C-mac-image-free | The image tool with a free Shisa.AI account | U10 | medium | all | en, ja | automated (release-playbook.mjs) |
+| ID | Title | Scenario | Priority | Platforms | Languages | Automation |
+|---|---|---|---|---|---|---|
+| CHAT-002 | A new session while another one is running | U4 | high | all | en, ja | automated (release-playbook.mjs) |
+| CHAT-004 | Switching the model | U5 | high | all | en, ja | automated (release-playbook.mjs) |
+| CHAT-005 | A question or approval from the agent | U4 | high | all | en, ja | automated (release-playbook.mjs) |
+| CHAT-006 | A reply with many steps keeps every step on screen | U4 | high | all | en, ja | automated (release-playbook.mjs) |
+| CHAT-007 | The status line says what the reply is doing | U4 | medium | all | en, ja | automated (release-playbook.mjs) |
+| CHAT-008 | Automatic retry and context compaction are shown | U6 | medium | all | en, ja | automated (release-playbook.mjs) |
+| CHAT-009 | A tool stopped or cut off shows as interrupted | U7 | high | all | en, ja | automated (release-playbook.mjs) |
+| CHAT-010 | Two messages sent while a reply runs are each used once | U4 | high | all | en, ja | automated (release-playbook.mjs) |
+| CHAT-011 | Queued messages can be deleted, edited and kept on Stop | U4 | high | all | en, ja | automated (release-playbook.mjs) |
+| CHAT-012 | TextGuard per session (on, strict, off) | U8 | low | all | all | deferred |
+| CHAT-013 | A request held by Flow | U4 | low | all | all | deferred |
+| CHAT-014 | Web access from this computer and another device | U4 | low | all | all | deferred |
+| UI-001 | Problems and notices are shown in their place | U4 | high | all | en, ja | automated (release-playbook.mjs) |
+| UI-002 | At the smallest window size nothing overlaps or leaves the window | U4 | medium | all | en, ja | automated (release-playbook.mjs) |
+| UI-003 | The right panel's divider can be dragged | U4 | medium | all | en, ja | automated (release-playbook.mjs) |
+| INST-002 | First run of the installed package on macOS and Linux | U1 | high | macos, linux | en, ja | automated (release-playbook.mjs) |
+| INST-003 | Quitting or killing the app leaves no host or runtime | U1 | medium | macos, linux | en, ja | automated (release-playbook.mjs) |
+| UPD-002 | Update between release candidates keeps data, sign-ins and the runtime | U3 | high | windows | en | automated (update-playbook.mjs) |
+| UPD-003 | The install folder after an update is clean | U2 | medium | windows | en | automated (update-playbook.mjs) |
+| UPD-004 | The app ends for an update while a reply runs | U2 | high | all | en, ja | automated (release-playbook.mjs) |
+| UPD-005 | Switching the update channel release → QA → release keeps data | U3 | medium | windows | en | automated (update-playbook.mjs) |
+| INST-005 | Uninstall keeping or deleting data does what was chosen | U1 | medium | windows | en | planned |
+| INST-006 | The first run's download fails with no network, and Retry works | U1 | high | all | en, ja | planned |
+| MCP-001 | Add an MCP server, reload it, and let it stop | U8 | medium | all | en, ja | planned |
+| START-002 | Without a remembered session the folder's latest one opens | U9 | high | all | en, ja | automated (release-playbook.mjs) |
+| SESS-001 | Sending in an old session keeps it whole | U9 | high | all | en, ja | automated (release-playbook.mjs) |
+| SESS-002 | An old session of another folder stays in its folder | U11 | high | all | en, ja | automated (release-playbook.mjs) |
+| SESS-003 | A very large old session (20 MB or more) opens and answers | U9 | medium | all | en, ja | automated (release-playbook.mjs) |
+| SESS-004 | Switching away and back shows the reply as it was live | U4 | high | all | en, ja | automated (release-playbook.mjs) |
+| SESS-005 | A background session keeps its state in the list | U4 | medium | all | en, ja | automated (release-playbook.mjs) |
+| SESS-006 | Thirty open sessions still work | U4 | medium | all | en, ja | automated (release-playbook.mjs) |
+| SESS-007 | Reloading the window ten times and quitting leaves nothing behind | U4 | medium | all | en, ja | automated (release-playbook.mjs) |
+| SET-004 | Changing the language in Settings changes the whole app | U8 | high | all | en, ja | automated (release-playbook.mjs) |
+| SIGN-001 | Sign in to Shisa.AI and sign out | U5 | high | all | en, ja | automated (release-playbook.mjs) |
+| SIGN-002 | The model list follows sign-in and sign-out without a restart | U5 | high | all | all | gap: The runtime always fetches the Shisa.AI model list from the fixed api.shisa.ai address and does not use the model-list address the sign-in returns, so a stand-in cannot serve it, and a real account needs a person to approve the sign-in in a browser. |
+| IMG-001 | The image tool with a paid account and with ChatGPT | U10 | high | all | en, ja | automated (release-playbook.mjs) |
+| IMG-002 | The image tool with a free Shisa.AI account | U10 | medium | all | en, ja | automated (release-playbook.mjs) |
 
 ## regression (17)
 
-| ID | Old | Title | Scenario | Priority | Platforms | Languages | Automation |
-|---|---|---|---|---|---|---|---|
-| REG-214 | #214 | A finished reply is not shown as Interrupted | U4 | medium | all | en, ja | automated (abnormal-playbook.mjs) |
-| REG-177 | #177 #179 | Send while a new session's runtime starts | U4 | high | all | en, ja | automated (abnormal-playbook.mjs) |
-| REG-178 | #178 | A provider server error is not called no network | U6 | medium | all | en, ja | automated (abnormal-playbook.mjs) |
-| RT-006 | #87 | Runtime files missing at start are installed again | U7 | high | all | en, ja | automated (abnormal-playbook.mjs) |
-| SESS-008 | P17 #33 | A draft stays in its own session | U4 | medium | all | en | automated (abnormal-playbook.mjs) |
-| REG-233 | #233 | Opening a saved session does not show it as Running | U9 | medium | all | en, ja | automated (abnormal-playbook.mjs) |
-| REG-212 | #212 | A background session's live state shows in the list | U4 | medium | all | en, ja | automated (abnormal-playbook.mjs) |
-| REG-162 | #162 | Waiting messages come back paused after a restart | U4 | high | all | en | automated (abnormal-playbook.mjs) |
-| REG-174 | #174 | A session whose folder was deleted | U11 | medium | all | en, ja | automated (abnormal-playbook.mjs) |
-| REG-119 | #119 | An image in a sent message stays after switching sessions | U4 | medium | all | en | automated (abnormal-playbook.mjs) |
-| REG-173 | #173 | An environment change reaches the open session | U8 | high | all | en | automated (abnormal-playbook.mjs) |
-| REG-171 | #171 | A custom connection can be removed | U8 | medium | all | en | automated (abnormal-playbook.mjs) |
-| REG-205 | #205 #168 | Settings show no dirty build and no launcher | U8 | low | all | en, ja | automated (abnormal-playbook.mjs) |
-| REG-208 | #208 | Commit marking can be switched on and kept | U8 | low | all | en | automated (abnormal-playbook.mjs) |
-| REG-026 | #26 | Settings stay open when clicking beside them | U8 | low | all | en | automated (abnormal-playbook.mjs) |
-| FOLD-001 | C-mac-239 #239 | A folder opened through a symlink is listed once | U11 | medium | all | en, ja | automated (release-playbook.mjs) |
-| SEC-001 | #130 | The host token is in no file | U12 | high | all | en | automated (abnormal-playbook.mjs) |
+| ID | Title | Scenario | Priority | Platforms | Languages | Automation |
+|---|---|---|---|---|---|---|
+| REG-214 | A finished reply is not shown as Interrupted | U4 | medium | all | en, ja | automated (abnormal-playbook.mjs) |
+| REG-177 | Send while a new session's runtime starts | U4 | high | all | en, ja | automated (abnormal-playbook.mjs) |
+| REG-178 | A provider server error is not called no network | U6 | medium | all | en, ja | automated (abnormal-playbook.mjs) |
+| RT-006 | Runtime files missing at start are installed again | U7 | high | all | en, ja | automated (abnormal-playbook.mjs) |
+| SESS-008 | A draft stays in its own session | U4 | medium | all | en | automated (abnormal-playbook.mjs) |
+| REG-233 | Opening a saved session does not show it as Running | U9 | medium | all | en, ja | automated (abnormal-playbook.mjs) |
+| REG-212 | A background session's live state shows in the list | U4 | medium | all | en, ja | automated (abnormal-playbook.mjs) |
+| REG-162 | Waiting messages come back paused after a restart | U4 | high | all | en | automated (abnormal-playbook.mjs) |
+| REG-174 | A session whose folder was deleted | U11 | medium | all | en, ja | automated (abnormal-playbook.mjs) |
+| REG-119 | An image in a sent message stays after switching sessions | U4 | medium | all | en | automated (abnormal-playbook.mjs) |
+| REG-173 | An environment change reaches the open session | U8 | high | all | en | automated (abnormal-playbook.mjs) |
+| REG-171 | A custom connection can be removed | U8 | medium | all | en | automated (abnormal-playbook.mjs) |
+| REG-205 | Settings show no dirty build and no launcher | U8 | low | all | en, ja | automated (abnormal-playbook.mjs) |
+| REG-208 | Commit marking can be switched on and kept | U8 | low | all | en | automated (abnormal-playbook.mjs) |
+| REG-026 | Settings stay open when clicking beside them | U8 | low | all | en | automated (abnormal-playbook.mjs) |
+| FOLD-001 | A folder opened through a symlink is listed once | U11 | medium | all | en, ja | automated (release-playbook.mjs) |
+| SEC-001 | The host token is in no file | U12 | high | all | en | automated (abnormal-playbook.mjs) |
 
 ## abnormal (29)
 
-| ID | Old | Title | Scenario | Priority | Platforms | Languages | Automation |
-|---|---|---|---|---|---|---|---|
-| CHAT-015 |  | Nothing moves while a reply runs | U4 | medium | all | en | automated (abnormal-playbook.mjs) |
-| CHAT-016 |  | Stop right after Send | U4 | medium | all | en | automated (abnormal-playbook.mjs) |
-| CHAT-017 |  | Stop while the provider has not answered | U6 | high | all | en | automated (abnormal-playbook.mjs) |
-| CHAT-018 |  | Stop while the reply is writing | U4 | high | all | en | automated (abnormal-playbook.mjs) |
-| CHAT-019 |  | Stop while a new session's runtime is still starting | U7 | medium | all | en | automated (abnormal-playbook.mjs) |
-| CHAT-020 |  | Stop with a message waiting in the queue | U4 | high | all | en | automated (abnormal-playbook.mjs) |
-| INST-004 | D-mac-3 D-linux-1 | Runtime files deleted while the app runs are reinstalled | U7 | medium | linux | en, ja | automated (release-playbook.mjs) |
-| PROV-001 |  | Provider rejects the key while sending | U6 | high | all | all | automated (abnormal-playbook.mjs) |
-| PROV-002 |  | Provider rate-limits the request | U6 | high | all | all | automated (abnormal-playbook.mjs) |
-| PROV-003 |  | Provider fails with a server error | U6 | high | all | all | automated (abnormal-playbook.mjs) |
-| PROV-004 |  | Provider unreachable (network down) | U6 | high | all | all | automated (abnormal-playbook.mjs) |
-| PROV-005 |  | Model removed by the provider | U6 | medium | all | all | automated (abnormal-playbook.mjs) |
-| PROV-006 |  | Reply cut off mid-stream | U6 | high | all | all | automated (abnormal-playbook.mjs) |
-| PROV-007 |  | Provider slow to answer (8 s to first word) | U6 | medium | all | all | automated (abnormal-playbook.mjs) |
-| RT-001 | P14 | Runtime killed while the session is idle | U7 | high | all | all | automated (abnormal-playbook.mjs) |
-| RT-002 | P14 | Runtime killed while the reply is writing | U7 | high | all | all | automated (abnormal-playbook.mjs) |
-| RT-003 |  | Runtime keeps crashing | U7 | high | all | en, ja | automated (abnormal-playbook.mjs) |
-| RT-004 |  | Runtime slow to start, a new session is sendable at once | U7 | high | all | en | automated (abnormal-playbook.mjs) |
-| RT-005 |  | Computer asleep for 30 s during a reply | U7 | medium | all | en | automated (abnormal-playbook.mjs) |
-| RT-007 |  | Several sessions start their runtimes at the same time | U7 | high | all | en, ja | automated (release-playbook.mjs) |
-| PROV-008 |  | An exhausted Shisa.AI quota says the quota is used up | U6 | high | all | en, ja | gap: The gateway's answer for an exhausted quota is not decided (#43 open question: today it answers 401 invalid token), so a stand-in cannot answer as the real gateway does. |
-| SESS-009 |  | Old and damaged saved sessions | U9 | medium | all | en, ja | automated (abnormal-playbook.mjs) |
-| SET-001 |  | Rapid settings changes | U8 | medium | all | en | automated (abnormal-playbook.mjs) |
-| SET-002 |  | Settings file cannot be written | U8 | high | all | en, ja | automated (abnormal-playbook.mjs) |
-| SET-003 |  | Missing tools.json | U8 | low | all | en | automated (abnormal-playbook.mjs) |
-| INPUT-001 |  | Very long message (300 KB) | U4 | medium | all | en, ja | automated (abnormal-playbook.mjs) |
-| INPUT-002 |  | Long unbroken token in a message | U4 | low | all | en | automated (abnormal-playbook.mjs) |
-| INPUT-003 |  | Image the model refuses | U4 | medium | all | en, ja | automated (abnormal-playbook.mjs) |
-| INPUT-004 |  | A file that is not an image, named .png | U4 | medium | all | en, ja | automated (abnormal-playbook.mjs) |
+| ID | Title | Scenario | Priority | Platforms | Languages | Automation |
+|---|---|---|---|---|---|---|
+| CHAT-015 | Nothing moves while a reply runs | U4 | medium | all | en | automated (abnormal-playbook.mjs) |
+| CHAT-016 | Stop right after Send | U4 | medium | all | en | automated (abnormal-playbook.mjs) |
+| CHAT-017 | Stop while the provider has not answered | U6 | high | all | en | automated (abnormal-playbook.mjs) |
+| CHAT-018 | Stop while the reply is writing | U4 | high | all | en | automated (abnormal-playbook.mjs) |
+| CHAT-019 | Stop while a new session's runtime is still starting | U7 | medium | all | en | automated (abnormal-playbook.mjs) |
+| CHAT-020 | Stop with a message waiting in the queue | U4 | high | all | en | automated (abnormal-playbook.mjs) |
+| INST-004 | Runtime files deleted while the app runs are reinstalled | U7 | medium | linux | en, ja | automated (release-playbook.mjs) |
+| PROV-001 | Provider rejects the key while sending | U6 | high | all | all | automated (abnormal-playbook.mjs) |
+| PROV-002 | Provider rate-limits the request | U6 | high | all | all | automated (abnormal-playbook.mjs) |
+| PROV-003 | Provider fails with a server error | U6 | high | all | all | automated (abnormal-playbook.mjs) |
+| PROV-004 | Provider unreachable (network down) | U6 | high | all | all | automated (abnormal-playbook.mjs) |
+| PROV-005 | Model removed by the provider | U6 | medium | all | all | automated (abnormal-playbook.mjs) |
+| PROV-006 | Reply cut off mid-stream | U6 | high | all | all | automated (abnormal-playbook.mjs) |
+| PROV-007 | Provider slow to answer (8 s to first word) | U6 | medium | all | all | automated (abnormal-playbook.mjs) |
+| RT-001 | Runtime killed while the session is idle | U7 | high | all | all | automated (abnormal-playbook.mjs) |
+| RT-002 | Runtime killed while the reply is writing | U7 | high | all | all | automated (abnormal-playbook.mjs) |
+| RT-003 | Runtime keeps crashing | U7 | high | all | en, ja | automated (abnormal-playbook.mjs) |
+| RT-004 | Runtime slow to start, a new session is sendable at once | U7 | high | all | en | automated (abnormal-playbook.mjs) |
+| RT-005 | Computer asleep for 30 s during a reply | U7 | medium | all | en | automated (abnormal-playbook.mjs) |
+| RT-007 | Several sessions start their runtimes at the same time | U7 | high | all | en, ja | automated (release-playbook.mjs) |
+| PROV-008 | An exhausted Shisa.AI quota says the quota is used up | U6 | high | all | en, ja | gap: The gateway's answer for an exhausted quota is not decided (#43 open question: today it answers 401 invalid token), so a stand-in cannot answer as the real gateway does. |
+| SESS-009 | Old and damaged saved sessions | U9 | medium | all | en, ja | automated (abnormal-playbook.mjs) |
+| SET-001 | Rapid settings changes | U8 | medium | all | en | automated (abnormal-playbook.mjs) |
+| SET-002 | Settings file cannot be written | U8 | high | all | en, ja | automated (abnormal-playbook.mjs) |
+| SET-003 | Missing tools.json | U8 | low | all | en | automated (abnormal-playbook.mjs) |
+| INPUT-001 | Very long message (300 KB) | U4 | medium | all | en, ja | automated (abnormal-playbook.mjs) |
+| INPUT-002 | Long unbroken token in a message | U4 | low | all | en | automated (abnormal-playbook.mjs) |
+| INPUT-003 | Image the model refuses | U4 | medium | all | en, ja | automated (abnormal-playbook.mjs) |
+| INPUT-004 | A file that is not an image, named .png | U4 | medium | all | en, ja | automated (abnormal-playbook.mjs) |
 
 ## Steps
 
@@ -382,7 +382,7 @@ Data: Custom provider = the fixture (OpenAI-compatible), model "deterministic".
 
 The DMG app, the AppImage and the .deb, started with a throwaway home, install their runtime on their own, walk the person through the first-run pages and answer a message.
 
-Before: The package of this rc installed (ABN_APP names its executable), a throwaway home that never had Jouzu.
+Before: The package under test installed (ABN_APP names its executable), a throwaway home that never had Jouzu.
 
 Data: The fixture model, entered on the first-run connection page as a custom provider.
 
@@ -430,7 +430,7 @@ Data: The real QA update feed (the feed is compiled into the app; there is no ad
 
 | # | Do | Expect |
 |---|---|---|
-| 1 | Settings > check for updates. | The rc under test is offered. |
+| 1 | Settings > check for updates. | The version under test is offered. |
 | 2 | Install it. | The app restarts on the new version by itself. |
 | 3 | Open the sessions, Settings and the model list. | Sessions, the changed setting and the sign-in are all there. |
 | 4 | Send a message in an old session. | A reply arrives. |
@@ -440,9 +440,9 @@ Limit: installer to new window: none decided; recorded only (set by nobody decid
 
 ### UPD-002 Update between release candidates keeps data, sign-ins and the runtime
 
-An update from the previous rc keeps data and sign-ins, keeps a runtime that is already the pinned version, and never stops on Preparing.
+An update from the previous QA-channel version keeps data and sign-ins, keeps a runtime that is already the pinned version, and never stops on Preparing.
 
-Before: The previous rc installed and used.
+Before: The previous QA-channel version installed and used.
 
 | # | Do | Expect |
 |---|---|---|
@@ -786,7 +786,7 @@ After ten window reloads and quitting, no runtime is left and handle counts are 
 | 2 | Quit. | No runtime process is left; handles back at the baseline. |
 | 3 | Compare the session files before and after the reloads. | No extra empty session file was made. |
 
-Limit: processes left 15 s after quitting: none (set by release playbook P16)
+Limit: processes left 15 s after quitting: none (set by nobody decided)
 
 Limit: host handles after ten reloads: none decided; recorded only (set by nobody decided)
 
