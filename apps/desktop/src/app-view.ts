@@ -62,11 +62,14 @@ export interface ImageReport {
   providers: ImageProvider[];
 }
 export interface ImageSettings { enabled: boolean; provider: string; model: string; size: string; maxImages: number }
-/** `checking` from a configuration change until the image tool reported for it. */
+/**
+ * `checking` from a configuration change until the image tool reported for it;
+ * `unavailable` when the runtime has no image tool loaded, so nothing was asked.
+ */
 export interface ToolsView {
   settings: { image: ImageSettings; reviewTools: string[] };
   report: ImageReport | null;
-  state: "checking" | "ready";
+  state: "checking" | "ready" | "unavailable";
 }
 
 /** The runtime installation as the host reports it (ADR 0029). */
@@ -162,7 +165,7 @@ export function parseTools(value: unknown): ToolsView | undefined {
       }] : []),
     };
   }
-  return { settings, report, state: value.state === "ready" ? "ready" : "checking" };
+  return { settings, report, state: value.state === "ready" ? "ready" : value.state === "unavailable" ? "unavailable" : "checking" };
 }
 
 /** Read a snapshot. Settings this window cannot read leave `settings` empty and

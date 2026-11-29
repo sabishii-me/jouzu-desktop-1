@@ -1790,7 +1790,9 @@ async fn refresh_tools(State(state): State<AppState>) -> Result<Json<Value>, Api
         .ok_or_else(unavailable)?;
     let generation = known.generation();
     let token = known.image_token(generation);
-    if !runtime::warm::refresh_image_report(&runtime, &known, generation, &token, true).await {
+    if !runtime::warm::refresh_image_report(&runtime, &known, generation, &token, true).await
+        && known.image_view().1 != "unavailable"
+    {
         return Err(ApiError::new(
             axum::http::StatusCode::SERVICE_UNAVAILABLE,
             "tools-refresh-failed",
@@ -4888,6 +4890,34 @@ mod session_tests {
         // One runtime per generation was asked for the report.
         let asked = std::fs::read_to_string(prompts.path()).unwrap();
         assert_eq!(asked.lines().filter(|line| line.starts_with("/jouzu-image-refresh")).count(), 2, "{asked}");
+        pool.stop();
+        manager.stop_all();
+    }
+
+    /// #288: a runtime without the image tool is never sent its command, which
+    /// it would pass to the model as a message; Tools says it is unavailable,
+    /// and Check again does not send it either.
+    #[tokio::test]
+    async fn a_runtime_without_the_image_tool_is_not_sent_its_command() {
+        let prompts = tempfile::NamedTempFile::new().unwrap();
+        let log = prompts.path().to_string_lossy().into_owned();
+        let (manager, _home, _workspace) = manager_with_env(
+            50,
+            &[("FAKE_RUNTIME_NO_IMAGE_TOOL", "1"), ("FAKE_RUNTIME_PROMPT_LOG", log.as_str())],
+        );
+        let home = std::env::temp_dir();
+        let control = Arc::new(control::ControlManager::new(&home, &home, None, &home.join("data"), None).expect("control manager"));
+        connect_app_view(&control, &manager);
+        let pool = manager.enable_warm_runtime().expect("warm pool");
+        wait_until(|| control.view()["tools"]["state"] == "unavailable").await;
+        let known = manager.known_models().unwrap();
+        let runtime = pool.ready_runtime().expect("ready runtime");
+        let generation = known.generation();
+        let token = known.image_token(generation);
+        assert!(!runtime::warm::refresh_image_report(&runtime, &known, generation, &token, true).await);
+        assert_eq!(control.view()["tools"]["state"], "unavailable");
+        let asked = std::fs::read_to_string(prompts.path()).unwrap_or_default();
+        assert!(!asked.contains("jouzu-image-refresh"), "{asked}");
         pool.stop();
         manager.stop_all();
     }

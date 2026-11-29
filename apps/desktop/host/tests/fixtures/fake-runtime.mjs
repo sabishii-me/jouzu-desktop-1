@@ -437,6 +437,11 @@ lines.on("line", line => {
     case "get_available_models":
       response(value.id, "get_available_models", { models: process.env.FAKE_RUNTIME_NO_MODEL ? [] : fixtureModels });
       break;
+    case "get_commands":
+      // The desktop's image extension registers its refresh command; a runtime
+      // started without it (FAKE_RUNTIME_NO_IMAGE_TOOL) lists none.
+      response(value.id, "get_commands", { commands: process.env.FAKE_RUNTIME_NO_IMAGE_TOOL ? [] : [{ name: "jouzu-image-refresh", description: "Refresh the image report", source: "extension" }] });
+      break;
     case "get_available_thinking_levels":
       response(value.id, "get_available_thinking_levels", { levels: ["off", "low", "high"] });
       break;

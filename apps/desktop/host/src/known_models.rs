@@ -44,6 +44,9 @@ struct Image {
     report: Option<Value>,
     /// The generation a refresh was sent for.
     requested: Option<u64>,
+    /// The generation whose runtime has no image tool loaded: no refresh is
+    /// sent for it, and Tools says the image tool is unavailable.
+    missing: Option<u64>,
 }
 
 pub struct KnownModels {
@@ -184,6 +187,24 @@ impl KnownModels {
         }
     }
 
+    /// The runtime of `generation` does not have the image tool's command, so
+    /// no refresh was sent. Tools shows the image tool as unavailable until a
+    /// later configuration, or Check again, finds it.
+    pub fn image_tool_missing(&self, generation: u64) {
+        let changed = {
+            let mut image = self.image_lock();
+            if generation != self.generation() || image.missing == Some(generation) {
+                false
+            } else {
+                image.missing = Some(generation);
+                true
+            }
+        };
+        if changed {
+            self.changed();
+        }
+    }
+
     /// Read the report the image tool wrote. It is taken when it was computed
     /// for the current generation and differs from the one held.
     pub fn read_image_report(&self) {
@@ -207,25 +228,36 @@ impl KnownModels {
             return false;
         }
         let mut image = self.image_lock();
+        let was_missing = image.missing.take().is_some();
         if image.report.as_ref() == Some(&report) {
-            return false;
+            return was_missing;
         }
         image.report = Some(report);
         true
     }
 
     /// The report part of AppView's tools block: `checking` until a report for
-    /// the current generation was taken. The last report stays for reference.
+    /// the current generation was taken, `unavailable` when the current
+    /// generation's runtime has no image tool. The last report stays for
+    /// reference.
     pub fn image_view(&self) -> (Value, &'static str) {
         let image = self.image_lock();
-        let current = self.image_token(self.generation());
+        let generation = self.generation();
+        let current = self.image_token(generation);
         let fresh = image
             .report
             .as_ref()
             .and_then(|report| report.get("generation"))
             .and_then(Value::as_str)
             == Some(current.as_str());
-        (image.report.clone().unwrap_or(Value::Null), if fresh { "ready" } else { "checking" })
+        let state = if fresh {
+            "ready"
+        } else if image.missing == Some(generation) {
+            "unavailable"
+        } else {
+            "checking"
+        };
+        (image.report.clone().unwrap_or(Value::Null), state)
     }
 
     /// The latest list a runtime answered; empty when none has yet.
@@ -334,5 +366,32 @@ mod tests {
         assert_ne!(next, token);
         known.release_image_refresh(known.generation());
         assert!(known.claim_image_refresh(known.generation()).is_some());
+    }
+
+    #[test]
+    fn a_runtime_without_the_image_tool_shows_it_unavailable_until_a_report_arrives() {
+        let folder = tempfile::tempdir().unwrap();
+        let known = KnownModels::new();
+        known.read_reports_in(folder.path().to_path_buf());
+        // An earlier generation's answer does not count.
+        known.image_tool_missing(known.generation() + 1);
+        assert_eq!(known.image_view().1, "checking");
+        known.image_tool_missing(known.generation());
+        assert_eq!(known.image_view().1, "unavailable");
+        // A configuration change asks again.
+        known.forget();
+        assert_eq!(known.image_view().1, "checking");
+        known.image_tool_missing(known.generation());
+        assert_eq!(known.image_view().1, "unavailable");
+        // A report for the current generation replaces it.
+        let token = known.image_token(known.generation());
+        std::fs::create_dir_all(folder.path().join("jouzu-image")).unwrap();
+        std::fs::write(
+            folder.path().join("jouzu-image/report.json"),
+            json!({ "schema": 1, "generation": token, "usable": false, "providers": [] }).to_string(),
+        )
+        .unwrap();
+        known.read_image_report();
+        assert_eq!(known.image_view().1, "ready");
     }
 }

@@ -842,9 +842,31 @@ pub fn same_place(left: &Path, right: &Path) -> bool {
     normalize(left) == normalize(right)
 }
 
+/// The image tool's command, as its extension registers it.
+const IMAGE_REFRESH_COMMAND: &str = "jouzu-image-refresh";
+
+/// Whether a `get_commands` answer lists the image tool's command as an
+/// extension command. A runtime sends any other `/…` prompt to the model.
+fn has_image_refresh_command(answer: &Value) -> bool {
+    answer
+        .get("commands")
+        .and_then(Value::as_array)
+        .is_some_and(|commands| {
+            commands.iter().any(|command| {
+                command.get("name").and_then(Value::as_str) == Some(IMAGE_REFRESH_COMMAND)
+                    && command.get("source").and_then(Value::as_str) == Some("extension")
+            })
+        })
+}
+
 /// Send the image tool's refresh command to a ready runtime and take the report
 /// it writes. An extension command runs at once and starts no turn. A failed
 /// refresh lets the next ready runtime ask again.
+///
+/// The command is sent only when the runtime says the image extension
+/// registered it: otherwise the runtime would pass the text to the model as a
+/// message, on the person's account (#288). Without it, Tools says the image
+/// tool is unavailable.
 pub async fn refresh_image_report(
     runtime: &RuntimeSupervisor,
     known: &KnownModels,
@@ -852,6 +874,23 @@ pub async fn refresh_image_report(
     token: &str,
     recheck: bool,
 ) -> bool {
+    let commands = runtime
+        .request(
+            json!({ "id": format!("image-commands-{generation}"), "type": "get_commands" }),
+            Duration::from_secs(30),
+        )
+        .await;
+    match commands {
+        Ok(answer) if has_image_refresh_command(&answer) => {}
+        Ok(_) => {
+            known.image_tool_missing(generation);
+            return false;
+        }
+        Err(_) => {
+            known.release_image_refresh(generation);
+            return false;
+        }
+    }
     let message = format!("/jouzu-image-refresh {token}{}", if recheck { " --recheck" } else { "" });
     let answer = runtime
         .request(
@@ -873,6 +912,22 @@ pub async fn refresh_image_report(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn only_an_extension_command_named_for_the_image_tool_counts() {
+        use super::has_image_refresh_command;
+        use serde_json::json;
+        assert!(has_image_refresh_command(&json!({ "commands": [
+            { "name": "jouzu-image-refresh", "source": "extension" }
+        ] })));
+        assert!(!has_image_refresh_command(&json!({ "commands": [] })));
+        assert!(!has_image_refresh_command(&json!({})));
+        // A prompt template or a skill of that name is not the image tool.
+        assert!(!has_image_refresh_command(&json!({ "commands": [
+            { "name": "jouzu-image-refresh", "source": "prompt" },
+            { "name": "jouzu-image-refresh:2", "source": "extension" }
+        ] })));
+    }
+
     use super::*;
 
     #[test]

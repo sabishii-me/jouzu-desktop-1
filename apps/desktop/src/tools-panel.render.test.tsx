@@ -71,7 +71,17 @@ describe("the image generation card", () => {
     expect(markup).toContain("Open Model providers");
   });
 
+  it("says the image tool is unavailable, never Checking, when the runtime has no image tool (#288)", () => {
+    const markup = render(tools(null, "unavailable"));
+    expect(markup).toContain('data-image-state="unavailable"');
+    expect(markup).toContain("image generation is unavailable");
+    expect(markup).not.toContain("Checking image providers");
+    expect(markup).toContain("Check again");
+    expect(markup).not.toContain('aria-checked="true"');
+  });
+
   it("is decided by the report alone", () => {
+    expect(imageCardState(tools([shisa], "unavailable"))).toBe("unavailable");
     expect(imageCardState(undefined)).toBe("checking");
     expect(imageCardState(tools(null))).toBe("checking");
     expect(imageCardState(tools([]))).toBe("none-added");

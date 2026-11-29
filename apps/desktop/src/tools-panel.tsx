@@ -27,9 +27,10 @@ const MAX_IMAGES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const select = "mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm";
 
 /** The card's state, decided from the settings and the image tool's report only. */
-export type ImageCardState = "checking" | "none-added" | "none-usable" | "usable";
+export type ImageCardState = "checking" | "unavailable" | "none-added" | "none-usable" | "usable";
 
 export function imageCardState(tools: ToolsView | undefined): ImageCardState {
+  if (tools?.state === "unavailable") return "unavailable";
   if (!tools || tools.state === "checking" || !tools.report) return "checking";
   if (!tools.report.providers.length) return "none-added";
   return tools.report.usable ? "usable" : "none-usable";
@@ -73,7 +74,16 @@ export function ToolsPanel({ onOpenProviders }: { onOpenProviders?: () => void }
   const openProviders = onOpenProviders && <Button type="button" variant="outline" className="h-8 px-3 text-xs" onClick={onOpenProviders}>{t.openModelProviders}</Button>;
 
   let body: React.ReactNode;
-  if (state === "checking" || !tools?.report) {
+  if (state === "unavailable") {
+    body = <div data-image-state="unavailable" className="space-y-3">
+      <div className="flex items-center justify-between gap-4">
+        <Label htmlFor="image-enabled">{t.enableImageGeneration}</Label>
+        <Switch id="image-enabled" aria-label={t.enableImageGeneration} checked={false} disabled />
+      </div>
+      <p className="text-sm text-muted-foreground">{t.imageToolUnavailable}</p>
+      <Button type="button" variant="outline" className="h-8 px-3 text-xs" disabled={busy} onClick={() => void checkAgain()}>{t.imageCheckAgain}</Button>
+    </div>;
+  } else if (state === "checking" || !tools?.report) {
     body = <p role="status" data-image-state="checking" className="text-sm text-muted-foreground">{t.imageChecking}</p>;
   } else if (state === "none-added") {
     body = <div data-image-state="none-added" className="space-y-3">
