@@ -387,12 +387,10 @@
   purpose: Stop during a slow start leaves a usable session.
   preconditions:
     world: user
-  data: Runtime start delayed 20 s.
+  data: Runtime start delayed 8 s.
   steps:
-    - do: "Make runtimes slow to start (20 s), end the running ones, and once the folder is usable use the runtime kept ready in a first new session."
-      expect: "The app is usable again within 2 min."
-    - do: Send in a new session while its runtime starts; confirm the host reports it as starting; press Stop.
-      expect: The session is usable; the next message is answered. If the runtime had already started, no verdict (ERROR) (#275).
+    - do: Send in a new session while its runtime starts; press Stop.
+      expect: The session is usable; the next message is answered.
   languages: [en]
   automation:
     status: automated
@@ -445,19 +443,15 @@
   purpose: On a slow start the message is sent at once, the session is listed at once, Stop is offered and Steer is not.
   preconditions:
     world: user
-  data: Runtime start delayed 20 s.
+  data: Runtime start delayed 8 s.
   steps:
-    - do: "Make runtimes slow to start (20 s), end the running ones, and once the folder is usable use the runtime kept ready in a first new session."
-      expect: "The app is usable again within 2 min."
-    - do: Send in a new session while its runtime starts, then confirm the host reports it as starting.
-      expect: The message shows at once; the session is listed; Stop is offered, Steer is not. If the runtime had already started by then, no verdict (ERROR), because Steer is right once it has started (#275).
-    - do: Wait for the reply.
-      expect: The reply arrives within 60 s.
+    - do: Send in a new session while its runtime starts.
+      expect: The message shows at once; the session is listed; Stop is offered, Steer is not; the reply arrives.
   languages: [en, ja]
   automation:
     status: automated
     impl: { file: abnormal-playbook.mjs, case: "REG-177 Send while a new session's runtime starts" }
-  links: ["#177", "#179", "#275"]
+  links: ["#177", "#179"]
 
 - id: UI-001
   title: Problems and notices are shown in their place

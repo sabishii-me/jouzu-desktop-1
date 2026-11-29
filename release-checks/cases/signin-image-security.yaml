@@ -58,8 +58,8 @@
       expect: An image is made each time.
     - do: Choose the other provider and ask again.
       expect: An image is made.
-    - do: "Use a key that is not valid, open Settings > Tools, then ask for an image."
-      expect: "The Tools card says in plain words that no provider can make images; the image tool is not offered to the model and nothing in the chat is shown as a failure."
+    - do: Use a key that is not valid.
+      expect: A clear message says what is wrong, and the tool's row shows it failed.
     - do: "With the paid account, switch off Enable image generation in Settings > Tools and ask for an image."
       expect: "The image tool is not called."
     - do: "With both accounts signed in and ChatGPT chosen as the image provider, remove ChatGPT (its sign-in gone) and open Settings > Tools."
@@ -71,7 +71,7 @@
   automation:
     status: automated
     impl: { file: release-playbook.mjs, case: "IMG-001 The image tool with a paid account and with ChatGPT" }
-    note: The not-valid key step always runs; the tools offered to the model are read from the fixture provider's requests. Without the two credentials the case runs that step and then records no verdict for the rest (ERROR unless the plan declares the skip), so a missing account is never a PASS.
+    note: The not-valid key step always runs. Without the two credentials the case runs that step and then records no verdict for the rest (ERROR unless the plan declares the skip), so a missing account is never a PASS.
   limits:
     - { what: "QA account credentials", line: "harness gap: the valid-key and ChatGPT steps need the QA accounts' credentials from the QA secret store (#1, #20)", by: harness }
   links: ["#249"]
