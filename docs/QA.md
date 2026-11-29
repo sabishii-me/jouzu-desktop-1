@@ -314,8 +314,14 @@ release candidate. Between rounds, development works on its own.
 A hotfix goes through a fast QA process. It is still QA: a hotfix is never
 released without it.
 
-**Open for the product owner:** what the fast QA process contains (which
-suites, cases, platforms and languages, and which exit criteria apply).
+- Fast QA runs the full suite plus the hotfix's own cases. Its only purpose is
+  to verify the hotfix.
+- It does not branch out or chase other bugs, and it files no other issues.
+- If a problem appears, the run stops immediately.
+
+For hotfix runs only, this overrides "run everything, then judge" (section 2,
+principle 5), the rule that a failing case never stops a run (section 9.2,
+step 6), and filing (section 8.2).
 
 ## 10. Exit criteria
 
