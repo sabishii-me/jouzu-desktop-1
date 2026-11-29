@@ -2,7 +2,7 @@ import {test,expect,type Page} from '@playwright/test';
 import { UI_BASE, stubHost, type HostStub, type Workspace } from './host-control';
 
 // Drives the real onboarding surface through a stateful configuration backend behind the host API.
-async function openSetup(page:Page, initial:{profile?:string|null;modelReady?:boolean;recent?:Workspace[]}={}) {
+async function openSetup(page:Page, initial:{profile?:string|null;modelReady?:boolean;recent?:Workspace[];refreshFails?:boolean}={}) {
  await page.addInitScript(()=>{
   localStorage.setItem('jouzu.ui.language','en');
   (window as any).isTauri=true;
@@ -30,6 +30,7 @@ async function openSetup(page:Page, initial:{profile?:string|null;modelReady?:bo
   if(action==='profile')s.profile=String(body.profile);
   if(action==='shisa-logout'){s.signedIn=false;s.modelReady=false;}
   if(action==='custom-provider')s.modelReady=true;
+  if(action==='refresh-catalogs'&&initial.refreshFails)throw new Error('The Shisa.AI model list could not be read.');
   if(action==='shisa-login')return deviceSignIn(host,{url:'https://platform.shisa.ai/connect',code:'DEMO-1234'},()=>{s.signedIn=true;});
   if(action==='provider-oauth')return deviceSignIn(host,{provider:'openai-codex',url:'https://auth.openai.com/codex/device',code:'DEMO-CODE'},()=>{});
   return snapshot();
@@ -74,4 +75,19 @@ test('a configured model opens the workspace', async ({page}) => {
  await openSetup(page,{modelReady:true,recent:[{id:'w1',path:'C:/Projects/Jouzu',environment:{kind:'windows'}}]});
  await expect(page.getByRole('button',{name:'New session',exact:true})).toBeVisible();
  await expect(page.getByRole('heading',{name:'Connect a model'})).toHaveCount(0);
+});
+
+test('#274: signing out ends a refresh failure of the signed-in account', async ({page}) => {
+ await openSetup(page,{modelReady:true,refreshFails:true,recent:[{id:'w1',path:'C:/Projects/Jouzu',environment:{kind:'windows'}}]});
+ await page.getByRole('button',{name:'Settings',exact:true}).click();
+ const dialog=page.getByRole('dialog');
+ await dialog.getByRole('tab',{name:'Model providers',exact:true}).click();
+ await dialog.getByRole('button',{name:'Refresh models',exact:true}).click();
+ const failure=dialog.getByText('The models were not refreshed. Sign in to Shisa.AI again or add a provider key.',{exact:true});
+ await expect(failure).toBeVisible();
+ await dialog.getByRole('button',{name:'Sign out',exact:true}).click();
+ // Signed out with no other model: the connect-a-model page, with nothing from before.
+ await expect(page.getByRole('button',{name:'Sign in to Shisa.AI',exact:true})).toBeVisible();
+ await page.waitForTimeout(500);
+ await expect(page.getByText('The models were not refreshed. Sign in to Shisa.AI again or add a provider key.',{exact:true})).toHaveCount(0);
 });

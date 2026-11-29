@@ -59,6 +59,10 @@ struct Kind {
     reads: bool,
 }
 
+/// The results that speak for the signed-in account's models. A sign-in or
+/// sign-out ends them (#274).
+const ACCOUNT_RESULTS: [&str; 3] = ["refresh-catalogs", "catalog-accept", "catalog-reject"];
+
 const KINDS: &[Kind] = &[
     Kind { name: "status", fields: &[], reads: true },
     Kind { name: "profile", fields: &[("profile", Field::Text(16))], reads: false },
@@ -593,6 +597,14 @@ impl ControlManager {
             }
             if let Some(read) = done.read_failure {
                 queue.last.insert("status", read.render(&id, json!({}), None));
+            }
+            // A sign-in or sign-out changes whose models a refresh reads: what an
+            // earlier refresh or catalog decision said was about the account as
+            // it was, and no longer holds (#274).
+            if done.outcome.ok && matches!(kind.name, "shisa-login" | "shisa-logout") {
+                for earlier in ACCOUNT_RESULTS {
+                    queue.last.remove(earlier);
+                }
             }
             queue.last.insert(kind.name, done.outcome.render(&id, done.params, operation_payload_provider.as_deref()));
             self.publish(&mut queue);

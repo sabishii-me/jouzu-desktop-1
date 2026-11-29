@@ -110,13 +110,15 @@ fn node() -> Option<std::path::PathBuf> {
 fn fake_service(root: &Path) -> Option<Arc<ControlManager>> {
     let node = node()?;
     let log = root.join("actions.log");
+    let refresh_fails = root.join("refresh-fails");
     let script = format!(
-        r#"import {{ readFileSync, appendFileSync }} from 'node:fs';
+        r#"import {{ readFileSync, appendFileSync, existsSync }} from 'node:fs';
 const request = JSON.parse(readFileSync(0, 'utf8'));
 const token = request.token ?? '';
 appendFileSync({log:?}, request.action + ':' + token + '\n');
 if (token.startsWith('sleep:')) await new Promise(resolve => setTimeout(resolve, Number(token.slice(6))));
 if (token === 'fail') {{ console.log(JSON.stringify({{ error: 'Could not save the provider key.' }})); process.exit(1); }}
+if (request.action === 'refresh-catalogs' && existsSync({refresh_fails:?})) {{ console.log(JSON.stringify({{ error: 'The Shisa.AI model list could not be read.' }})); process.exit(1); }}
 if (request.action === 'shisa-login') {{
   process.stderr.write(JSON.stringify({{ type: 'device', url: 'https://platform.shisa.ai/connect', code: 'ABCD' }}) + '\n');
   await new Promise(() => setInterval(() => {{}}, 1000));
@@ -334,3 +336,20 @@ async fn a_new_shisa_sign_in_clears_the_refusals_of_its_providers() {
     assert!(answers.view().get(shisa).is_none(), "{}", answers.view());
     assert!(answers.view().get("openai").is_some(), "{}", answers.view());
 }
+
+/// #274: a refresh that failed for the signed-in account is over once the
+/// person signs out. Its failure is not left to read as the current state.
+#[tokio::test]
+async fn a_sign_out_ends_the_refresh_result_of_the_account() {
+    let root = tempfile::tempdir().unwrap();
+    let Some(control) = fake_service(root.path()) else { return };
+    std::fs::write(root.path().join("refresh-fails"), "").unwrap();
+    control.enqueue("refresh-catalogs", &json!({})).unwrap();
+    let view = settled(&control).await;
+    assert_eq!(view["config"]["lastResult"]["refresh-catalogs"]["ok"], false, "{view}");
+    control.enqueue("shisa-logout", &json!({})).unwrap();
+    let view = settled(&control).await;
+    assert_eq!(view["config"]["lastResult"]["shisa-logout"]["ok"], true, "{view}");
+    assert!(view["config"]["lastResult"].get("refresh-catalogs").is_none(), "{view}");
+}
+

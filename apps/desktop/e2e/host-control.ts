@@ -113,6 +113,8 @@ export async function stubHost(
       view.config.running = null;
       // The provider the operation was for, as the host records it with the result.
       const provider = typeof body.provider === "string" ? body.provider : null;
+      // Like the host: a sign-in or sign-out ends what earlier refreshes said about the account (#274).
+      if (result.ok && (kind === "shisa-login" || kind === "shisa-logout")) for (const earlier of ["refresh-catalogs", "catalog-accept", "catalog-reject"]) delete view.config.lastResult[earlier];
       view.config.lastResult[kind] = { ...result, provider, finishedAt: new Date().toISOString() };
       publish();
       if (changed || view.models.state !== "ready") setTimeout(answer, 50);
