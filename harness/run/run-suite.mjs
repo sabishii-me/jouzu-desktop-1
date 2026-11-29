@@ -2,7 +2,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { appendFileSync, copyFileSync, mkdtempSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, statfsSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import { ciRun, platformName, readResults, roleOf, slug } from './common.mjs';
+import { ciRun, platformName, readResults, roleOf, roleProblems, roleWorlds, slug } from './common.mjs';
 import { listPlaybook, loadCatalog, matchCode, selected } from './catalog.mjs';
 
 // The neutral suite runner. It runs the cases the plan selects from the case catalog
@@ -72,6 +72,9 @@ const reruns = plan.reruns ?? 3;
 const diskCapMB = plan.diskCapMB ?? 2000;
 const minFreeMB = plan.minFreeMB ?? 5000;
 const resultsFile = join(out, 'results.jsonl');
+// The update world saves the installer's registry entries here, inside this run's folder, so
+// that the runner can put back any still pending after a case (update-world.mjs); never in the account's own folders.
+process.env.QA_REGISTRY_BACKUP ??= join(out, 'registry-backup');
 let port = Number(process.env.ABN_PORT ?? 9400);
 
 // ---- Entry check: a normal user account. As root or an administrator the app can write
@@ -82,6 +85,9 @@ function elevated() {
   return typeof process.getuid === 'function' && process.getuid() === 0;
 }
 if (elevated() && !process.env.RUN_SELFTEST) { console.error('Entry criterion not met: this account is root or an administrator. Run the suite as a normal user.'); process.exit(2); }
+// ---- Entry check: this machine meets the role's requirements (common.mjs ROLE_REQUIREMENTS). ----
+const missing = roleProblems(role);
+if (missing.length) { console.error(`Entry criterion not met: this machine does not meet the role:\n${missing.join('\n')}`); process.exit(2); }
 
 // ---- The cases: chosen from the catalog, run by the playbook code the catalog names. ----
 const playbookFiles = [...new Set(catalog.filter(entry => entry.automation.impl?.case).map(entry => entry.automation.impl.file))];
@@ -94,13 +100,14 @@ if (clashes.length) { console.error(`Case names overlap; the runner cannot run t
 const codeOf = entry => listed.find(item => item.file === entry.automation.impl.file && item.name === entry.automation.impl.case);
 const confirmation = new Set(plan.confirmation ?? []);
 const excluded = new Set(plan.exclude ?? []);
-const runnable = chosen.filter(entry => entry.automation.status === 'automated' && entry.automation.impl.case && entry.platforms.includes(platform) && !excluded.has(entry.id));
+const worlds = roleWorlds(role);
+const runnable = chosen.filter(entry => entry.automation.status === 'automated' && entry.automation.impl.case && entry.platforms.includes(platform) && !excluded.has(entry.id) && (!worlds || worlds.includes(entry.world)));
 const queue = languages.flatMap(language => runnable.filter(entry => entry.languages.includes(language)).map(entry => ({
   id: entry.id, name: entry.automation.impl.case, language, suite: confirmation.has(entry.id) || confirmation.has(entry.automation.impl.case) ? 'B' : 'A',
   layer: entry.suite, playbook: codeOf(entry).playbook, scenario: entry.scenario, world: entry.world === 'user' ? null : entry.world,
 })));
 // Chosen cases this platform should run but no code runs: listed in the report as not covered.
-const notCovered = chosen.filter(entry => entry.platforms.includes(platform) && entry.automation.status !== 'automated')
+const notCovered = chosen.filter(entry => entry.platforms.includes(platform) && (!worlds || worlds.includes(entry.world)) && entry.automation.status !== 'automated')
   .map(entry => ({ id: entry.id, title: entry.title, suite: entry.suite, status: entry.automation.status, why: entry.automation.reason ?? entry.automation.note ?? '' }));
 const declaredSkip = (item) => (plan.declaredSkips ?? []).find(skip => (skip.case === item.id || skip.case === item.name) && (!skip.platforms || skip.platforms.includes(platform)));
 
@@ -392,7 +399,7 @@ const meta = JSON.parse(readFileSync(join(out, 'run.json'), 'utf8'));
 meta.finishedAt = new Date().toISOString();
 writeFileSync(join(out, 'run.json'), `${JSON.stringify(meta, null, 2)}\n`);
 // The report is written by its own script so it can be written again later (with
-// acceptance records, or a triage file) without running anything.
+// acceptance records, or after filing) without running anything.
 // It reads the version, plan and baseline from run.json.
 const reportArgs = [join(here, 'report.mjs'), '--out', out];
 try { execFileSync(process.execPath, reportArgs, { stdio: 'inherit' }); } catch { console.log('report.mjs failed; results.jsonl holds every result'); }

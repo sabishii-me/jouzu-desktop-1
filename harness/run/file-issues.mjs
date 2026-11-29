@@ -19,7 +19,10 @@
 //     test, or the case's expectation may be out of date); a new one is opened with the label bug.
 //   - each comment carries "QA run: <version> <role> <CI run or start time>", so filing the same
 //     run again changes nothing. The role names the kind of machine, never the machine (#25).
-// Severity and priority are not set here: they are the product owner's.
+// Severity: a new product issue gets QA's first guess as its severity label (docs/QA.md 8.3,
+// common.mjs guessSeverity). Development may change it during root-cause analysis, with the
+// product owner, so a comment on an existing issue never touches its labels. QA writes no root
+// cause.
 // ERROR results are not product findings (the harness could not run the case): each is filed the
 // same way in the QA repository with the label qa-harness (#30), never in the product's.
 //
@@ -28,12 +31,12 @@
 // is in <out>/issue-actions.json, the run says so loudly (exit 4), and the actions can be carried
 // out later with the bot's token.
 // --plan-only writes the actions without writing to GitHub (searching still happens).
-// <out>/triage.json gets each case's issue number, so report.md shows it (severity is kept).
+// <out>/filed.json gets each case's issue number and the severity guessed for it, so report.md shows them.
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadCatalog } from './catalog.mjs';
-import { readResults } from './common.mjs';
+import { SEVERITY_LABELS, guessSeverity, mostSevere, readResults } from './common.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((pairs, item, index, all) => item.startsWith('--') ? [...pairs, [item.slice(2), all[index + 1]?.startsWith('--') || all[index + 1] === undefined ? true : all[index + 1]]] : pairs, []));
 if (!args.out) { console.error('--out is required'); process.exit(2); }
@@ -113,7 +116,8 @@ const evidence = group => {
   const folders = [...new Set(group.rows.map(row => row.evidence))].join(', ');
   return meta.ci ? `Evidence: [the CI run](${meta.ci.url}); its artifact holds results.jsonl and the case folders (${folders}).` : `Evidence: the run's results.jsonl and case folders (${folders}), kept with the QA run.`;
 };
-const newBody = group => `## What happens\n\n${resultsOf(group)}\n\n## Steps and expected result\n\n${stepsOf(group)}\n\n${evidence(group)}\nThe cases are described in the [case catalog](${CATALOG_URL}).\n\n---\n${caseLines(group)}\n${runMark}\n`;
+const severityLine = group => { const level = mostSevere(group.ids.map(id => guessSeverity(catalog.get(id)))); return `Severity: ${level} (\`${SEVERITY_LABELS[level]}\`), QA's first guess from the case (docs/QA.md 8.3). Development may change it during root-cause analysis, with the product owner.`; };
+const newBody = group => `## What happens\n\n${resultsOf(group)}\n\n${severityLine(group)}\n\n## Steps and expected result\n\n${stepsOf(group)}\n\n${evidence(group)}\nThe cases are described in the [case catalog](${CATALOG_URL}).\n\n---\n${caseLines(group)}\n${runMark}\n`;
 const harnessBody = group => `## The harness could not run this case\n\nNo verdict about the product: the case could not give one on this machine (ERROR).\n\n${resultsOf(group)}\n\n## The case\n\n${stepsOf(group)}\n\n${evidence(group)}\n\n---\n${caseLines(group)}\n${runMark}\n`;
 const harnessTitle = group => `${group.ids.join(', ')}: the harness could not run the case (${titleOf(group).replace(/^The case could not finish: /i, '')})`.slice(0, 120);
 const commentBody = (group, closed) => `${closed ? `The case fails on ${meta.version ?? 'this build'}${closed === 'unknown' ? '' : ' while this issue is closed'}. The issue is left as it is: reopening is decided by people (the fix may not be in this build yet, or the case may need updating).\n\n` : 'Seen again.\n\n'}${resultsOf(group)}\n\n${evidence(group)}\n\n---\n${caseLines(group)}\n${runMark}\n`;
@@ -168,7 +172,8 @@ for (const group of groups) {
     const kind = already ? 'nothing (this run is already on it)' : closed ? 'comment (issue closed: needs a decision)' : 'comment';
     actions.push({ repo, harness, ids: group.ids, kind, issue: target.number, title: target.title, related: also, body: already ? null : commentBody(group, closed).replace('\n\n---\n', `${alsoLine}\n\n---\n`) });
   } else {
-    actions.push({ repo, harness, ids: group.ids, kind: 'open', issue: null, title: harness ? harnessTitle(group) : titleOf(group), related: also, body: (harness ? harnessBody(group) : newBody(group)).replace('\n\n---\n', `${alsoLine}\n\n---\n`), labels: harness ? ['qa-harness'] : ['bug'] });
+    const severity = harness ? null : mostSevere(group.ids.map(id => guessSeverity(catalog.get(id))));
+    actions.push({ repo, harness, ids: group.ids, kind: 'open', issue: null, severity, title: harness ? harnessTitle(group) : titleOf(group), related: also, body: (harness ? harnessBody(group) : newBody(group)).replace('\n\n---\n', `${alsoLine}\n\n---\n`), labels: harness ? ['qa-harness'] : ['bug', SEVERITY_LABELS[severity]] });
   }
 }
 }
@@ -188,14 +193,14 @@ if (!planOnly) {
 }
 
 writeFileSync(join(out, 'issue-actions.json'), `${JSON.stringify({ productRepo, qaRepo, runMark, planOnly, actions, errors }, null, 2)}\n`);
-writeFileSync(join(out, 'issues.json'), `${JSON.stringify({ productRepo, qaRepo, findings: actions.filter(a => !a.harness).map(a => ({ ids: a.ids, issue: a.issue, kind: a.kind, related: a.related, done: a.done ?? false })), closedIssuesFailing: actions.filter(a => /closed/.test(a.kind)).map(a => ({ repo: a.repo, ids: a.ids, issue: a.issue })), harnessGaps: actions.filter(a => a.harness).map(a => ({ ids: a.ids, issue: a.issue, kind: a.kind, done: a.done ?? false })) }, null, 2)}\n`);
-const triageFile = join(out, 'triage.json');
-const triage = existsSync(triageFile) ? JSON.parse(readFileSync(triageFile, 'utf8')) : {};
+writeFileSync(join(out, 'issues.json'), `${JSON.stringify({ productRepo, qaRepo, findings: actions.filter(a => !a.harness).map(a => ({ ids: a.ids, issue: a.issue, kind: a.kind, severity: a.severity ?? null, related: a.related, done: a.done ?? false })), closedIssuesFailing: actions.filter(a => /closed/.test(a.kind)).map(a => ({ repo: a.repo, ids: a.ids, issue: a.issue })), harnessGaps: actions.filter(a => a.harness).map(a => ({ ids: a.ids, issue: a.issue, kind: a.kind, done: a.done ?? false })) }, null, 2)}\n`);
+const filedFile = join(out, 'filed.json');
+const filed = existsSync(filedFile) ? JSON.parse(readFileSync(filedFile, 'utf8')) : {};
 for (const action of actions) if (action.issue) for (const row of [...fails, ...errorsRun].filter(item => action.ids.includes(item.id))) {
   const key = `${row.language}\t${row.case}`;
-  triage[key] = { ...(triage[key] ?? {}), issue: action.harness ? `${action.repo}#${action.issue}` : `#${action.issue}` };
+  filed[key] = { ...(filed[key] ?? {}), issue: action.harness ? `${action.repo}#${action.issue}` : `#${action.issue}`, ...(action.severity ? { severity: action.severity } : {}) };
 }
-writeFileSync(triageFile, `${JSON.stringify(triage, null, 2)}\n`);
+writeFileSync(filedFile, `${JSON.stringify(filed, null, 2)}\n`);
 
 for (const action of actions) console.log(`${action.harness ? '[harness] ' : ''}${action.ids.join(', ')}: ${action.kind}${action.issue ? ` ${action.repo}#${action.issue}` : ''}${planOnly ? ' (planned)' : action.done === false ? ' NOT DONE' : ''}`);
 if (errors.length) { console.error(`*** ISSUES NOT FILED: ${errors.length} problem(s); the planned actions are in ${join(out, 'issue-actions.json')} ***\n${errors.join('\n')}`); process.exit(4); }

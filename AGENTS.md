@@ -25,8 +25,18 @@ or the specification disagree, the rules and the specification win.
 - Never press update, install, sign-out, remove or delete in the app.
 - Everything in this repository is in English.
 - This repository is public. Record only fixture data, run
-  `node tools/scan-public.mjs` before each commit (with `QA_PRIVATE_WORDS` set
-  on the machine), and never commit anything it flags.
+  `node tools/scan-public.mjs` before each commit, and never commit anything it
+  flags. On a machine without `QA_PRIVATE_WORDS` it checks keys, tokens,
+  personal folders and e-mail addresses and says that private names were not
+  checked; the `checks` workflow, which has the list as a repository secret,
+  checks them on every pull request and every push to main, and must pass.
+- No account, password, key or token is ever in this repository. Whoever runs
+  QA sets them locally as environment variables (`QA_BOT_TOKEN`,
+  `JOUZU_QA_SHISA_KEY`, `JOUZU_QA_SHISA_FREE_KEY`, `JOUZU_QA_CHATGPT_AUTH`);
+  CI reads them from the `qa` environment's secrets.
+- Nothing depends on a particular computer, person or session. A machine role
+  (`harness/run/common.mjs`, `ROLE_REQUIREMENTS`) is a list of requirements,
+  and any machine that meets them, or its CI workflow, can run it.
 - A security problem found while testing is never written here, in an issue or
   in a commit: tell the maintainers privately.
 - Work on a branch and open a pull request. Only QA and the maintainers merge;

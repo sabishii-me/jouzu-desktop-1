@@ -1,6 +1,7 @@
 name: windows-run
 
-# A release test run on a GitHub-hosted Windows runner (role windows-clean) as a standard user
+# A release test run on a GitHub-hosted Windows runner (role windows-clean, or windows-upgrade
+# for the update cases only, which needs from_release and from_rc) as a standard user
 # (#29, docs/QA.md 5.3): the hosted runner's own account is an administrator, which the runner
 # refuses, so each job creates a standard local user with a random password, runs the suite as
 # that user, and the runner is thrown away with the job. The package under test is unpacked,
@@ -21,6 +22,11 @@ on:
       from_rc:
         description: Previous release candidate, for UPD-002/UPD-003 (tag without "v"); empty = those cases record ERROR
         required: false
+      role:
+        description: Machine role (harness/run/common.mjs ROLE_REQUIREMENTS)
+        type: choice
+        options: [windows-clean, windows-upgrade]
+        default: windows-clean
       langs:
         description: Interface languages
         required: false
@@ -90,6 +96,10 @@ jobs:
         shell: pwsh
         env:
           QA_BOT_TOKEN: ${{ secrets.QA_BOT_TOKEN }}
+          JOUZU_QA_SHISA_KEY: ${{ secrets.JOUZU_QA_SHISA_KEY }}
+          JOUZU_QA_SHISA_FREE_KEY: ${{ secrets.JOUZU_QA_SHISA_FREE_KEY }}
+          JOUZU_QA_CHATGPT_AUTH: ${{ secrets.JOUZU_QA_CHATGPT_AUTH }}
+          ROLE: ${{ inputs.role }}
           VERSION: ${{ inputs.version }}
           BASELINE: ${{ inputs.baseline }}
           LANGS: ${{ inputs.langs }}
@@ -102,14 +112,14 @@ jobs:
           New-LocalUser -Name $name -Password $secure -PasswordNeverExpires | Out-Null
           Add-LocalGroupMember -Group 'Users' -Member $name
           $work = 'C:\qa-work'
-          $out = "$work\runs\$env:VERSION\windows-clean"
+          $out = "$work\runs\$env:VERSION\$env:ROLE"
           New-Item -ItemType Directory -Force $work | Out-Null
           Copy-Item -Recurse "$env:GITHUB_WORKSPACE\qa" "$work\qa"
           icacls $work /grant "${name}:(OI)(CI)F" /T | Out-Null
           icacls 'C:\qa-pkg' /grant "${name}:(OI)(CI)RX" /T | Out-Null
           icacls 'C:\qa-browsers' /grant "${name}:(OI)(CI)RX" /T | Out-Null
           icacls "$env:GITHUB_WORKSPACE\product" /grant "${name}:(OI)(CI)RX" /T | Out-Null
-          $runArgs = @('harness\run\run-suite.mjs', '--version', $env:VERSION, '--out', $out, '--role', 'windows-clean', '--langs', $env:LANGS)
+          $runArgs = @('harness\run\run-suite.mjs', '--version', $env:VERSION, '--out', $out, '--role', $env:ROLE, '--langs', $env:LANGS)
           if ($env:BASELINE) { $runArgs += @('--baseline', $env:BASELINE) }
           if ($env:FILE_ISSUES -ne 'true') { $runArgs += '--no-issues' }
           # The new user's environment gets what the run needs; nothing else of this job's account.
@@ -122,6 +132,9 @@ jobs:
           `$env:ABN_UPDATE_FROM_RC = '$env:ABN_UPDATE_FROM_RC'
           `$env:QA_BOT_TOKEN = [IO.File]::ReadAllText('$work\token.txt').Trim()
           Remove-Item '$work\token.txt'
+          `$secrets = Get-Content '$work\secrets.json' -Raw | ConvertFrom-Json
+          Remove-Item '$work\secrets.json'
+          foreach (`$item in `$secrets.PSObject.Properties) { if (`$item.Value) { Set-Item -Path "env:`$(`$item.Name)" -Value `$item.Value } }
           `$env:GITHUB_SERVER_URL = '$env:GITHUB_SERVER_URL'; `$env:GITHUB_REPOSITORY = '$env:GITHUB_REPOSITORY'; `$env:GITHUB_RUN_ID = '$env:GITHUB_RUN_ID'; `$env:GITHUB_RUN_ATTEMPT = '$env:GITHUB_RUN_ATTEMPT'
           Set-Location '$work\qa'
           & '$((Get-Command node).Source)' $(($runArgs | ForEach-Object { "'$_'" }) -join ' ') *> '$work\suite.log'
@@ -130,21 +143,25 @@ jobs:
           Set-Content -Path "$work\run.ps1" -Value $script
           Set-Content -Path "$work\token.txt" -Value "$env:QA_BOT_TOKEN"
           icacls "$work\token.txt" /inheritance:r /grant "${name}:F" | Out-Null
+          # The QA accounts' credentials, only for the standard user and deleted when read (never in run.ps1).
+          @{ JOUZU_QA_SHISA_KEY = $env:JOUZU_QA_SHISA_KEY; JOUZU_QA_SHISA_FREE_KEY = $env:JOUZU_QA_SHISA_FREE_KEY; JOUZU_QA_CHATGPT_AUTH = $env:JOUZU_QA_CHATGPT_AUTH } | ConvertTo-Json | Set-Content -Path "$work\secrets.json"
+          icacls "$work\secrets.json" /inheritance:r /grant "${name}:F" | Out-Null
           $credential = New-Object System.Management.Automation.PSCredential($name, $secure)
           $process = Start-Process pwsh -Credential $credential -LoadUserProfile -WorkingDirectory $work -ArgumentList @('-NoProfile', '-File', "$work\run.ps1") -Wait -PassThru -WindowStyle Hidden
           Get-Content "$work\suite.log" -ErrorAction SilentlyContinue
           if (-not (Test-Path "$work\exit.txt")) { throw "the suite did not run as the standard user (process exit $($process.ExitCode))" }
           $code = [int](Get-Content "$work\exit.txt")
           New-Item -ItemType Directory -Force "$env:GITHUB_WORKSPACE\runs" | Out-Null
-          Copy-Item -Recurse $out "$env:GITHUB_WORKSPACE\runs\windows-clean"
+          Copy-Item -Recurse $out "$env:GITHUB_WORKSPACE\runs\$env:ROLE"
           exit $code
       - name: Publish the evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: qa-${{ inputs.version }}-windows-clean
+          name: qa-${{ inputs.version }}-${{ inputs.role }}
           path: |
-            runs/windows-clean
-            !runs/windows-clean/seed
+            runs/${{ inputs.role }}
+            !runs/${{ inputs.role }}/seed
+            !runs/${{ inputs.role }}/registry-backup
           if-no-files-found: warn
           retention-days: 90

@@ -39,8 +39,9 @@ section 5 (the case standard) first.
    `harness/e2e-runtime/abnormal-exam.mjs`). Find elements by the accessible names a person
    reads, in each language. Record `c.fail("<what the person saw>")` for each broken
    expectation, `c.note` for facts, `c.metric` for timings. When the precondition could not be
-   made, record no verdict (`c.skip(...)` in the release playbook, `c.record.skipped = true`
-   with a `c.note` in the abnormal playbook), never a PASS.
+   made, record no verdict (`c.noVerdict(...)` in the release and update playbooks,
+   `c.record.skipped = true` with a `c.note` in the abnormal playbook), never a PASS. The
+   runner records it as ERROR unless the plan declares a skip for that platform.
 5. **Check and generate:**
 
    ```

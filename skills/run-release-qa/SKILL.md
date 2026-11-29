@@ -26,8 +26,15 @@ The runner judges each case by its own checks; you do not judge, edit or excuse 
 - Inputs you must know: the **version under test** (`<version>`, e.g. `2.0.0-rc.1`, the
   product release tag without the `v`), the **baseline version** (the last release; it must
   have a folder in `release-checks/baselines/`), the **machine role** (one of
-  `windows-clean`, `windows-upgrade`, `linux-clean`, `macos-clean`), and the interface
-  languages (default `en`).
+  `windows-clean`, `windows-upgrade`, `linux-clean`, `macos-clean`: a list of requirements,
+  never a particular computer; see the table in `README.md` and `ROLE_REQUIREMENTS` in
+  `harness/run/common.mjs`; the runner exits 2 when this machine does not meet the role), and
+  the interface languages (default `en`).
+- Credentials (the QA bot's token, the QA accounts' keys) are set on this machine as
+  environment variables (`README.md`, "Credentials"). None is in this repository; never write
+  one into a file here.
+- In CI the same run is one workflow per role: `linux-run.yml`, `windows-run.yml` (role
+  `windows-clean` or `windows-upgrade`) and `macos-run.yml`.
 - Never write a machine name, user name, personal path, key or token into this repository,
   an issue or a commit. The repository is public.
 
@@ -90,9 +97,20 @@ set ABN_INSTALL=<full path of ..\pkg\unpacked>
 For the UPD cases also set `ABN_UPDATE_FROM_RELEASE` (the last release's setup .exe),
 `ABN_UPDATE_FROM_RC` (the previous release candidate's setup .exe) and
 `ABN_UPDATE_TO=<version>`; each UPD case installs into a throwaway folder of its own and
-removes it again. macOS: the `.dmg`, with `ABN_APP` set to
-`.../Jouzu Desktop.app/Contents/MacOS/Jouzu Desktop`. Every variable is
-explained at the top of `harness/e2e-runtime/abnormal-exam.mjs`.
+removes it again.
+
+macOS (`macos-clean`), as `.github/workflows/macos-run.yml` does it:
+
+```
+gh release download "v$V" -R shisa-ai/jouzu-desktop -p "*_aarch64.dmg" -p SHA256SUMS.txt -D ../pkg
+(cd ../pkg && grep " JouzuDesktop_${V}_aarch64.dmg$" SHA256SUMS.txt | shasum -a 256 -c -)   # must say OK
+hdiutil attach -nobrowse -readonly -mountpoint ../pkg/mount ../pkg/JouzuDesktop_${V}_aarch64.dmg
+mkdir -p ../pkg/app && cp -R "../pkg/mount/Jouzu Desktop.app" ../pkg/app/ && hdiutil detach ../pkg/mount
+export ABN_INSTALL="$(cd "../pkg/app/Jouzu Desktop.app/Contents/Resources" && pwd)"   # holds host/ and dist/
+export ABN_APP="$(cd "../pkg/app/Jouzu Desktop.app/Contents/MacOS" && pwd)/jouzu-desktop"
+```
+
+Every variable is explained at the top of `harness/e2e-runtime/abnormal-exam.mjs`.
 
 You do not prepare a runtime: for an installed package the runner first installs the package
 under test once, as a first run does, into `<out>/seed`, and the cases use that.
@@ -115,7 +133,7 @@ On Linux without a display, run it under `xvfb-run -a`. Options:
   gives another, e.g. for a trial). Fields: `select` (`{ids, suites, scenarios, priorities}`; none = every case),
   `exclude` (IDs), `caseTimeoutMinutes` (default 10), `reruns` (default 3), `diskCapMB`
   (2000), `minFreeMB` (5000), `declaredSkips` (`[{case, reason, platforms}]`), `confirmation`
-  (IDs in suite B), `acceptance` (items checked by hand), `issueRepo`, `qaRepo`.
+  (IDs in suite B), `acceptance` (items a script checks; never a person), `issueRepo`, `qaRepo`.
 - `--no-issues`: file nothing (a trial run).
 - Started again with the same `--out`, the runner continues after the last recorded case.
 
@@ -142,10 +160,11 @@ In `<out>`:
 
 Four results only: PASS, FAIL, ERROR (no verdict), SKIP (only a reason the plan declares).
 A case that fails once and passes on a re-run is a FAIL. The baseline label is information
-and never a reason not to file. Severity is set by the product owner, never by you.
+and never a reason not to file. Each new product issue gets QA's first guess at its severity
+as a label (step 5); you do not change it, and you write no root cause.
 
-To write the report again (after acceptance records or a triage file):
-`node harness/run/report.mjs --out <out>`. To record an acceptance item checked by hand:
+To write the report again (after acceptance records or after filing):
+`node harness/run/report.mjs --out <out>`. To record the result of an acceptance item a script checked:
 `node harness/run/record.mjs --plan <plan.json> --show <id>`, then
 `node harness/run/record.mjs --plan <plan.json> --out <out> --role <role> --id <id> --result PASS|FAIL --actual "<what you saw>" --evidence <file under out>`.
 
@@ -167,14 +186,21 @@ repositories. Never file with a person's sign-in. Without the token the run exit
 QA_BOT_TOKEN=... node harness/run/file-issues.mjs --out <out>
 ```
 
-Do not open, edit or close issues by hand to change a verdict. Root cause and fixes follow
-`docs/QA.md` section 8.4.
+A new product issue gets the labels `bug` and QA's first guess at its severity
+(`severity: critical`, `high`, `medium` or `low`; `docs/QA.md` 8.3): the case's `severity` in
+the catalog, else S1 for security, S2 for a smoke case or a high-priority case of a main
+scenario, S3 otherwise. Development may change it during root-cause analysis, with the
+product owner.
+
+Do not open, edit or close issues by hand to change a verdict. QA does not analyse root
+causes: after the round, development takes the issues into its own process
+(`docs/QA.md` 8.4).
 
 ## 6. Publish and clean up
 
 - Keep the run folder with the round's results: in CI, as a workflow artifact (see
-  `.github/workflows/linux-run.yml` and `windows-run.yml`). It must not go into this repository. `<out>/seed` is
-  large and can be left out.
+  `.github/workflows/linux-run.yml`, `windows-run.yml` and `macos-run.yml`). It must not go into this repository. `<out>/seed` is
+  large and can be left out; `<out>/registry-backup` (Windows update cases) is never published.
 - The worlds are deleted by the runner. If a run was killed, delete `<out>/cases/*/*/tmp`
   (on Windows, the folders named in each case's `world.txt`). On Windows, if an update case
   was killed, run `node harness/e2e-runtime/update-world.mjs --restore-pending` to put back

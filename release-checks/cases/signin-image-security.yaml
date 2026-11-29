@@ -41,7 +41,7 @@
   automation:
     status: gap
     reason: The runtime always fetches the Shisa.AI model list from the fixed api.shisa.ai address and does not use the model-list address the sign-in returns, so a stand-in cannot serve it, and a real account needs a person to approve the sign-in in a browser.
-    note: Recorded by hand as an acceptance item of the plan.
+    note: Never checked by a person (docs/QA.md section 2, principle 2). Until it is automated the report lists it as not covered.
 
 - id: IMG-001
   title: The image tool with a paid account and with ChatGPT
