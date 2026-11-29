@@ -11,6 +11,7 @@ import { fill, useChatText, type ChatText } from "./chat-text";
 /** Why an added image provider cannot make images, in the interface language. */
 function imageWhy(t: ChatText, code: string | undefined): string {
   const key = ({
+    "credential-unusable": "imageWhyCredentialUnusable",
     "sign-in-refused": "imageWhySignInRefused",
     "not-allowed": "imageWhyNotAllowed",
     "no-credit": "imageWhyNoCredit",
@@ -21,7 +22,7 @@ function imageWhy(t: ChatText, code: string | undefined): string {
 }
 
 /** Switching account or adding credit can fix these; the others need no visit to Model providers. */
-const FIXED_IN_PROVIDERS = ["sign-in-refused", "no-credit", "not-allowed"];
+const FIXED_IN_PROVIDERS = ["credential-unusable", "sign-in-refused", "no-credit", "not-allowed"];
 
 const MAX_IMAGES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 const select = "mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm";

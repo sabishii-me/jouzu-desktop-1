@@ -51,6 +51,15 @@ describe("the image generation card", () => {
     expect(markup).not.toContain('aria-checked="true"');
   });
 
+  it("names a saved credential that cannot be used instead of saying none was added (#289)", () => {
+    const unusableKey: ImageProvider = { id: "shisa", label: "Shisa.AI", usable: false, code: "credential-unusable", reason: "The saved credential for Shisa.AI cannot be used.", models: [] };
+    const markup = render(tools([unusableKey]));
+    expect(markup).toContain('data-image-state="none-usable"');
+    expect(markup).not.toContain("No image provider added");
+    expect(markup).toContain("Shisa.AI: The saved key or sign-in cannot be used. Replace it under Model providers.");
+    expect(markup).toContain("Open Model providers");
+  });
+
   it("with a usable provider: the switch, then provider, model, size and images per call", () => {
     const markup = render(tools([shisa, chatgpt]));
     expect(markup).toContain('data-image-state="usable"');
