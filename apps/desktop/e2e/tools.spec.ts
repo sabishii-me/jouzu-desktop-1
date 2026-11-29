@@ -97,6 +97,23 @@ test("a runtime provider's model takes no size", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+// 1.1.5-rc.3: ChatGPT was the chosen image provider and was then removed. The
+// card shows the provider a call now uses, with its model, and the saved
+// choice is not rewritten, so adding ChatGPT back chooses it again.
+test("a chosen provider that is removed: the card shows the one in effect, and nothing is saved", async ({ page }) => {
+  const chatgpt: Provider = { id: "openai-codex", label: "ChatGPT", usable: true, models: [{ id: "gpt-image-2", sizes: ["1K"] }] };
+  const { dialog, saves, errors } = await openTools(page, generation => (generation === 0 ? [shisa, chatgpt] : [shisa]), { enabled: true, provider: "openai-codex", model: "gpt-image-2" });
+  await expect(dialog.getByLabel("Image provider", { exact: true })).toHaveValue("openai-codex");
+  await page.evaluate(() => fetch("/v1/config/provider-remove", { method: "POST", body: "{}" }));
+  await expect(dialog.getByLabel("Image provider", { exact: true })).toHaveValue("shisa");
+  await expect(dialog.getByLabel("Image model", { exact: true })).toHaveValue("gemini-3-pro-image");
+  await expect(dialog.getByLabel("Image size", { exact: true })).toHaveValue("1K");
+  await expect(dialog.getByRole("switch", { name: "Enable image generation" })).toBeChecked();
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
+  expect(saves).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
 // A sign-in without a restart: the Tools card follows the host's next answer,
 // with nothing read again by the page. (The model setup page follows the
 // models block the same way: onboarding.spec.ts.)
