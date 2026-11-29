@@ -1,5 +1,5 @@
 {
-  "planId": "1.1.5-rc.4 draft 3",
+  "planId": "1.1.5-rc.4 draft 4",
   "version": "1.1.5-rc.4",
   "baselineVersion": "1.1.4",
   "frozen": false,
@@ -27,12 +27,101 @@
   "caseTimeoutMinutes": 15,
   "caseTimeoutNote": "15 min: INST-001 and INST-006 (a new user) download and install the runtime inside the case.",
   "reruns": 3,
-  "confirmation": [
-    "REG-173",
-    "REG-162",
-    "SET-002"
+  "fixes": [
+    {
+      "issue": "#145",
+      "title": "A message sent right after Stop is silently dropped",
+      "cases": [
+        "REG-145"
+      ]
+    },
+    {
+      "issue": "#268",
+      "title": "A read-only settings.json stops the runtime from starting; raw EPERM on the start screen",
+      "cases": [
+        "SET-002"
+      ]
+    },
+    {
+      "issue": "#269",
+      "title": "Start screen stays on \"Starting the Jouzu runtime for this folder\" past 30 s",
+      "cases": [
+        "RT-007"
+      ]
+    },
+    {
+      "issue": "#270",
+      "title": "A new user's first run fails to install the runtime on Windows (PortableGit / npm spawn)",
+      "cases": [
+        "INST-001",
+        "INST-006"
+      ]
+    },
+    {
+      "issue": "#272",
+      "title": "Stop can drop a message waiting in the queue",
+      "cases": [
+        "CHAT-020"
+      ]
+    },
+    {
+      "issue": "#277",
+      "title": "macOS and Linux: environment variables cannot be saved",
+      "cases": [
+        "REG-173"
+      ]
+    },
+    {
+      "issue": "#278",
+      "title": "The installer's uninstall step assumes the default data folder",
+      "cases": [
+        "INST-005"
+      ]
+    },
+    {
+      "issue": "#276",
+      "title": "Linux: a new user's first run shows no language page",
+      "cases": [
+        "INST-001"
+      ]
+    },
+    {
+      "issue": "#271",
+      "title": "Context compaction is not shown as such; the runtime's internal note is shown verbatim",
+      "cases": [
+        "CHAT-008"
+      ]
+    },
+    {
+      "issue": "#274",
+      "title": "Signing out of Shisa.AI shows \"The models were not refreshed\" as a problem",
+      "cases": [
+        "SIGN-001"
+      ]
+    },
+    {
+      "issue": "#249",
+      "title": "Image tool: removing the chosen provider; turning the tool off without a provider",
+      "cases": [
+        "IMG-001"
+      ]
+    }
   ],
-  "confirmationNote": "Cases that confirm a fix in rc.4 (suite B). Before freezing: keep only those whose fix is in rc.4, and add the case of every other fix in rc.4.",
+  "fixesNote": "The fixes headed for rc.4 (suite B). Each is confirmed by its regression case, which runs in every role and language of suite A and is listed in confirmation. Before freezing, keep only the fixes whose change is in the rc.4 build.",
+  "confirmation": [
+    "REG-145",
+    "SET-002",
+    "RT-007",
+    "INST-001",
+    "INST-006",
+    "CHAT-020",
+    "REG-173",
+    "INST-005",
+    "CHAT-008",
+    "SIGN-001",
+    "IMG-001"
+  ],
+  "confirmationNote": "Suite B: the regression case of each fix in fixes.",
   "declaredSkips": [],
   "issueRepo": "shisa-ai/jouzu-desktop",
   "qaRepo": "shisa-ai/jouzu-desktop-qa",
@@ -48,200 +137,7 @@
     "Install folder after the update": "UPD-003"
   },
   "coveredByCasesNote": "Acceptance items of the earlier draft that automated cases now run in suite A; they are not checked by hand again.",
-  "beforeFreeze": [
-    "Set qaCommit to the commit of jouzu-desktop-qa this round runs, and frozen to true.",
-    "For every B item: keep it only if its fix is in rc.4, and name its issue. B-03, B-04, B-05, B-06, B-07, B-08 and B-17 name no filed issue yet: file each finding first (docs/QA.md 8), or drop the item.",
-    "For every fix in rc.4 that has a case, add the case ID to confirmation instead of a B item.",
-    "The rc.4 packages are published and their hashes match SHA256SUMS.txt."
-  ],
   "acceptance": [
-    {
-      "id": "B-01",
-      "suite": "B",
-      "platforms": [
-        "windows",
-        "macos",
-        "linux"
-      ],
-      "onlyIfFixedInThisRc": true,
-      "issue": 249,
-      "title": "Confirmation of the fix: Removing the chosen image provider silently turns off image generation while Settings > Tools still shows Shisa.AI",
-      "steps": [
-        "Do the steps under 'What happens' in the issue, on this build, in a throwaway home (harness/e2e-runtime/abnormal-exam.mjs)",
-        "Sign in to Shisa.AI and to ChatGPT.",
-        "In Settings > Tools, choose ChatGPT (gpt-image-2) as the image provider.",
-        "Remove ChatGPT from Model providers."
-      ],
-      "expected": [
-        "One rule decides which image provider is in effect, and the Tools card and the extension both use it. When the saved provider is removed, the choice falls back to a usable provider that the card shows and lets the user change, or the card says plainly that no provider is available. Image generation is never off while the card shows it as on."
-      ],
-      "evidence": "screenshot of the end state and of each step that the issue shows"
-    },
-    {
-      "id": "B-03",
-      "suite": "B",
-      "platforms": [
-        "windows",
-        "macos",
-        "linux"
-      ],
-      "onlyIfFixedInThisRc": true,
-      "issue": null,
-      "title": "Confirmation of the fix: The Shisa.AI sign-in failure message covers the button to try again",
-      "steps": [
-        "Do the steps under 'What happens' in the issue, on this build, in a throwaway home (harness/e2e-runtime/abnormal-exam.mjs)"
-      ],
-      "expected": [
-        "The failure message never covers the action that recovers from it. It sits beside the button, or the button stays reachable."
-      ],
-      "evidence": "screenshot of the end state and of each step that the issue shows"
-    },
-    {
-      "id": "B-04",
-      "suite": "B",
-      "platforms": [
-        "windows",
-        "macos",
-        "linux"
-      ],
-      "onlyIfFixedInThisRc": true,
-      "issue": null,
-      "title": "Confirmation of the fix: After a reload, an old sign-in failure is shown as if it had just happened",
-      "steps": [
-        "Do the steps under 'What happens' in the issue, on this build, in a throwaway home (harness/e2e-runtime/abnormal-exam.mjs)"
-      ],
-      "expected": [
-        "A failure message belongs to the attempt that produced it. After a reload the provider shows its current state (signed in or not), and an earlier failure is either gone or clearly marked with when it happened."
-      ],
-      "evidence": "screenshot of the end state and of each step that the issue shows"
-    },
-    {
-      "id": "B-05",
-      "suite": "B",
-      "platforms": [
-        "windows",
-        "macos",
-        "linux"
-      ],
-      "onlyIfFixedInThisRc": true,
-      "issue": null,
-      "title": "Confirmation of the fix: Signing in to ChatGPT changes the New session default model",
-      "steps": [
-        "Do the steps under 'What happens' in the issue, on this build, in a throwaway home (harness/e2e-runtime/abnormal-exam.mjs)"
-      ],
-      "expected": [
-        "Adding a provider makes its models available. It never changes the user's chosen default model. The default changes only when the user picks another one, or when the chosen model is no longer available. In that case the UI says so."
-      ],
-      "evidence": "screenshot of the end state and of each step that the issue shows"
-    },
-    {
-      "id": "B-06",
-      "suite": "B",
-      "platforms": [
-        "windows",
-        "macos",
-        "linux"
-      ],
-      "onlyIfFixedInThisRc": true,
-      "issue": null,
-      "title": "Confirmation of the fix: The same provider is shown under three different names, and an OAuth sign-in is shown as \"Key saved\"",
-      "steps": [
-        "Do the steps under 'What happens' in the issue, on this build, in a throwaway home (harness/e2e-runtime/abnormal-exam.mjs)"
-      ],
-      "expected": [
-        "One display name per provider, used everywhere. The provider's state describes how it is connected (signed in vs key saved)."
-      ],
-      "evidence": "screenshot of the end state and of each step that the issue shows"
-    },
-    {
-      "id": "B-07",
-      "suite": "B",
-      "platforms": [
-        "windows",
-        "macos",
-        "linux"
-      ],
-      "onlyIfFixedInThisRc": true,
-      "issue": null,
-      "title": "Confirmation of the fix: At a window width of 800 px the review card overflows and its Deny button is cut off",
-      "steps": [
-        "Do the steps under 'What happens' in the issue, on this build, in a throwaway home (harness/e2e-runtime/abnormal-exam.mjs)"
-      ],
-      "expected": [
-        "The review card fits the conversation at any supported window width. Its buttons wrap and are always visible and reachable."
-      ],
-      "evidence": "screenshot of the end state and of each step that the issue shows"
-    },
-    {
-      "id": "B-08",
-      "suite": "B",
-      "platforms": [
-        "windows",
-        "macos",
-        "linux"
-      ],
-      "onlyIfFixedInThisRc": true,
-      "issue": null,
-      "title": "Confirmation of the fix: When the image extension is not loaded, the host's image refresh command is sent to the model as a user message",
-      "steps": [
-        "Do the steps under 'What happens' in the issue, on this build, in a throwaway home (harness/e2e-runtime/abnormal-exam.mjs)"
-      ],
-      "expected": [
-        "The host sends the refresh only to a runtime where the extension is loaded (for example, it checks the runtime's command list first). A missing extension shows up as a clear image tool state, never as a model turn."
-      ],
-      "evidence": "screenshot of the end state and of each step that the issue shows"
-    },
-    {
-      "id": "B-15",
-      "suite": "B",
-      "platforms": [
-        "macos"
-      ],
-      "onlyIfFixedInThisRc": true,
-      "issue": 277,
-      "title": "Confirmation of the fix: macOS: saving an environment variable fails with \"Secure environment storage is not available\"",
-      "steps": [
-        "Do the steps under 'What happens' in the issue, on this build, in a throwaway home (harness/e2e-runtime/abnormal-exam.mjs)"
-      ],
-      "expected": [
-        "Environment variables can be saved on every supported platform, for example in the macOS Keychain. If a platform really has no secure storage, the Settings card says so before the user types a value, not after Save."
-      ],
-      "evidence": "screenshot of the end state and of each step that the issue shows"
-    },
-    {
-      "id": "B-17",
-      "suite": "B",
-      "platforms": [
-        "macos"
-      ],
-      "onlyIfFixedInThisRc": true,
-      "issue": null,
-      "title": "Confirmation of the fix: macOS: the window shows Windows-style minimize, maximize and close buttons",
-      "steps": [
-        "Do the steps under 'What happens' in the issue, on this build, in a throwaway home (harness/e2e-runtime/abnormal-exam.mjs)"
-      ],
-      "expected": [
-        "On macOS the window uses the native controls (traffic lights, top left) and the title bar leaves space for them."
-      ],
-      "evidence": "screenshot of the end state and of each step that the issue shows"
-    },
-    {
-      "id": "B-18",
-      "suite": "B",
-      "platforms": [
-        "macos"
-      ],
-      "onlyIfFixedInThisRc": true,
-      "issue": 249,
-      "title": "Confirmation of the fix: Turning image generation off without a provider fails with \"provider is required\"",
-      "steps": [
-        "Do the steps under 'What happens' in the issue, on this build, in a throwaway home (harness/e2e-runtime/abnormal-exam.mjs)"
-      ],
-      "expected": [
-        "Turning a tool off never needs a provider. If saving fails, the message says what the user can do."
-      ],
-      "evidence": "screenshot of the end state and of each step that the issue shows"
-    },
     {
       "id": "C-01",
       "suite": "C",
@@ -264,5 +160,11 @@
       ],
       "evidence": "screenshots of the three lists"
     }
-  ]
+  ],
+  "beforeFreeze": [
+    "Set qaCommit to the commit of jouzu-desktop-qa this round runs, and frozen to true.",
+    "Keep in fixes (and confirmation) only the fixes whose change is in the rc.4 build.",
+    "The rc.4 packages are published and their hashes match SHA256SUMS.txt."
+  ],
+  "droppedFromEarlierDraft": "Confirmation items without a filed issue and with no fix headed for rc.4 were dropped: the sign-in failure message covering its button, an old sign-in failure shown after a reload, signing in to ChatGPT changing the default model, one provider under three names, the review card overflowing at 800 px, the image refresh command sent to the model, and the Windows-style window buttons on macOS. They are findings without an issue yet."
 }

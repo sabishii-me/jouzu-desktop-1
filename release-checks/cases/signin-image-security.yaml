@@ -23,6 +23,7 @@
   automation:
     status: automated
     impl: { file: release-playbook.mjs, case: "SIGN-001 Sign in to Shisa.AI and sign out" }
+  links: ["#274"]
 
 - id: SIGN-002
   title: The model list follows sign-in and sign-out without a restart
@@ -61,6 +62,10 @@
       expect: A clear message says what is wrong, and the tool's row shows it failed.
     - do: "With the paid account, switch off Enable image generation in Settings > Tools and ask for an image."
       expect: "The image tool is not called."
+    - do: "With both accounts signed in and ChatGPT chosen as the image provider, remove ChatGPT (its sign-in gone) and open Settings > Tools."
+      expect: "The card shows the provider now in effect (Shisa.AI) and an image is made with it, or the card says no provider is available. Image generation is never off while the card shows it on (#249)."
+    - do: "Then switch Enable image generation off."
+      expect: "It stays off and is saved; no message asks for a provider (#249)."
   data: "Runner secrets JOUZU_QA_SHISA_KEY (paid Shisa.AI QA account) and JOUZU_QA_CHATGPT_AUTH (the runtime's openai-codex sign-in entry of a ChatGPT QA account, JSON). The fixture model calls generate_image (prompt IMAGE:provider); the image itself is made by the real service."
   languages: [en, ja]
   automation:
@@ -69,6 +74,7 @@
     note: The not-valid key step always runs. Without the two credentials the case runs that step and then records no verdict for the rest (ERROR unless the plan declares the skip), so a missing account is never a PASS.
   limits:
     - { what: "QA account credentials", line: "harness gap: the valid-key and ChatGPT steps need the QA accounts' credentials from the QA secret store (#1, #20)", by: harness }
+  links: ["#249"]
 
 - id: IMG-002
   title: The image tool with a free Shisa.AI account

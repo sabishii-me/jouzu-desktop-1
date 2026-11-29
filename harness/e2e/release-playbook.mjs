@@ -1040,6 +1040,44 @@ release("IMG-001 The image tool with a paid account and with ChatGPT", "U10", "W
       await signInWith({ "openai-codex": entry }, { provider: "openai-codex" });
       const made = await askImage(c, "IMAGE:openai-codex draw a red circle");
       if (!made.found || made.error || !made.images) c.fail(`with the ChatGPT account no image was made: ${made.found ? `"${made.text.slice(0, 200)}"` : "the tool never ran"}`);
+      // #249: the chosen image provider is removed (its sign-in gone, as removing it from Model providers
+      // leaves the store). The Tools card and the tool agree: a usable provider shown and working, or none.
+      if (process.env.JOUZU_QA_SHISA_KEY) {
+        await signInWith({ shisa: { type: "api_key", key: process.env.JOUZU_QA_SHISA_KEY } }, { provider: "openai-codex" });
+        const store = JSON.parse((await worldGet("/file", { path: "data/agent/auth.json" })).text ?? "{}");
+        delete store["openai-codex"];
+        await control("/file", { path: "data/agent/auth.json", text: JSON.stringify(store, null, 2) });
+        await reopen();
+        await newSession().waitFor({ timeout: 60_000 });
+        const enable = { en: "Enable image generation", ja: "画像生成を有効にする" }[lang];
+        const card = await openSettings({ en: "Tools", ja: "ツール" }[lang]);
+        const toggle = card.getByRole("switch", { name: enable }).first();
+        const on = await toggle.waitFor({ timeout: 30_000 }).then(() => toggle.getAttribute("aria-checked"), () => null);
+        const text = (await card.innerText().catch(() => "")).replace(/\s+/g, " ");
+        await page.keyboard.press("Escape");
+        c.note(`after the chosen provider was removed the Tools card shows: "${text.slice(0, 240)}" (switch ${on})`);
+        if (on === "true") {
+          if (!text.includes("Shisa.AI")) c.fail("after the chosen image provider was removed the Tools card shows image generation on but names no provider in effect");
+          const after = await askImage(c, "IMAGE:shisa draw a red circle");
+          if (!after.found) c.fail("after the chosen image provider was removed, the Tools card shows image generation on but the image tool is not offered (#249)");
+          else if (after.error || !after.images) c.fail(`after the chosen image provider was removed the image tool failed while the card shows it on: "${after.text.slice(0, 200)}"`);
+        }
+        // Switching the tool off never needs a provider: it saves and nothing asks for one.
+        if (on === "true") {
+          const again = await openSettings({ en: "Tools", ja: "ツール" }[lang]);
+          const off = again.getByRole("switch", { name: enable }).first();
+          await off.click().catch(() => c.fail(`the "${enable}" switch could not be pressed`));
+          await sleep(2_000);
+          const now = await off.getAttribute("aria-checked").catch(() => null);
+          const said = (await again.innerText().catch(() => "")).replace(/\s+/g, " ");
+          if (now !== "false") c.fail(`after the chosen provider was removed the switch did not stay off (aria-checked ${now})`);
+          if (/provider is required/i.test(said)) c.fail(`switching the tool off asks for a provider: "${said.slice(0, 200)}"`);
+          for (const item of await problems()) c.fail(`switching the tool off shows a problem: "${item.text}"`);
+          await page.keyboard.press("Escape");
+          let saved = {}; try { saved = JSON.parse((await worldGet("/file", { path: "data/agent/tools.json" })).text ?? "{}"); } catch { /* checked below */ }
+          if (saved.image?.enabled !== false) c.fail("switching the tool off was not saved");
+        }
+      }
     }
   }
   // Without the QA accounts' credentials the valid-key steps cannot run: no verdict for them.

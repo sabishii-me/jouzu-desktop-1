@@ -497,6 +497,27 @@ async function stopCase(c, prepare, stage) {
   await judgeRecovers(c);
 }
 add("CHAT-016 Stop right after Send", "Stop before anything is written ends the turn; nothing is left running or shown as failed.", c => stopCase(c, () => fault({ firstByteMs: 4_000 }), "just sent"), { langs: ["en"] });
+add("REG-145 A message sent right after Stop", "A message sent the moment Stop gives Send back is sent and answered; it is never dropped silently (#145). Three times, since the loss was intermittent.", async c => {
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    await freshSession();
+    await typeAndSend(`LONG reply to be stopped ${attempt}`);
+    await page.waitForFunction(SEL => /line 3\b/.test(document.querySelector(SEL.conversation)?.textContent ?? ""), SEL, { timeout: 30_000 }).catch(() => c.fail(`the reply never started writing (try ${attempt})`));
+    await stopButton().click({ timeout: 3_000 }).catch(() => c.fail(`no Stop to press (try ${attempt})`));
+    if (!await idle(10_000)) { c.fail(`Send did not come back within 10 s after Stop (try ${attempt})`); return; }
+    // At once, as a person who stopped to say something else.
+    const next = ask();
+    await textbox().fill(next.prompt);
+    await sendButton().click({ timeout: 5_000 }).catch(() => c.fail(`Send could not be pressed right after Stop (try ${attempt})`));
+    if (!await replyArrives(next.answer, 30_000)) {
+      const left = await textbox().inputValue().catch(() => "");
+      const shown = (await conversationText()).includes(next.prompt);
+      c.fail(`the message sent right after Stop got no reply within 30 s (try ${attempt}; shown in the conversation: ${shown}; left in the composer: ${left === next.prompt})`);
+      await page.screenshot({ path: join(shots, `${slug(c.record.name)}-try-${attempt}.png`) }).catch(() => {});
+      return;
+    }
+    await idle(15_000);
+  }
+}, { langs: ["en"] });
 add("CHAT-017 Stop while the provider has not answered", "A provider that hangs must never trap the session: Stop gives Send back.", c => stopCase(c, () => fault({ hang: true }), "waiting"), { langs: ["en"] });
 add("CHAT-018 Stop while the reply is writing", "Stop during output keeps what was written and gives Send back.", c => stopCase(c, async () => {}, "streaming"), { langs: ["en"] });
 add("CHAT-019 Stop while a new session's runtime is still starting", "Stop during a slow start leaves a usable session.", c => stopCase(c, async () => {}, "starting"), { langs: ["en"] });

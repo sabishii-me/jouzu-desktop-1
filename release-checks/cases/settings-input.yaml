@@ -38,7 +38,7 @@
   automation:
     status: automated
     impl: { file: abnormal-playbook.mjs, case: "SET-002 Settings file cannot be written" }
-  links: ["#155", "#147"]
+  links: ["#155", "#147", "#268"]
 
 - id: SET-003
   title: Missing tools.json
@@ -81,7 +81,7 @@
   automation:
     status: automated
     impl: { file: abnormal-playbook.mjs, case: "REG-173 An environment change reaches the open session" }
-  links: ["#173"]
+  links: ["#173", "#277"]
 
 - id: REG-171
   title: A custom connection can be removed

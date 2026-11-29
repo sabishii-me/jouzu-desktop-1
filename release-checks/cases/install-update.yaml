@@ -24,6 +24,7 @@
   automation:
     status: automated
     impl: { file: release-playbook.mjs, case: "INST-001 A new user's first run" }
+  links: ["#276", "#270"]
 
 - id: INST-002
   title: First run of the installed package on macOS and Linux
@@ -253,7 +254,7 @@
   automation:
     status: planned
     note: "Needs the uninstaller's Delete app data check box driven in the update world (the world's uninstall is silent today). Never run against a real installation."
-  links: ["#102"]
+  links: ["#102", "#278"]
 
 - id: INST-006
   title: The first run's download fails with no network, and Retry works

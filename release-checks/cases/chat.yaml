@@ -172,6 +172,7 @@
   automation:
     status: automated
     impl: { file: release-playbook.mjs, case: "CHAT-008 Automatic retry and context compaction are shown" }
+  links: ["#271"]
 
 - id: CHAT-009
   title: A tool stopped or cut off shows as interrupted
@@ -304,6 +305,26 @@
     impl: { file: abnormal-playbook.mjs, case: "CHAT-015 Nothing moves while a reply runs" }
   links: ["#30"]
 
+- id: REG-145
+  title: A message sent right after Stop
+  suite: regression
+  scenario: U4
+  priority: high
+  type: functional
+  purpose: A message sent the moment Stop gives Send back is sent and answered, never dropped silently.
+  preconditions:
+    world: user
+  steps:
+    - do: "While a reply is being written, press Stop; as soon as Send is back, send a new message. Three times."
+      expect: "Each message is sent and answered within 30 s."
+  limits:
+    - { what: "reply to the message sent after Stop", line: "within 30 s", by: "harness default for a reply from the fixture model (judgeRecovers)" }
+  languages: [en]
+  automation:
+    status: automated
+    impl: { file: abnormal-playbook.mjs, case: "REG-145 A message sent right after Stop" }
+  links: ["#145"]
+
 - id: CHAT-016
   title: Stop right after Send
   suite: abnormal
@@ -395,6 +416,7 @@
   automation:
     status: automated
     impl: { file: abnormal-playbook.mjs, case: "CHAT-020 Stop with a message waiting in the queue" }
+  links: ["#272"]
 
 - id: REG-214
   title: A finished reply is not shown as Interrupted

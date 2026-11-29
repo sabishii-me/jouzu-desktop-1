@@ -2,7 +2,7 @@
 
 Generated from release-checks/cases/*.yaml by `node harness/run/catalog.mjs --table`. Edit the YAML, not this file.
 
-88 cases: 80 automated, 3 planned, 2 gap, 3 deferred.
+89 cases: 81 automated, 3 planned, 2 gap, 3 deferred.
 
 ## smoke (5)
 
@@ -56,10 +56,11 @@ Generated from release-checks/cases/*.yaml by `node harness/run/catalog.mjs --ta
 | IMG-001 | The image tool with a paid account and with ChatGPT | U10 | high | all | en, ja | automated (release-playbook.mjs) |
 | IMG-002 | The image tool with a free Shisa.AI account | U10 | medium | all | en, ja | automated (release-playbook.mjs) |
 
-## regression (17)
+## regression (18)
 
 | ID | Title | Scenario | Priority | Platforms | Languages | Automation |
 |---|---|---|---|---|---|---|
+| REG-145 | A message sent right after Stop | U4 | high | all | en | automated (abnormal-playbook.mjs) |
 | REG-214 | A finished reply is not shown as Interrupted | U4 | medium | all | en, ja | automated (abnormal-playbook.mjs) |
 | REG-177 | Send while a new session's runtime starts | U4 | high | all | en, ja | automated (abnormal-playbook.mjs) |
 | REG-178 | A provider server error is not called no network | U6 | medium | all | en, ja | automated (abnormal-playbook.mjs) |
@@ -262,6 +263,16 @@ The baseline for every layout check. Starting and ending a normal turn does not 
 |---|---|---|
 | 1 | Send a message with a long reply and watch the layout. | The composer and conversation keep their place and size. |
 | 2 | With the sidebar hidden, send and wait for the reply. | The sidebar does not open by itself. |
+
+### REG-145 A message sent right after Stop
+
+A message sent the moment Stop gives Send back is sent and answered, never dropped silently.
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | While a reply is being written, press Stop; as soon as Send is back, send a new message. Three times. | Each message is sent and answered within 30 s. |
+
+Limit: reply to the message sent after Stop: within 30 s (set by harness default for a reply from the fixture model (judgeRecovers))
 
 ### CHAT-016 Stop right after Send
 
@@ -1035,6 +1046,8 @@ Data: Runner secrets JOUZU_QA_SHISA_KEY (paid Shisa.AI QA account) and JOUZU_QA_
 | 2 | Choose the other provider and ask again. | An image is made. |
 | 3 | Use a key that is not valid. | A clear message says what is wrong, and the tool's row shows it failed. |
 | 4 | With the paid account, switch off Enable image generation in Settings > Tools and ask for an image. | The image tool is not called. |
+| 5 | With both accounts signed in and ChatGPT chosen as the image provider, remove ChatGPT (its sign-in gone) and open Settings > Tools. | The card shows the provider now in effect (Shisa.AI) and an image is made with it, or the card says no provider is available. Image generation is never off while the card shows it on (#249). |
+| 6 | Then switch Enable image generation off. | It stays off and is saved; no message asks for a provider (#249). |
 
 Limit: QA account credentials: harness gap: the valid-key and ChatGPT steps need the QA accounts' credentials from the QA secret store (#1, #20) (set by harness)
 
