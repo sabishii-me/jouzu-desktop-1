@@ -745,7 +745,7 @@ Before: A saved session of 20 MB or more (a generated one, never a person's real
 |---|---|---|
 | 1 | Click the large session. | Its history is readable at once. |
 | 2 | Send a message. | The window stays responsive; the status shows starting, then the reply arrives. |
-| 3 | Scroll the large session up to its first message (Load earlier messages where offered). | The first message is reached. |
+| 3 | Scroll the large session up to its first message (Load earlier messages where offered). | Earlier messages keep loading until the first one; the time is recorded (no line decided). Going back must not stop: no earlier message for 30 s fails. |
 
 Limit: click to history: 1 s regardless of file size (set by proposed, not decided)
 
