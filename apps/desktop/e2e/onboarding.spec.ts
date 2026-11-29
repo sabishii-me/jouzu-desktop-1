@@ -75,3 +75,29 @@ test('a configured model opens the workspace', async ({page}) => {
  await expect(page.getByRole('button',{name:'New session',exact:true})).toBeVisible();
  await expect(page.getByRole('heading',{name:'Connect a model'})).toHaveCount(0);
 });
+
+test('a failed Shisa.AI sign-in on the start page is shown below the button, never over it (#283)', async ({page}) => {
+ await page.setViewportSize({width:800,height:600});
+ await page.addInitScript(()=>{
+  localStorage.setItem('jouzu.ui.language','en');
+  (window as any).isTauri=true;
+  (window as any).__TAURI_EVENT_PLUGIN_INTERNALS__={unregisterListener:()=>{}};
+  (window as any).__TAURI_INTERNALS__={metadata:{currentWindow:{label:'main'},currentWebview:{label:'main'}},transformCallback:()=>1,unregisterCallback:()=>{},invoke:async (command:string)=>command==='component_versions'?{jouzu:'0.1.18',development:true}:command.includes('version')?'0.1.0':1};
+ });
+ const snapshot={schemaVersion:1,modelReady:false,profile:null,account:{signedIn:false},credentials:[],customProviders:[],providers:[],models:[]};
+ await stubHost(page,{control:body=>{ if(body?.action==='shisa-login')throw new Error('Shisa.AI sign-in did not complete. Refresh its state before retrying.'); return snapshot; }});
+ await page.goto(UI_BASE);
+ const signIn=page.getByRole('button',{name:'Sign in to Shisa.AI',exact:true});
+ await signIn.click();
+ await expect(page.getByRole('alert').getByText('Sign-in to Shisa.AI did not complete.')).toBeVisible();
+ const covered=async ()=>signIn.evaluate(button=>{const box=button.getBoundingClientRect();const hit=document.elementFromPoint(box.x+box.width/2,box.y+box.height/2);return !(hit&&(hit===button||button.contains(hit)));});
+ expect(await covered()).toBe(false);
+ // Expanded Details still leave the button free.
+ await page.getByRole('alert').getByRole('button',{name:'Details',exact:true}).click();
+ await expect(page.getByText('Refresh its state before retrying',{exact:false}).first()).toBeVisible();
+ expect(await covered()).toBe(false);
+ // The notice sits below the card's actions.
+ const notice=await page.locator('[data-card-notice="flow"]').first().boundingBox();
+ const button=await signIn.boundingBox();
+ expect(notice!.y).toBeGreaterThanOrEqual(button!.y+button!.height);
+});
