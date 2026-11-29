@@ -12,6 +12,7 @@ import {
   type ArtifactBody,
   type Attachment,
   type EnvironmentEntry,
+  type EnvironmentState,
   type FileEntry,
   type HistoryPage,
   type SavedMessagesPage,
@@ -267,9 +268,9 @@ export class HostClient {
     return this.request<RuntimeStatus>("/v1/status");
   }
 
-  environment(): Promise<EnvironmentEntry[]> {
-    return this.request<{ entries: EnvironmentEntry[] }>("/v1/environment")
-      .then(body => body.entries);
+  environment(): Promise<EnvironmentState> {
+    return this.request<{ entries: EnvironmentEntry[]; available?: boolean }>("/v1/environment")
+      .then(body => ({ entries: body.entries, available: body.available !== false }));
   }
 
   webAccess(): Promise<WebAccessState> {

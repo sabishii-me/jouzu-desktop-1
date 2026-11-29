@@ -116,6 +116,12 @@ fn protect(_: &[u8], _: bool) -> Result<Vec<u8>, String> {
     Err("Secure environment storage is not available on this platform".into())
 }
 
+/// Whether saved variables can be kept on this system (#277). They are kept
+/// encrypted with the Windows data protection service; elsewhere there is no
+/// store for them yet, so the setting is offered disabled with its reason and a
+/// save is refused, never accepted and then lost.
+pub const AVAILABLE: bool = cfg!(windows);
+
 fn path(home: &Path) -> std::path::PathBuf {
     home.join("launcher-environment.bin")
 }

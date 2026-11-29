@@ -99,7 +99,7 @@ function bridge() {
     readFile: vi.fn(async () => ({ name: 'a.png', mimeType: 'image/png', data: 'AA==' })),
   };
   const settings: SettingsApi = {
-    environment: { read: vi.fn(async () => [] as EnvironmentEntry[]) },
+    environment: { read: vi.fn(async () => ({ entries: [] as EnvironmentEntry[], available: true })) },
     attribution: { read: vi.fn(async () => ({ enabled: false, author: false })), save: vi.fn(async (change: { enabled?: boolean; author?: boolean }) => ({ enabled: false, author: false, ...change })) },
     webAccess: {
       read: vi.fn(async () => { throw new Error('unused'); }),

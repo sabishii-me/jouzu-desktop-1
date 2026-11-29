@@ -220,8 +220,9 @@ export function App() {
   const [envRows, setEnvRows] = useState<{name:string;value:string;enabled:boolean}[]>([]);
   const [editingEnv, setEditingEnv] = useState<number | null>(null);
   const [envLoaded, setEnvLoaded] = useState(false);
+  const [envAvailable, setEnvAvailable] = useState(true);
   async function readEnvironment() {
-    try { setEnvRows(await api.settings.environment.read()); setEnvLoaded(true); setEditingEnv(null); }
+    try { const state = await api.settings.environment.read(); setEnvRows(state.entries); setEnvAvailable(state.available); setEnvLoaded(true); setEditingEnv(null); }
     catch (error) { fail("settings", error); }
   }
   async function saveEnvironment() {
@@ -615,9 +616,9 @@ export function App() {
                 </TabsContent>
                 <TabsContent value="tools" className="m-0 space-y-4"><ToolsPanel onOpenProviders={() => setSettingsTab("providers")} /></TabsContent>
                 <TabsContent value="collaboration" className="m-0 space-y-4"><CollaborationPanel /></TabsContent>
-                <TabsContent value="environment" className="m-0 space-y-4"><Card className="border-border shadow-none"><CardHeader><CardTitle>{t.environment}</CardTitle><CardDescription>{t.envHint}</CardDescription></CardHeader><CardContent className="space-y-3">{cardNotice(["environment"])}
+                <TabsContent value="environment" className="m-0 space-y-4"><Card className="border-border shadow-none"><CardHeader><CardTitle>{t.environment}</CardTitle><CardDescription>{t.envHint}</CardDescription></CardHeader><CardContent className="space-y-3">{cardNotice(["environment"])}{!envAvailable && <p role="note" className="text-sm text-muted-foreground">{t.envUnavailable}</p>}
                   {envRows.map((row,index) => <div key={index} className="space-y-2 rounded-lg border border-border p-3"><div className="flex items-center gap-2">{editingEnv === index ? <Input aria-label={t.variableName} placeholder={t.variableName} value={row.name} disabled={environmentBusy} onChange={event => setEnvRows(rows => rows.map((r,i) => i === index ? {...r,name:event.target.value} : r))} /> : <span className="min-w-0 flex-1 truncate text-sm font-medium" title={row.name}>{row.name}</span>}<Button variant="ghost" disabled={environmentBusy} onClick={() => setEditingEnv(index)}>{t.editValue}</Button><Switch aria-label={t.enabled} checked={row.enabled} disabled={environmentBusy} onCheckedChange={enabled => setEnvRows(rows => rows.map((r,i) => i === index ? {...r,enabled} : r))} /><Button variant="ghost" disabled={environmentBusy} aria-label={t.deleteEntry} onClick={() => { setEnvRows(rows => rows.filter((_,i) => i !== index)); setEditingEnv(null); }}><X /></Button></div>{editingEnv === index && <Input type="password" autoComplete="off" aria-label={t.variableValue} placeholder={t.variableValue} value={row.value} disabled={environmentBusy} onChange={event => setEnvRows(rows => rows.map((r,i) => i === index ? {...r,value:event.target.value} : r))} />}</div>)}
-                  <div className="flex gap-2"><Button variant="outline" disabled={!envLoaded || environmentBusy} onClick={() => { setEditingEnv(envRows.length); setEnvRows(rows => [...rows,{name:"",value:"",enabled:true}]); }}><Plus />{t.addEntry}</Button><Button className="ml-auto" disabled={!envLoaded || environmentBusy} onClick={saveEnvironment}>{t.save}</Button></div>
+                  <div className="flex gap-2"><Button variant="outline" disabled={!envLoaded || !envAvailable || environmentBusy} onClick={() => { setEditingEnv(envRows.length); setEnvRows(rows => [...rows,{name:"",value:"",enabled:true}]); }}><Plus />{t.addEntry}</Button><Button className="ml-auto" disabled={!envLoaded || !envAvailable || environmentBusy} onClick={saveEnvironment}>{t.save}</Button></div>
                 </CardContent></Card></TabsContent>
                 <TabsContent value="appearance" className="m-0 space-y-4">
                   <Card className="border-border shadow-none"><CardHeader><CardTitle>{t.appearance}</CardTitle><CardDescription>{t.appearanceHint}</CardDescription></CardHeader><CardContent>

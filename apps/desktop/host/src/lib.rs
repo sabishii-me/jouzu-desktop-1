@@ -1508,8 +1508,11 @@ async fn host_status(State(state): State<AppState>) -> Json<Value> {
 async fn read_environment(
     State(state): State<AppState>,
 ) -> Result<Json<Value>, ApiError> {
+    if !environment::AVAILABLE {
+        return Ok(Json(json!({ "entries": [], "available": false })));
+    }
     environment::read(state.sessions.runtime_home())
-        .map(|entries| Json(json!({ "entries": entries })))
+        .map(|entries| Json(json!({ "entries": entries, "available": true })))
         .map_err(ApiError::bad_request)
 }
 
@@ -6455,6 +6458,26 @@ mod session_tests {
         assert_eq!(value["state"], "ready", "{value}");
         assert!(value["readyMs"].as_u64().unwrap() >= 300, "{value}");
         manager.stop_all();
+    }
+
+    /// #277: saved environment variables are kept only where the host has a
+    /// store for them (Windows). Elsewhere the host says so, and the Settings
+    /// card is shown disabled instead of failing on every save.
+    #[tokio::test]
+    async fn the_environment_says_whether_saved_variables_can_be_kept_here() {
+        let (manager, _home, _workspace) = manager(50);
+        let app = app(manager);
+        let (status, _, body) = call(app, request(Method::GET, "/v1/environment").body(Body::empty()).unwrap()).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let body: Value = serde_json::from_str(&body).unwrap();
+        assert_eq!(body["available"], cfg!(windows), "{body}");
+        assert_eq!(body["entries"], json!([]), "{body}");
+        if !cfg!(windows) {
+            let home = tempfile::tempdir().unwrap();
+            let refused = environment::save(home.path(), &[environment::Entry { name: "TOKEN".into(), value: "x".into(), enabled: true }]);
+            assert!(refused.is_err());
+            assert!(!home.path().join("launcher-environment.bin").exists());
+        }
     }
 
     #[tokio::test]
