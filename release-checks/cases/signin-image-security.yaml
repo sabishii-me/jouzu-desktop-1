@@ -1,0 +1,118 @@
+# Sign-in and models (U5), the image tool (U10), security (U12).
+- id: SIGN-001
+  title: Sign in to Shisa.AI and sign out
+  suite: main
+  scenario: U5
+  priority: high
+  type: functional
+  purpose: In Settings the person signs in to Shisa.AI. The app shows the sign-in address and the device code, says it is connected once the device is approved, with no restart. Signing out asks Shisa.AI to revoke the device and the app shows the signed-out state again. Nothing is shown as an error.
+  preconditions:
+    world: shisa-stand-in
+    state: Shisa.AI sign-in goes to a local stand-in through the runtime's address setting (JOUZU_SHISA_PLATFORM_URL); the stand-in approves on its second poll.
+  steps:
+    - do: Settings > Model providers > Sign in to Shisa.AI.
+      expect: The sign-in address (platform.shisa.ai/connect) and the device code Shisa.AI gave are shown.
+    - do: Wait for the approval.
+      expect: Within 30 s the app says it is connected; the link is confirmed to Shisa.AI; no problem is shown.
+    - do: Sign out.
+      expect: Within 30 s the signed-out state is back; Shisa.AI was asked to revoke the device; no problem is shown.
+    - do: Send a message with the fixture model.
+      expect: The reply arrives.
+  measures: [signInToConnectedMs]
+  languages: [en, ja]
+  automation:
+    status: automated
+    impl: { file: release-playbook.mjs, case: "SIGN-001 Sign in to Shisa.AI and sign out" }
+  links: ["#274"]
+
+- id: SIGN-002
+  title: The model list follows sign-in and sign-out without a restart
+  suite: main
+  scenario: U5
+  priority: high
+  type: functional
+  purpose: After sign-in the New session model list has the account's models without a restart; after sign-out they are gone.
+  preconditions: { world: shisa-stand-in }
+  steps:
+    - do: Note the model list; sign in.
+      expect: The account's models are listed, without a restart.
+    - do: Sign out.
+      expect: Those models are gone.
+  automation:
+    status: gap
+    reason: The runtime always fetches the Shisa.AI model list from the fixed api.shisa.ai address and does not use the model-list address the sign-in returns, so a stand-in cannot serve it, and a real account needs a person to approve the sign-in in a browser.
+    note: Recorded by hand as an acceptance item of the plan.
+
+- id: IMG-001
+  title: The image tool with a paid account and with ChatGPT
+  suite: main
+  scenario: U10
+  priority: high
+  type: functional
+  purpose: With a valid key the image tool makes an image in each language and with each provider; otherwise it gives a clear message.
+  preconditions:
+    world: user
+    state: A dedicated QA test account for the Shisa.AI image service; its key in the QA secret store, never in the repository.
+  steps:
+    - do: Ask for an image in en and in ja.
+      expect: An image is made each time.
+    - do: Choose the other provider and ask again.
+      expect: An image is made.
+    - do: Use a key that is not valid.
+      expect: A clear message says what is wrong, and the tool's row shows it failed.
+    - do: "With the paid account, switch off Enable image generation in Settings > Tools and ask for an image."
+      expect: "The image tool is not called."
+    - do: "With both accounts signed in and ChatGPT chosen as the image provider, remove ChatGPT (its sign-in gone) and open Settings > Tools."
+      expect: "The card shows the provider now in effect (Shisa.AI) and an image is made with it, or the card says no provider is available. Image generation is never off while the card shows it on (#249)."
+    - do: "Then switch Enable image generation off."
+      expect: "It stays off and is saved; no message asks for a provider (#249)."
+  data: "Runner secrets JOUZU_QA_SHISA_KEY (paid Shisa.AI QA account) and JOUZU_QA_CHATGPT_AUTH (the runtime's openai-codex sign-in entry of a ChatGPT QA account, JSON). The fixture model calls generate_image (prompt IMAGE:provider); the image itself is made by the real service."
+  languages: [en, ja]
+  automation:
+    status: automated
+    impl: { file: release-playbook.mjs, case: "IMG-001 The image tool with a paid account and with ChatGPT" }
+    note: The not-valid key step always runs. Without the two credentials the case runs that step and then records no verdict for the rest (ERROR unless the plan declares the skip), so a missing account is never a PASS.
+  limits:
+    - { what: "QA account credentials", line: "harness gap: the valid-key and ChatGPT steps need the QA accounts' credentials from the QA secret store (#1, #20)", by: harness }
+  links: ["#249"]
+
+- id: IMG-002
+  title: The image tool with a free Shisa.AI account
+  suite: main
+  scenario: U10
+  priority: medium
+  type: functional
+  purpose: With a free account, Settings > Tools shows Shisa.AI as the provider and says the plan has no image generation; asking for an image gives that message, not an error.
+  preconditions:
+    world: user
+    state: A dedicated free QA test account.
+  steps:
+    - do: Open Settings > Tools.
+      expect: Shisa.AI is the provider and the plan's limit is said.
+    - do: Ask for an image.
+      expect: A clear message about the plan.
+  data: Runner secret JOUZU_QA_SHISA_FREE_KEY (the free Shisa.AI QA account).
+  languages: [en, ja]
+  automation:
+    status: automated
+    impl: { file: release-playbook.mjs, case: "IMG-002 The image tool with a free Shisa.AI account" }
+    note: Without the credential the case records no verdict (ERROR unless the plan declares the skip).
+  limits:
+    - { what: "QA account credentials", line: "harness gap: needs the free QA account's credential from the QA secret store (#1, #20)", by: harness }
+
+- id: SEC-001
+  title: The host token is in no file
+  suite: regression
+  scenario: U12
+  priority: high
+  type: security
+  purpose: The host gives its API token only to the app that started it; the agent's tools cannot read it from a file.
+  preconditions: { world: user }
+  steps:
+    - do: Search the app's home for the host token.
+      expect: No file holds it.
+  languages: [en]
+  automation:
+    status: automated
+    impl: { file: abnormal-playbook.mjs, case: "SEC-001 The host token is in no file" }
+  links: ["#130"]

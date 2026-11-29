@@ -1,0 +1,170 @@
+{
+  "planId": "1.1.5-rc.4 draft 4",
+  "version": "1.1.5-rc.4",
+  "baselineVersion": "1.1.4",
+  "frozen": false,
+  "qaCommit": null,
+  "purpose": "Suite A: every automated case on every role and language. Suite B: one confirmation per fix in rc.4. Suites C and D: acceptance items no automated case covers yet.",
+  "roles": {
+    "windows-clean": [
+      "en",
+      "ja"
+    ],
+    "windows-upgrade": [
+      "en",
+      "ja"
+    ],
+    "macos-clean": [
+      "en",
+      "ja"
+    ],
+    "linux-clean": [
+      "en",
+      "ja"
+    ]
+  },
+  "select": {},
+  "caseTimeoutMinutes": 15,
+  "caseTimeoutNote": "15 min: INST-001 and INST-006 (a new user) download and install the runtime inside the case.",
+  "reruns": 3,
+  "fixes": [
+    {
+      "issue": "#145",
+      "title": "A message sent right after Stop is silently dropped",
+      "cases": [
+        "REG-145"
+      ]
+    },
+    {
+      "issue": "#268",
+      "title": "A read-only settings.json stops the runtime from starting; raw EPERM on the start screen",
+      "cases": [
+        "SET-002"
+      ]
+    },
+    {
+      "issue": "#269",
+      "title": "Start screen stays on \"Starting the Jouzu runtime for this folder\" past 30 s",
+      "cases": [
+        "RT-007"
+      ]
+    },
+    {
+      "issue": "#270",
+      "title": "A new user's first run fails to install the runtime on Windows (PortableGit / npm spawn)",
+      "cases": [
+        "INST-001",
+        "INST-006"
+      ]
+    },
+    {
+      "issue": "#272",
+      "title": "Stop can drop a message waiting in the queue",
+      "cases": [
+        "CHAT-020"
+      ]
+    },
+    {
+      "issue": "#277",
+      "title": "macOS and Linux: environment variables cannot be saved",
+      "cases": [
+        "REG-173"
+      ]
+    },
+    {
+      "issue": "#278",
+      "title": "The installer's uninstall step assumes the default data folder",
+      "cases": [
+        "INST-005"
+      ]
+    },
+    {
+      "issue": "#276",
+      "title": "Linux: a new user's first run shows no language page",
+      "cases": [
+        "INST-001"
+      ]
+    },
+    {
+      "issue": "#271",
+      "title": "Context compaction is not shown as such; the runtime's internal note is shown verbatim",
+      "cases": [
+        "CHAT-008"
+      ]
+    },
+    {
+      "issue": "#274",
+      "title": "Signing out of Shisa.AI shows \"The models were not refreshed\" as a problem",
+      "cases": [
+        "SIGN-001"
+      ]
+    },
+    {
+      "issue": "#249",
+      "title": "Image tool: removing the chosen provider; turning the tool off without a provider",
+      "cases": [
+        "IMG-001"
+      ]
+    }
+  ],
+  "fixesNote": "The fixes headed for rc.4 (suite B). Each is confirmed by its regression case, which runs in every role and language of suite A and is listed in confirmation. Before freezing, keep only the fixes whose change is in the rc.4 build.",
+  "confirmation": [
+    "REG-145",
+    "SET-002",
+    "RT-007",
+    "INST-001",
+    "INST-006",
+    "CHAT-020",
+    "REG-173",
+    "INST-005",
+    "CHAT-008",
+    "SIGN-001",
+    "IMG-001"
+  ],
+  "confirmationNote": "Suite B: the regression case of each fix in fixes.",
+  "declaredSkips": [],
+  "issueRepo": "shisa-ai/jouzu-desktop",
+  "qaRepo": "shisa-ai/jouzu-desktop-qa",
+  "coveredByCases": {
+    "First run of the macOS and Linux packages": "INST-002",
+    "Quit or kill leaves no host or runtime": "INST-003",
+    "Runtime files deleted while the app runs": "INST-004",
+    "A folder opened through a symlink is listed once (#239)": "FOLD-001",
+    "Image tool with a free Shisa.AI account": "IMG-002",
+    "Image tool with a paid account and ChatGPT": "IMG-001",
+    "Update from the last release keeps data and sign-ins": "UPD-001",
+    "Update between release candidates keeps data, sign-ins and runtime": "UPD-002",
+    "Install folder after the update": "UPD-003"
+  },
+  "coveredByCasesNote": "Acceptance items of the earlier draft that automated cases now run in suite A; they are not checked by hand again.",
+  "acceptance": [
+    {
+      "id": "C-01",
+      "suite": "C",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "title": "The model list follows sign-in and sign-out without a restart (SIGN-002 is a harness gap)",
+      "steps": [
+        "In a throwaway home, note the New session model list",
+        "Sign in to Shisa.AI with the QA account (credential from the QA secret store)",
+        "Open the New session model list",
+        "Sign out",
+        "Open the list again"
+      ],
+      "expected": [
+        "After sign-in the list has the account's models without a restart",
+        "After sign-out those models are gone"
+      ],
+      "evidence": "screenshots of the three lists"
+    }
+  ],
+  "beforeFreeze": [
+    "Set qaCommit to the commit of jouzu-desktop-qa this round runs, and frozen to true.",
+    "Keep in fixes (and confirmation) only the fixes whose change is in the rc.4 build.",
+    "The rc.4 packages are published and their hashes match SHA256SUMS.txt."
+  ],
+  "droppedFromEarlierDraft": "Confirmation items without a filed issue and with no fix headed for rc.4 were dropped: the sign-in failure message covering its button, an old sign-in failure shown after a reload, signing in to ChatGPT changing the default model, one provider under three names, the review card overflowing at 800 px, the image refresh command sent to the model, and the Windows-style window buttons on macOS. They are findings without an issue yet."
+}

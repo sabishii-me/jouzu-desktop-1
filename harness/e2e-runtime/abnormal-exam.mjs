@@ -1,17 +1,25 @@
 import { chromium } from '@playwright/test';
 import { execFileSync, spawn } from 'node:child_process';
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { startFixtureServer } from './fixture-server.mjs';
+import { endGroup, quitApp, startApp } from './app-window.mjs';
+import { appProcesses, endAppProcesses, installedVersion, installInto, restoreKeys, restorePending, saveKeys, startInstalled, uninstallFrom, updatePaths } from './update-world.mjs';
 
 // The abnormal-path exam: e2e/abnormal-playbook.mjs on a throwaway home, with a world the
 // playbook can break and repair (provider faults, runtime kills, a slow runtime start, a
 // frozen app, bad files). It never touches a user's data folder and only ever stops
 // processes it started itself.
 //
+// The world a case needs (ABN_WORLD, set per case by the runner from the case's own list entry):
+//   (empty)          a person who uses Jouzu: the fixture model saved, old sessions, the runtime linked
+//   new-user         nothing prepared: no runtime, model, settings or sessions; the host is laid out as
+//                    an installation and installs its runtime itself (needs the network, as a person's
+//                    first run does; the machine's proxy and CA settings are passed on)
+//   shisa-stand-in   as empty, and JOUZU_SHISA_PLATFORM_URL points Shisa.AI sign-in at the fixture's stand-in
 // Three ways to run it:
 //   Installed app, as a person starts it (release acceptance, Windows):
 //     ABN_SHELL    the installed "Jouzu Desktop.exe"; it runs with its own LOCALAPPDATA, so
@@ -21,13 +29,24 @@ import { startFixtureServer } from './fixture-server.mjs';
 //     ABN_MANAGED  as below
 //   Installed package's host and UI in a test browser (no app window):
 //     ABN_INSTALL  the installed app folder (holds jouzu-host.exe or resources\host\)
-//     ABN_MANAGED  the installation's managed folder (%LOCALAPPDATA%\Shisa.ai\JouzuDesktop);
-//                  only its runtime/, app/ and bin/ are used, linked read-only
+//     ABN_MANAGED  a seed folder: runtime/, app/ and bin/ that the package under test installed
+//                  (the suite runner builds it once per run, ABN_SEED_BUILD below); linked read-only.
+//                  Never the account's own %LOCALAPPDATA%\Shisa.ai\JouzuDesktop: the exam refuses it
 //   Source build (development):
 //     ABN_HOST     a built jouzu-host
 //     ABN_DIST     the built UI
 //     ABN_RUNTIME_APP  a folder with the runtime's bootstrap.mjs (node_modules/jouzu)
+//     ABN_UNIX_LAYOUT  macOS/Linux: run the runtime as an installation there does, from
+//                  <home>/runtime/node/bin/node and <home>/app, without --runtime (#181)
 // Common:
+//   ABN_APP      macOS/Linux: the installed app's executable (/usr/bin/jouzu-desktop, the AppImage,
+//                or ".../Jouzu Desktop.app/Contents/MacOS/Jouzu Desktop"). Cases of the installed-package
+//                world start it on throwaway homes of their own through /app/* (app-window.mjs).
+//   ABN_APP_SEED a seed folder of that same app (as ABN_MANAGED); cases that are not about the
+//                first run link it in so the app starts without downloading
+//   ABN_SEED_BUILD=<folder>  build a seed: start the package on an empty home (ABN_WORLD=new-user for
+//                ABN_SHELL/ABN_INSTALL), wait for its first-run installation, keep runtime/, app/, bin/
+//   ABN_EXTENSIONS the desktop extensions folder to install into the throwaway home (source build or unpacked package)
 //   ABN_LANGS    interface languages to run, comma separated (default en,ja)
 //   ABN_ONLY     run only the cases whose names contain this text (several: separate with |)
 //   ABN_OUT      report folder (default ./abnormal-exam-<time>)
@@ -38,18 +57,47 @@ const launcher = resolve(here, '..');
 const out = resolve(process.env.ABN_OUT ?? `abnormal-exam-${new Date().toISOString().replace(/[:.]/g, '-')}`);
 mkdirSync(out, { recursive: true });
 const windows = process.platform === 'win32';
+// The kind of world a case needs: '' (a person who uses Jouzu: the fixture model, old sessions),
+// 'new-user' (nothing prepared), or 'shisa-stand-in' (as '' and Shisa.AI sign-in goes to the fixture's stand-in).
+const newUser = process.env.ABN_WORLD === 'new-user';
+const shisaStandIn = process.env.ABN_WORLD === 'shisa-stand-in';
+// 'installed-app' (Windows): the earlier version installed into a throwaway folder and updated in the app (update-world.mjs).
+const updateWorld = process.env.ABN_WORLD === 'installed-app' && windows;
+let fixturePortNow = null;
 const children = new Set();
+// Process groups of installed apps started through /app/start; all are ended when the exam ends.
+const appGroups = new Set();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+/** The account's own Jouzu Desktop folder (a person's installation, when there is one). Never used by a case. */
+function ownJouzu() {
+  if (windows) return join(process.env.LOCALAPPDATA ?? '', 'Shisa.ai', 'JouzuDesktop');
+  if (process.platform === 'darwin') return join(process.env.HOME ?? '', 'Library', 'Application Support', 'Shisa.ai', 'JouzuDesktop');
+  return join(process.env.XDG_DATA_HOME ?? join(process.env.HOME ?? '', '.local', 'share'), 'Shisa.ai', 'JouzuDesktop');
+}
+/** A seed folder (runtime/, app/, bin/ installed by the package under test), never the account's own installation.
+ *  Not needed in the new-user world, which installs its own; the suite runner builds one per run (ABN_SEED_BUILD). */
+function seedFolder(name) {
+  const value = process.env[name];
+  if (!value) {
+    if (newUser || process.env.ABN_SEED_BUILD) return null;
+    throw new Error(`${name} is not set: give the seed folder the suite runner builds for the package under test (it is never the machine's own installation)`);
+  }
+  const folder = resolve(value);
+  const own = resolve(ownJouzu());
+  if (folder.toLowerCase() === own.toLowerCase() || folder.toLowerCase().startsWith(`${own.toLowerCase()}${windows ? '\\' : '/'}`)) throw new Error(`${name} is the account's own Jouzu Desktop folder (${own}); the exam never uses it. Give the seed the suite runner builds.`);
+  return folder;
+}
 
 function installed() {
   if (process.env.ABN_SHELL) {
-    const managed = process.env.ABN_MANAGED ?? join(process.env.LOCALAPPDATA ?? '', 'Shisa.ai', 'JouzuDesktop');
+    const managed = seedFolder('ABN_MANAGED');
     if (!existsSync(process.env.ABN_SHELL)) throw new Error(`No app at ${process.env.ABN_SHELL}`);
     return { shell: process.env.ABN_SHELL, managed };
   }
   const install = process.env.ABN_INSTALL;
   if (!install) return null;
-  const managed = process.env.ABN_MANAGED ?? join(process.env.LOCALAPPDATA ?? '', 'Shisa.ai', 'JouzuDesktop');
+  const managed = seedFolder('ABN_MANAGED');
   const host = [join(install, 'jouzu-host.exe'), join(install, 'resources', 'host', 'jouzu-host.exe'), join(install, 'host', 'jouzu-host.exe')].find(existsSync);
   const dist = [join(install, 'dist'), join(install, 'resources', 'dist'), join(install, '_up_', 'dist')].find(path => existsSync(join(path, 'index.html')));
   if (!host || !dist) throw new Error(`No host or UI found in ${install}`);
@@ -57,15 +105,26 @@ function installed() {
 }
 
 /** A throwaway root: the host's home, its data folder, a workspace, the runtime linked in. */
-function makeRoot(fixturePort, pkg) {
-  const root = mkdtempSync(join(tmpdir(), 'jouzu-abnormal-'));
-  // The app keeps its files in %LOCALAPPDATA%\Shisa.ai\JouzuDesktop; the exam gives it its own.
-  const home = pkg?.shell ? join(root, 'localappdata', 'Shisa.ai', 'JouzuDesktop') : join(root, 'home');
+function makeRoot(fixturePort, pkg, at = null) {
+  const root = at?.root ?? mkdtempSync(join(tmpdir(), process.platform === 'win32' ? 'w' : 'jouzu-abnormal-'));
+  if (newUser) {
+    // ABN_WORLD=new-user: a person who never used Jouzu. Nothing is prepared: no runtime, no
+    // model, no settings, no sessions. The app installs its runtime itself (INST-001).
+    const home = pkg?.shell ? join(root, 'localappdata', 'Shisa.ai', 'JouzuDesktop') : join(root, 'home');
+    const data = join(home, 'data');
+    const workspace = join(root, 'workspace');
+    for (const dir of [home, workspace]) mkdirSync(dir, { recursive: true });
+    writeFileSync(join(root, 'runtime-delay.json'), '{"ms":0}');
+    return { root, home, data, workspace };
+  }
+  // The app keeps its files in %LOCALAPPDATA%\Shisa.ai\JouzuDesktop; the exam gives it its own
+  // (the update world: its throwaway profile's LOCALAPPDATA).
+  const home = at?.home ?? (pkg?.shell ? join(root, 'localappdata', 'Shisa.ai', 'JouzuDesktop') : join(root, 'home'));
   const data = join(home, 'data');
   const workspace = join(root, 'workspace');
   for (const dir of [home, join(data, 'agent'), workspace]) mkdirSync(dir, { recursive: true });
   writeFileSync(join(workspace, 'README.md'), '# Abnormal path workspace\n');
-  if (pkg) {
+  if (pkg && !at) {
     for (const part of ['runtime', 'app', 'bin']) {
       if (existsSync(join(pkg.managed, part))) symlinkSync(join(pkg.managed, part), join(home, part), 'junction');
     }
@@ -74,14 +133,23 @@ function makeRoot(fixturePort, pkg) {
   writeFileSync(join(data, 'agent', 'models.json'), JSON.stringify({
     providers: {
       fixture: {
-        baseUrl: `http://127.0.0.1:${fixturePort}/v1`, api: 'openai-completions', apiKey: 'fixture-key',
+        baseUrl: `http://127.0.0.1:${fixturePort}/v1`, api: 'openai-completions', apiKey: '$FIXTURE_SECRET',
         models: [
           { id: 'deterministic', name: 'Fixture model', reasoning: false, input: ['text', 'image'], contextWindow: 32000, maxTokens: 1024 },
           { id: 'second', name: 'Fixture second model', reasoning: false, input: ['text'], contextWindow: 32000, maxTokens: 1024 },
         ],
       },
+      // A second custom connection, as a person adds one in Settings: it can be removed (#171).
+      extra: {
+        baseUrl: `http://127.0.0.1:${fixturePort}/v1`, api: 'openai-completions', apiKey: '$FIXTURE_SECRET',
+        models: [{ id: 'extra-model', name: 'Extra model', reasoning: false, input: ['text'], contextWindow: 32000, maxTokens: 1024 }],
+      },
     },
   }, null, 2));
+  // A packaged install writes the desktop extensions into the runtime's agent folder; a source
+  // build or an unpacked package does not, so they are copied in (ABN_EXTENSIONS = the package's
+  // packaging/desktop/extensions folder). Without them the image tool's refresh reaches the model.
+  if (process.env.ABN_EXTENSIONS) cpSync(resolve(process.env.ABN_EXTENSIONS), join(data, 'agent', 'extensions'), { recursive: true });
   writeFileSync(join(data, 'agent', 'settings.json'), JSON.stringify({ defaultProvider: 'fixture', defaultModel: 'deterministic' }, null, 2));
   writeFileSync(join(root, 'runtime-delay.json'), '{"ms":0}');
   writeOldSessions(data, workspace);
@@ -127,14 +195,21 @@ function writeOldSessions(data, workspace) {
 
 /** Only what a person's machine would give the app: no keys or tokens of this machine. */
 function cleanEnv(root, extra) {
-  const keep = ['PATH', 'Path', 'SystemRoot', 'SYSTEMROOT', 'windir', 'ComSpec', 'PATHEXT', 'TEMP', 'TMP', 'TMPDIR', 'LANG', 'NUMBER_OF_PROCESSORS', 'PROCESSOR_ARCHITECTURE', 'OS', 'WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS'];
+  const keep = ['PATH', 'Path', 'SystemRoot', 'SYSTEMROOT', 'windir', 'ComSpec', 'PATHEXT', 'TEMP', 'TMP', 'TMPDIR', 'LANG', 'NUMBER_OF_PROCESSORS', 'PROCESSOR_ARCHITECTURE', 'OS', 'WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS',
+    // The machine's network settings, as a person's machine gives them to every app.
+    'HTTPS_PROXY', 'https_proxy', 'NO_PROXY', 'no_proxy', 'SSL_CERT_FILE', 'NODE_EXTRA_CA_CERTS'];
   const env = {};
   for (const name of keep) if (process.env[name] !== undefined) env[name] = process.env[name];
   return {
     ...env,
     HOME: root, USERPROFILE: root, LOCALAPPDATA: join(root, 'localappdata'), APPDATA: join(root, 'appdata'),
     NODE_OPTIONS: `--import=${pathToFileURL(join(here, 'runtime-delay.mjs')).href}`,
+    // The fixture provider's key comes from the environment, as a person's own variable
+    // would: a change in Settings > Environment must reach open sessions (#173).
+    FIXTURE_SECRET: 'fixture-key',
     JOUZU_E2E_RUNTIME_DELAY: join(root, 'runtime-delay.json'),
+    // The address switch the runtime has for Shisa.AI sign-in, pointed at the fixture's stand-in (SIGN-001).
+    ...(shisaStandIn && fixturePortNow ? { JOUZU_SHISA_PLATFORM_URL: `http://127.0.0.1:${fixturePortNow}/shisa` } : {}),
     ...extra,
   };
 }
@@ -172,18 +247,27 @@ async function shellHost(stack, timeout = 60_000) {
 
 function startHost(stack) {
   const { pkg, paths } = stack;
-  const args = pkg
-    ? ['--dist', pkg.dist, '--home', paths.home, '--runtime-home', paths.data, '--install', paths.home]
-    : ['--dist', resolve(process.env.ABN_DIST), '--home', paths.home, '--runtime-home', paths.data, '--install', sourceInstall(paths.root),
-      '--runtime', process.execPath, '--runtime-arg', join(resolve(process.env.ABN_RUNTIME_APP), 'bootstrap.mjs'), '--runtime-arg', '--mode', '--runtime-arg', 'rpc'];
+  // stack.managed: the source build runs its runtime as an installation does, from <home>\app
+  // and a Node it is given, so the runtime's files can go missing and come back (#87).
+  // A new user's host is laid out as an installation is and given no runtime: it installs one (INST-001).
+  const args = pkg || newUser
+    ? ['--dist', pkg ? pkg.dist : resolve(process.env.ABN_DIST), '--home', paths.home, '--runtime-home', paths.data, '--install', paths.home]
+    : stack.managed
+      ? ['--dist', resolve(process.env.ABN_DIST), '--home', paths.home, '--runtime-home', paths.data, '--install', sourceInstall(paths.root)]
+      : process.env.ABN_UNIX_LAYOUT
+        // An installation's layout on macOS/Linux (#181): <install>/runtime/node/bin/node and <install>/app; no --runtime.
+        ? (() => { const install = sourceInstall(paths.root); const bin = join(paths.home, 'runtime', 'node', 'bin'); if (!existsSync(join(paths.home, 'app'))) symlinkSync(resolve(process.env.ABN_RUNTIME_APP), join(paths.home, 'app')); if (!existsSync(join(bin, 'node'))) { mkdirSync(bin, { recursive: true }); symlinkSync(process.execPath, join(bin, 'node')); } return ['--dist', resolve(process.env.ABN_DIST), '--home', paths.home, '--runtime-home', paths.data, '--install', install]; })()
+      : ['--dist', resolve(process.env.ABN_DIST), '--home', paths.home, '--runtime-home', paths.data, '--install', sourceInstall(paths.root),
+        '--runtime', process.execPath, '--runtime-arg', join(resolve(process.env.ABN_RUNTIME_APP), 'bootstrap.mjs'), '--runtime-arg', '--mode', '--runtime-arg', 'rpc'];
   for (const dir of ['localappdata', 'appdata']) mkdirSync(join(paths.root, dir), { recursive: true });
   try { rmSync(join(paths.home, 'host.json')); } catch { /* first start */ }
-  const child = spawn(pkg ? pkg.host : resolve(process.env.ABN_HOST), args, { env: cleanEnv(paths.root), cwd: paths.workspace, stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
+  const env = cleanEnv(paths.root, !pkg && !newUser && stack.managed ? { JOUZU_HOST_NODE: process.execPath } : {});
+  const child = spawn(pkg ? pkg.host : resolve(process.env.ABN_HOST), args, { env, cwd: paths.workspace, stdio: ['ignore', 'pipe', 'ignore'], windowsHide: true });
   children.add(child);
   child.on('exit', () => children.delete(child));
   stack.host = child;
   // Since #130 the host gives its port and token only to its starter, on its first output
-  // line; host.json no longer has the token. Older hosts (1.1.3 and before) have it there.
+  // line; host.json no longer has the token. Older hosts have it there.
   stack.ready = null;
   let text = '';
   child.stdout.on('data', chunk => {
@@ -215,6 +299,19 @@ function processTable() {
     const text = execFileSync('powershell.exe', ['-NoProfile', '-Command', 'Get-CimInstance Win32_Process | ForEach-Object { "$($_.ProcessId)|$($_.ParentProcessId)|$($_.Name)|$($_.CommandLine)" }'], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
     return text.trim().split(/\r?\n/).map(line => { const [pid, ppid, name, ...args] = line.trim().split('|'); return { pid: Number(pid), ppid: Number(ppid), name, args: args.join('|') }; });
   }
+  if (process.platform === 'darwin') {
+    // macOS has no /proc: one ps for pid, parent and short name (ucomm), one for full command lines.
+    const ps = format => execFileSync('ps', ['-axww', '-o', format], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).split('\n');
+    const args = new Map();
+    for (const line of ps('pid=,args=')) { const m = line.match(/^\s*(\d+)\s(.*)$/); if (m) args.set(Number(m[1]), m[2].trim()); }
+    return ps('pid=,ppid=,ucomm=').flatMap(line => {
+      const m = line.match(/^\s*(\d+)\s+(\d+)\s+(.*)$/);
+      if (!m) return [];
+      const commandLine = args.get(Number(m[1])) ?? '';
+      // A runtime renames itself "jouzu": on macOS that changes its command line, not its ucomm.
+      return [{ pid: Number(m[1]), ppid: Number(m[2]), name: /^jouzu\b/.test(commandLine) ? 'jouzu' : m[3].trim(), args: commandLine }];
+    });
+  }
   return readdirSync('/proc').filter(name => /^\d+$/.test(name)).flatMap(pid => {
     try {
       const stat = readFileSync(`/proc/${pid}/stat`, 'utf8');
@@ -240,6 +337,14 @@ function descendants(rootPid) {
  * its process to "jouzu" (Linux), so the name is enough there; on Windows it is node.exe
  * and its command line says rpc. Helpers such as the configuration service are not runtimes.
  */
+/** The host's open handles (files, sockets, pipes): /proc on Linux, lsof on macOS, the process's HandleCount on Windows. */
+function handleCount(pid) {
+  try {
+    if (windows) return Number(execFileSync('powershell.exe', ['-NoProfile', '-Command', `(Get-Process -Id ${pid}).HandleCount`], { encoding: 'utf8' }).trim());
+    if (process.platform === 'darwin') return execFileSync('lsof', ['-p', String(pid)], { encoding: 'utf8' }).trim().split('\n').length - 1;
+    return readdirSync(`/proc/${pid}/fd`).length;
+  } catch { return null; }
+}
 function runtimes(hostPid) {
   return processTable().filter(row => row.ppid === hostPid && (/^jouzu$/.test(row.name) || (/node/i.test(row.name) && /\brpc\b/.test(row.args))));
 }
@@ -270,13 +375,28 @@ function suspend(pids, on) {
 
 /**
  * The world the playbook may change, over HTTP on 127.0.0.1:
- *   GET  /state                       host and runtime process ids
+ *   GET  /state                       host and runtime process ids, and whether it is the app window
+ *   POST /host/restart {runtime}      the host ends and starts again on the same home; answers the new page URL;
+ *                                     runtime "missing" starts it without the runtime's files, "normal" as before
+ *   POST /runtime/restore             the runtime's files are put in place while the app runs
  *   POST /runtime/kill {which}        kill the newest runtime, or "all" of them
+ *   POST /host/quit {ms}              the person quits: the host is asked to stop; answers what is left, then starts again
  *   POST /runtime/kill-loop {ms}      kill every runtime that appears, for ms
  *   POST /runtime/delay {ms}          later runtime starts wait ms
  *   POST /freeze {ms}                 freeze the host and its runtimes for ms (a computer asleep)
  *   POST /file {path, text|remove|readOnly}  change a file under the home (path relative to it)
  *   GET  /file?path=                  read it back
+ *   POST /workspace {name}            make another workspace folder beside the first; answers its path
+ *   GET  /list?path=                  the files in a folder under the home (name, size, mtimeMs)
+ *   POST /workspace {name, linkTo}    with linkTo: a symlink of that name to the folder linkTo
+ * The installed app (ABN_APP, macOS/Linux), on a throwaway home of its own:
+ *   POST /app/start {name, seed}      start it as a person does (name: the same name starts it again on the
+ *                                     same home; seed: link ABN_APP_SEED's runtime in); answers {managed, window}
+ *                                     window: a WebDriver session URL for its window (Linux), or null (macOS)
+ *   GET  /app/processes?name=         the app, its host and the host's runtimes
+ *   POST /app/end {name, how, ms}     how "quit" (as a person quits) or "kill"; answers what was left after ms
+ *   POST /app/file {name, path, remove}  remove a file or folder under its managed folder
+ *   GET  /app/file?name=&path=        read one back
  */
 function worldServer(stack) {
   const server = createServer((request, response) => {
@@ -287,8 +407,45 @@ function worldServer(stack) {
       const input = body ? JSON.parse(body) : {};
       const reply = value => response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(value));
       try {
-        const hostPid = stack.host.pid;
-        if (url.pathname === '/state') return reply({ host: hostPid, runtimes: runtimes(hostPid).map(row => row.pid), home: stack.paths.home, workspace: stack.paths.workspace });
+        const hostPid = stack.host?.pid ?? null;
+        if (url.pathname === '/state') return reply({ world: newUser ? 'new-user' : shisaStandIn ? 'shisa-stand-in' : 'user', proxy: Boolean(process.env.HTTPS_PROXY || process.env.https_proxy), host: hostPid, runtimes: runtimes(hostPid).map(row => row.pid), handles: handleCount(hostPid), home: stack.paths.home, workspace: stack.paths.workspace, shell: Boolean(stack.shell), app: process.env.ABN_APP ? process.platform : null });
+        if (url.pathname === '/host/restart') {
+          // The app ends and starts again on the same home (#162). Only when the exam started
+          // the host itself; the installed app's own window is not restarted here.
+          if (stack.shell) return reply({ unsupported: 'installed app window' });
+          killAll([hostPid, ...descendants(hostPid).map(row => row.pid)]);
+          await sleep(1_000);
+          // {runtime: "missing"}: the runtime's files are gone when the app starts (#87).
+          const app = join(stack.paths.home, 'app');
+          if (input.runtime === 'missing') {
+            stack.managed = true;
+            if (existsSync(app)) renameSync(app, `${app}.away`);
+          } else if (input.runtime === 'normal') {
+            stack.managed = false;
+            if (existsSync(`${app}.away`) && !existsSync(app)) renameSync(`${app}.away`, app);
+          }
+          startHost(stack);
+          const info = await hostInfo(stack, 30_000);
+          return reply({ url: `http://127.0.0.1:${info.port}/?token=${info.token}` });
+        }
+        if (url.pathname === '/host/quit') {
+          // The person quits: the window asks the host to stop (on macOS and Linux it closes the
+          // host's input, which ends it as SIGTERM does; on Windows the window's job ends the host
+          // and everything it started). Answers what is still running afterwards, then starts
+          // the app again on the same home so the case can go on.
+          if (stack.shell) return reply({ unsupported: 'installed app window' });
+          const before = [hostPid, ...descendants(hostPid).map(row => row.pid)];
+          if (windows) killAll(before); else process.kill(hostPid, 'SIGTERM');
+          const alive = () => { const table = new Map(processTable().map(row => [row.pid, row])); return before.filter(pid => table.has(pid)).map(pid => ({ pid, name: table.get(pid).name })); };
+          const until = Date.now() + (input.ms ?? 15_000);
+          let left = alive();
+          while (left.length && Date.now() < until) { await sleep(250); left = alive(); }
+          const stoppedMs = (input.ms ?? 15_000) - Math.max(0, until - Date.now());
+          killAll(left.map(row => row.pid));
+          startHost(stack);
+          const info = await hostInfo(stack, 30_000);
+          return reply({ before: before.length, left, stoppedMs, url: `http://127.0.0.1:${info.port}/?token=${info.token}` });
+        }
         if (url.pathname === '/runtime/kill') {
           const list = runtimes(hostPid).sort((a, b) => b.pid - a.pid);
           const chosen = input.which === 'all' ? list : list.slice(0, 1);
@@ -300,6 +457,14 @@ function worldServer(stack) {
           while (Date.now() < until) { killed += killAll(runtimes(hostPid).map(row => row.pid)).length; await sleep(300); }
           return reply({ killed });
         }
+        if (url.pathname === '/runtime/restore') {
+          // The runtime's files are put in place while the app runs (a late first-run
+          // preparation or a repair, #87).
+          const app = join(stack.paths.home, 'app');
+          if (existsSync(`${app}.away`)) renameSync(`${app}.away`, app);
+          else if (!existsSync(app)) symlinkSync(resolve(process.env.ABN_RUNTIME_APP), app, 'junction');
+          return reply({ restored: existsSync(join(app, 'bootstrap.mjs')) });
+        }
         if (url.pathname === '/runtime/delay') {
           writeFileSync(join(stack.paths.root, 'runtime-delay.json'), JSON.stringify({ ms: input.ms ?? 0 }));
           return reply({ ms: input.ms ?? 0 });
@@ -310,6 +475,22 @@ function worldServer(stack) {
           await sleep(input.ms ?? 30_000);
           suspend(pids, false);
           return reply({ frozen: pids.length });
+        }
+        if (url.pathname === '/workspace') {
+          // Another folder the person works in, beside the first one (SESS-002).
+          const path = join(stack.paths.root, String(input.name ?? 'second-workspace').replace(/[^A-Za-z0-9_-]/g, '-'));
+          // A symlink to another folder, as a person makes one (#239).
+          if (input.linkTo) { symlinkSync(resolve(input.linkTo), path, windows ? 'junction' : 'dir'); return reply({ path, linkTo: resolve(input.linkTo) }); }
+          mkdirSync(path, { recursive: true });
+          writeFileSync(join(path, 'README.md'), `# ${input.name ?? 'second workspace'}\n`);
+          return reply({ path });
+        }
+        if (url.pathname === '/list') {
+          // The files in a folder under the home, with size and time (release playbook: which session file was written).
+          const path = resolve(stack.paths.home, input.path ?? url.searchParams.get('path') ?? '');
+          if (!path.startsWith(resolve(stack.paths.home))) throw new Error('outside the home');
+          if (!existsSync(path)) return reply({ files: [] });
+          return reply({ files: readdirSync(path).map(name => { const info = statSync(join(path, name)); return { name, size: info.size, mtimeMs: info.mtimeMs, dir: info.isDirectory() }; }) });
         }
         if (url.pathname === '/file') {
           const path = resolve(stack.paths.home, input.path ?? url.searchParams.get('path') ?? '');
@@ -326,6 +507,100 @@ function worldServer(stack) {
             return reply({ ok: true, effective: input.readOnly ? !writable : writable });
           }
           return reply({ ok: true });
+        }
+        if (url.pathname.startsWith('/update/')) {
+          if (!updateWorld) throw new Error('the update world runs on Windows with ABN_WORLD=installed-app');
+          const paths = updatePaths(stack.paths.root);
+          // The app's environment: every user folder throwaway, as in the other worlds.
+          const appEnv = () => ({ ...cleanEnv(stack.paths.root, {}), HOME: paths.profile, USERPROFILE: paths.profile, LOCALAPPDATA: paths.localappdata, APPDATA: paths.appdata });
+          if (url.pathname === '/update/prepare') {
+            // The earlier version installed by its own installer into a throwaway folder and used: the fixture model saved, old sessions.
+            const installer = { release: process.env.ABN_UPDATE_FROM_RELEASE, rc: process.env.ABN_UPDATE_FROM_RC }[input.from ?? 'release'];
+            if (!installer || !existsSync(installer)) throw new Error(`no installer for "${input.from}" (ABN_UPDATE_FROM_${String(input.from ?? 'release').toUpperCase()})`);
+            for (const dir of [paths.localappdata, paths.appdata, paths.profile, join(paths.profile, 'AppData', 'Local'), join(paths.profile, 'AppData', 'Roaming')]) mkdirSync(dir, { recursive: true });
+            // Only on a clean account: with the account's own installation there, nothing is installed and no entry is touched.
+            if (!stack.keys && installedVersion()) throw new Error(`this account has its own Jouzu Desktop (${installedVersion()} in the registry); the update world runs only on a clean account and touched nothing`);
+            stack.keys ??= saveKeys(paths.install);
+            stack.update = paths;
+            const exe = await installInto(installer, paths, appEnv());
+            makeRoot(fixturePortNow, { shell: exe }, { root: stack.paths.root, home: paths.managed });
+            stack.paths.home = paths.managed;
+            stack.paths.data = join(paths.managed, 'data');
+            startInstalled(paths, appEnv(), input.port, stack.paths.workspace);
+            return reply({ version: installedVersion(), exe, to: process.env.ABN_UPDATE_TO ?? null });
+          }
+          if (url.pathname === '/update/state') return reply({ version: installedVersion(), processes: appProcesses(paths.install), to: process.env.ABN_UPDATE_TO ?? null });
+          if (url.pathname === '/update/files') {
+            // The package's own files in the install folder, as relative paths (app, runtime, updates and data are not the package's).
+            const files = [];
+            const walk = (dir, rel) => {
+              for (const name of readdirSync(dir)) {
+                if (!rel && ['app', 'runtime', 'updates', 'data'].includes(name.toLowerCase())) continue;
+                const full = join(dir, name), path = rel ? `${rel}/${name}` : name;
+                if (statSync(full).isDirectory()) walk(full, path); else files.push(path);
+                if (files.length >= 5000) return;
+              }
+            };
+            if (existsSync(paths.install)) walk(paths.install, '');
+            return reply({ files });
+          }
+          if (url.pathname === '/update/start') { startInstalled(paths, appEnv(), input.port, stack.paths.workspace); return reply({ ok: true }); }
+          if (url.pathname === '/update/quit') { const ended = endAppProcesses(paths.install); return reply({ ended, left: appProcesses(paths.install) }); }
+          if (url.pathname === '/update/uninstall') {
+            const removed = await uninstallFrom(paths, appEnv());
+            return reply({ uninstalled: removed.removed, dataKept: existsSync(join(paths.managed, 'data', 'state', 'sessions')), left: existsSync(paths.managed) ? readdirSync(paths.managed) : [] });
+          }
+          if (url.pathname === '/update/restore') {
+            // The throwaway installation removed and the registry entries put back as they were.
+            if (stack.update) await uninstallFrom(stack.update, appEnv());
+            restoreKeys(stack.keys);
+            stack.update = null; stack.keys = null;
+            return reply({ restored: true });
+          }
+        }
+        if (url.pathname.startsWith('/app/')) {
+          if (!process.env.ABN_APP) throw new Error('ABN_APP is not set: no installed app to start');
+          const name = String(input.name ?? url.searchParams.get('name') ?? 'app').replace(/[^A-Za-z0-9_-]/g, '-');
+          stack.apps ??= new Map();
+          const started = stack.apps.get(name);
+          const processes = () => {
+            if (!started) return { app: null, host: null, runtimes: [], all: [] };
+            const base = process.env.ABN_APP.split(/[\\/]/).pop().slice(0, 15);
+            const tree = descendants(started.group);
+            const app = tree.find(row => row.name === base || row.name.startsWith(base.slice(0, 12)));
+            const host = tree.find(row => /jouzu-host/.test(row.name));
+            return { app: app?.pid ?? null, host: host?.pid ?? null, runtimes: host ? runtimes(host.pid).map(row => row.pid) : [], all: app ? [app.pid, ...descendants(app.pid).map(row => row.pid)] : [] };
+          };
+          if (url.pathname === '/app/start') {
+            if (started) endGroup(started.group);
+            const app = await startApp({ executable: process.env.ABN_APP, root: stack.paths.root, env: cleanEnv(stack.paths.root, {}), name, seed: input.seed ? seedFolder('ABN_APP_SEED') : null });
+            stack.apps.set(name, app);
+            appGroups.add(app.group);
+            return reply({ managed: app.managed, window: app.window });
+          }
+          if (!started) throw new Error(`no app named ${name} was started`);
+          if (url.pathname === '/app/processes') return reply(processes());
+          if (url.pathname === '/app/end') {
+            const now = processes();
+            if (!now.app) return reply({ error: 'the app is not running', left: [] });
+            const how = input.how === 'kill' ? (process.kill(now.app, 'SIGKILL'), 'SIGKILL') : quitApp(started, now.app);
+            const alive = () => { const table = new Map(processTable().map(row => [row.pid, row])); return now.all.filter(pid => table.has(pid)).map(pid => ({ pid, name: table.get(pid).name })); };
+            const limit = input.ms ?? 5_000;
+            const from = Date.now();
+            let left = alive();
+            while (left.length && Date.now() - from < limit) { await sleep(200); left = alive(); }
+            const stoppedMs = Date.now() - from;
+            killAll(left.map(row => row.pid));
+            endGroup(started.group);
+            return reply({ how, before: now.all.length, left, stoppedMs });
+          }
+          if (url.pathname === '/app/file') {
+            const path = resolve(started.managed, input.path ?? url.searchParams.get('path') ?? '');
+            if (!path.startsWith(resolve(started.managed))) throw new Error('outside the app home');
+            if (request.method === 'GET') return reply({ exists: existsSync(path), text: existsSync(path) && statSync(path).isFile() ? readFileSync(path, 'utf8') : null });
+            if (input.remove) rmSync(path, { recursive: true, force: true });
+            return reply({ ok: true, exists: existsSync(path) });
+          }
         }
         response.writeHead(404).end();
       } catch (error) {
@@ -357,18 +632,64 @@ function runPlaybook(env) {
   });
 }
 
-const report = { startedAt: new Date().toISOString(), mode: null, runs: [] };
 const pkg = installed();
-report.mode = pkg?.shell ? `installed app ${pkg.shell}` : pkg ? `installed package's host and UI in a test browser ${pkg.install}` : `source build ${process.env.ABN_HOST}`;
-if (!pkg) for (const name of ['ABN_HOST', 'ABN_DIST', 'ABN_RUNTIME_APP']) if (!process.env[name]) { console.error(`${name} is not set`); process.exit(2); }
+if (process.env.ABN_SEED_BUILD) await buildSeed(resolve(process.env.ABN_SEED_BUILD));
+
+/**
+ * ABN_SEED_BUILD=<folder>: install the package under test once, as a person's first run does, and keep
+ * what it installed (runtime/, app/, bin/) in <folder>. Cases that are not about the first run link it in
+ * (ABN_MANAGED, ABN_APP_SEED), so they start without downloading and on the version under test, never on
+ * whatever was last installed on the machine. Ready = the app started its warm runtime, which the host
+ * does only once its installation is ready.
+ */
+async function buildSeed(target) {
+  const started = Date.now();
+  const limit = Number(process.env.ABN_SEED_MINUTES ?? 15) * 60_000;
+  const root = mkdtempSync(join(tmpdir(), windows ? 's' : 'jouzu-seed-'));
+  let home = null, pids = () => [], stop = () => {}, world = root;
+  if (process.env.ABN_APP) {
+    const app = await startApp({ executable: process.env.ABN_APP, root, env: cleanEnv(root, {}), name: 'seed' });
+    home = app.managed;
+    pids = () => descendants(app.group).filter(row => /^jouzu$/.test(row.name) || (/node/i.test(row.name) && /\brpc\b/.test(row.args)));
+    stop = () => endGroup(app.group);
+  } else if (pkg) {
+    if (!newUser) throw new Error('ABN_SEED_BUILD runs in the new-user world (ABN_WORLD=new-user)');
+    const stack = { pkg, paths: makeRoot(0, pkg, { root }) };
+    if (pkg.shell) { startShell(stack, Number(process.env.ABN_PORT ?? 9240)); await shellHost(stack); } else startHost(stack);
+    home = stack.paths.home;
+    pids = () => (stack.host ? runtimes(stack.host.pid) : []);
+    stop = () => { if (stack.host) kill(stack.host.pid); if (stack.shell) kill(stack.shell.pid); for (const child of children) kill(child.pid); };
+  } else throw new Error('ABN_SEED_BUILD needs an installed package (ABN_APP, ABN_SHELL or ABN_INSTALL)');
+  let seen = 0;
+  while (Date.now() - started < limit && seen < 3) { seen = pids().length ? seen + 1 : 0; await sleep(2_000); }
+  stop();
+  await sleep(2_000);
+  if (seen < 3) { console.error(`the package did not finish its first-run installation within ${limit / 60_000} min (no runtime started)`); process.exit(1); }
+  rmSync(target, { recursive: true, force: true });
+  mkdirSync(target, { recursive: true });
+  const parts = ['runtime', 'app', 'bin'].filter(part => existsSync(join(home, part)));
+  for (const part of parts) cpSync(join(home, part), join(target, part), { recursive: true, verbatimSymlinks: true });
+  writeFileSync(join(target, 'seed.json'), `${JSON.stringify({ builtAt: new Date().toISOString(), ms: Date.now() - started, parts }, null, 2)}\n`);
+  // Everything the build started lived under root (and the run's temp folder); only the seed is kept.
+  try { rmSync(world, { recursive: true, force: true, maxRetries: 3 }); } catch { /* the runner deletes its temp folder */ }
+  console.log(`seed ready: ${parts.join(', ')} in ${Math.round((Date.now() - started) / 1000)} s`);
+  process.exit(0);
+}
+
+const report = { startedAt: new Date().toISOString(), mode: null, runs: [] };
+report.mode = updateWorld ? 'update world (throwaway install folder)' : pkg?.shell ? `installed app ${pkg.shell}` : pkg ? `installed package's host and UI in a test browser ${pkg.install}` : `source build ${process.env.ABN_HOST}`;
+if (!pkg && !updateWorld) for (const name of ['ABN_HOST', 'ABN_DIST', 'ABN_RUNTIME_APP']) if (!process.env[name]) { console.error(`${name} is not set`); process.exit(2); }
 const languages = (process.env.ABN_LANGS ?? 'en,ja').split(',').map(item => item.trim()).filter(Boolean);
 let port = Number(process.env.ABN_PORT ?? 9240);
 try {
   for (const language of languages) {
     const fixture = await startFixtureServer(0);
+    fixturePortNow = fixture.port;
     const stack = { pkg, paths: makeRoot(fixture.port, pkg) };
     let browser = null;
-    if (pkg?.shell) {
+    if (updateWorld) {
+      // Nothing runs yet: the case installs the earlier version itself (/update/prepare).
+    } else if (pkg?.shell) {
       startShell(stack, port);
       await shellHost(stack);
     } else {
@@ -387,8 +708,10 @@ try {
     await browser?.close();
     world.server.close();
     fixture.server.close();
-    kill(stack.host.pid);
+    if (stack.host) kill(stack.host.pid);
     if (stack.shell) kill(stack.shell.pid);
+    if (stack.update || stack.keys) { try { if (stack.update) await uninstallFrom(stack.update, process.env); restoreKeys(stack.keys); } catch (error) { report.runs.push({ error: `could not remove the test installation or put the registry entries back: ${error.message}` }); } }
+    for (const app of stack.apps?.values() ?? []) endGroup(app.group);
     try { cpSync(join(stack.paths.home, 'logs'), join(out, `logs-${language}`), { recursive: true }); } catch { /* no logs */ }
     port += 1;
   }
@@ -396,6 +719,9 @@ try {
   report.runs.push({ error: String(error?.stack ?? error) });
 } finally {
   for (const child of children) kill(child.pid);
+  for (const group of appGroups) endGroup(group);
+  // Registry entries saved by the update world and not yet put back (the case threw before its own clean-up).
+  if (updateWorld) { try { await restorePending(); } catch (error) { report.runs.push({ error: `could not put the registry entries back: ${error.message}` }); } }
 }
 report.finishedAt = new Date().toISOString();
 report.pass = report.runs.length > 0 && report.runs.every(run => run.result?.pass);

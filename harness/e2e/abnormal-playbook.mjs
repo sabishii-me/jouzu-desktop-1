@@ -54,11 +54,13 @@ async function connect(url, timeout = 60_000) {
     await new Promise(resolve => setTimeout(resolve, 1_000));
   }
 }
-const { connected: browser, found: page } = await connect(process.env.PLAYBOOK_CDP ?? "http://127.0.0.1:9223");
+// PLAYBOOK_LIST=1: print the cases (name and languages) as JSON and exit; nothing is started.
+const listOnly = Boolean(process.env.PLAYBOOK_LIST);
+const { connected: browser, found: page } = listOnly ? { connected: null, found: null } : await connect(process.env.PLAYBOOK_CDP ?? "http://127.0.0.1:9223");
 const result = { startedAt: new Date().toISOString(), lang, cases: [], errors: [] };
 const now = () => Date.now();
 const sleep = ms => page.waitForTimeout(ms);
-page.on("pageerror", error => result.errors.push(`page error: ${String(error)}`));
+page?.on("pageerror", error => result.errors.push(`page error: ${String(error)}`));
 
 // ---- The world ----
 const post = (base, path, body = {}) => fetch(base + path, { method: "POST", body: JSON.stringify(body) }).then(response => response.json());
@@ -90,7 +92,7 @@ const english = allWords.en;
  */
 const escape = text => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const named = key => new RegExp(`^(${escape(words[key])}|${escape(english[key])})$`);
-/** CSS for an element labelled in the interface language or in English (labels localized in 1.1.4, #100). */
+/** CSS for an element labelled in the interface language or in English (older versions label some in English only, #100). */
 const labelled = key => `:is(${[...new Set([words[key], english[key]])].map(text => `[aria-label="${text}"]`).join(", ")})`;
 const SEL = { composer: labelled("composer"), conversation: labelled("conversation"), workspaces: labelled("workspaces") };
 const newSession = () => page.getByRole("button", { name: named("newSession") }).first();
@@ -180,7 +182,9 @@ async function freshSession() {
 let current = null;
 /** What the person sent: a problem line may quote it, and a quote is not the app's own words. */
 const sent = [];
-const ownWords = text => sent.reduce((rest, item) => rest.split(item).join(" "), text).replace(/\s+/g, " ").trim();
+// A folder path the app names (the session's own folder) is the person's data, not the app's words.
+const paths = /(?:[A-Za-z]:\\|\/)[^\s"'「」]+/g;
+const ownWords = text => sent.reduce((rest, item) => rest.split(item).join(" "), text).replace(paths, " ").replace(/\s+/g, " ").trim();
 /**
  * Type and press Send. Send must be usable when the person has typed (the host holds a
  * message until the session is ready); if it is not, the case fails with how long the
@@ -353,13 +357,13 @@ function providerFault(name, why, body, limitMs) {
 }
 const slug = text => text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
 
-providerFault("Provider rejects the key while sending", "An expired or revoked key (401) must say so on the reply, not stop the session or show raw provider text.", { status: 401 }, 10_000);
-providerFault("Provider rate-limits the request", "429 must end in a readable failure or a reply within the limit, not an endless retry the person cannot see.", { status: 429 }, 60_000);
-providerFault("Provider fails with a server error", "A provider outage (500) shows on the reply; the person can try again.", { status: 500 }, 60_000);
-providerFault("Provider unreachable (network down)", "No network or a gateway down: the reply says it could not reach the provider.", { reset: true }, 60_000);
-providerFault("Model removed by the provider", "A model the provider no longer offers (404) is named as such, once.", { status: 404 }, 10_000);
+providerFault("PROV-001 Provider rejects the key while sending", "An expired or revoked key (401) must say so on the reply, not stop the session or show raw provider text.", { status: 401 }, 10_000);
+providerFault("PROV-002 Provider rate-limits the request", "429 must end in a readable failure or a reply within the limit, not an endless retry the person cannot see.", { status: 429 }, 60_000);
+providerFault("PROV-003 Provider fails with a server error", "A provider outage (500) shows on the reply; the person can try again.", { status: 500 }, 60_000);
+providerFault("PROV-004 Provider unreachable (network down)", "No network or a gateway down: the reply says it could not reach the provider.", { reset: true }, 60_000);
+providerFault("PROV-005 Model removed by the provider", "A model the provider no longer offers (404) is named as such, once.", { status: 404 }, 10_000);
 
-add("Reply cut off mid-stream", "The provider drops the connection while writing: the written part stays, the reply is marked, the next message works.", async c => {
+add("PROV-006 Reply cut off mid-stream", "The provider drops the connection while writing: the written part stays, the reply is marked, the next message works.", async c => {
   await chatSession();
   const before = await layout();
   await fault({ cutAfter: 5 });
@@ -373,7 +377,7 @@ add("Reply cut off mid-stream", "The provider drops the connection while writing
   await judgeRecovers(c);
 });
 
-add("Provider slow to answer (8 s to first word)", "A slow provider is not an error: own message at once, the turn visibly working, the reply arrives, nothing shown as failed.", async c => {
+add("PROV-007 Provider slow to answer (8 s to first word)", "A slow provider is not an error: own message at once, the turn visibly working, the reply arrives, nothing shown as failed.", async c => {
   await freshSession();
   await fault({ firstByteMs: 8_000 });
   const { prompt, answer } = ask();
@@ -389,7 +393,7 @@ add("Provider slow to answer (8 s to first word)", "A slow provider is not an er
   await fault({});
 });
 
-add("Nothing moves while a reply runs", "The baseline for every layout check here: starting and ending a normal turn does not move the composer or resize the conversation.", async c => {
+add("CHAT-015 Nothing moves while a reply runs", "The baseline for every layout check here: starting and ending a normal turn does not move the composer or resize the conversation.", async c => {
   await chatSession();
   const before = await layout();
   await typeAndSend("LONG reply to watch the layout");
@@ -398,6 +402,21 @@ add("Nothing moves while a reply runs", "The baseline for every layout check her
   judgeLayout(c, before, during);
   await idle(30_000);
   judgeLayout(c, before, await layout());
+  // #30: the workspaces sidebar, once hidden by the person, stays hidden while a reply runs and after it.
+  const toggle = page.getByRole("button", { name: /^(Hide workspaces|Show workspaces|ワークスペースを隠す|ワークスペースを表示)$/ }).first();
+  if (!await toggle.count()) { c.fail("no button to hide the workspaces sidebar"); return; }
+  if (await toggle.getAttribute("aria-expanded") !== "false") await toggle.click();
+  if (await toggle.getAttribute("aria-expanded") !== "false") { c.fail("the workspaces sidebar could not be hidden"); return; }
+  await typeAndSend("LONG reply with the sidebar hidden");
+  let opened = false;
+  for (const end = now() + 40_000; now() < end && !opened; await sleep(250)) {
+    opened = await toggle.getAttribute("aria-expanded").catch(() => null) === "true";
+    if (await conversation().getByText("line 40", { exact: false }).count() && await idle(500)) break;
+  }
+  if (opened) c.fail("the workspaces sidebar opened by itself while a reply ran (#30)");
+  await idle(30_000);
+  if (!opened && await toggle.getAttribute("aria-expanded").catch(() => null) === "true") c.fail("the workspaces sidebar opened by itself when the reply ended (#30)");
+  if (await toggle.getAttribute("aria-expanded").catch(() => null) === "false") await toggle.click().catch(() => {});
 }, { langs: ["en"] });
 
 // ---- Stop at every stage ----
@@ -422,12 +441,33 @@ async function stopCase(c, prepare, stage) {
   await judgeNoEndlessWait(c, 1_000);
   await judgeRecovers(c);
 }
-add("Stop right after Send", "Stop before anything is written ends the turn; nothing is left running or shown as failed.", c => stopCase(c, () => fault({ firstByteMs: 4_000 }), "just sent"), { langs: ["en"] });
-add("Stop while the provider has not answered", "A provider that hangs must never trap the session: Stop gives Send back.", c => stopCase(c, () => fault({ hang: true }), "waiting"), { langs: ["en"] });
-add("Stop while the reply is writing", "Stop during output keeps what was written and gives Send back.", c => stopCase(c, async () => {}, "streaming"), { langs: ["en"] });
-add("Stop while a new session's runtime is still starting", "Stop during a slow start leaves a usable session.", c => stopCase(c, async () => { await control("/runtime/delay", { ms: 6_000 }); await control("/runtime/kill", { which: "all" }); await sleep(1_000); }, "starting"), { langs: ["en"] });
+add("CHAT-016 Stop right after Send", "Stop before anything is written ends the turn; nothing is left running or shown as failed.", c => stopCase(c, () => fault({ firstByteMs: 4_000 }), "just sent"), { langs: ["en"] });
+add("REG-145 A message sent right after Stop", "A message sent the moment Stop gives Send back is sent and answered; it is never dropped silently (#145). Three times, since the loss was intermittent.", async c => {
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    await freshSession();
+    await typeAndSend(`LONG reply to be stopped ${attempt}`);
+    await page.waitForFunction(SEL => /line 3\b/.test(document.querySelector(SEL.conversation)?.textContent ?? ""), SEL, { timeout: 30_000 }).catch(() => c.fail(`the reply never started writing (try ${attempt})`));
+    await stopButton().click({ timeout: 3_000 }).catch(() => c.fail(`no Stop to press (try ${attempt})`));
+    if (!await idle(10_000)) { c.fail(`Send did not come back within 10 s after Stop (try ${attempt})`); return; }
+    // At once, as a person who stopped to say something else.
+    const next = ask();
+    await textbox().fill(next.prompt);
+    await sendButton().click({ timeout: 5_000 }).catch(() => c.fail(`Send could not be pressed right after Stop (try ${attempt})`));
+    if (!await replyArrives(next.answer, 30_000)) {
+      const left = await textbox().inputValue().catch(() => "");
+      const shown = (await conversationText()).includes(next.prompt);
+      c.fail(`the message sent right after Stop got no reply within 30 s (try ${attempt}; shown in the conversation: ${shown}; left in the composer: ${left === next.prompt})`);
+      await page.screenshot({ path: join(shots, `${slug(c.record.name)}-try-${attempt}.png`) }).catch(() => {});
+      return;
+    }
+    await idle(15_000);
+  }
+}, { langs: ["en"] });
+add("CHAT-017 Stop while the provider has not answered", "A provider that hangs must never trap the session: Stop gives Send back.", c => stopCase(c, () => fault({ hang: true }), "waiting"), { langs: ["en"] });
+add("CHAT-018 Stop while the reply is writing", "Stop during output keeps what was written and gives Send back.", c => stopCase(c, async () => {}, "streaming"), { langs: ["en"] });
+add("CHAT-019 Stop while a new session's runtime is still starting", "Stop during a slow start leaves a usable session.", c => stopCase(c, async () => { await control("/runtime/delay", { ms: 6_000 }); await control("/runtime/kill", { which: "all" }); await sleep(1_000); }, "starting"), { langs: ["en"] });
 
-add("Stop with a message waiting in the queue", "The waiting message is kept (Continue or Discard), never lost or sent twice.", async c => {
+add("CHAT-020 Stop with a message waiting in the queue", "The waiting message is kept (Continue or Discard), never lost or sent twice.", async c => {
   await freshSession();
   await typeAndSend("LONG reply with a queued message");
   await page.waitForFunction(SEL => /line 3\b/.test(document.querySelector(SEL.conversation)?.textContent ?? ""), SEL, { timeout: 30_000 }).catch(() => c.fail("the reply never started writing"));
@@ -451,7 +491,7 @@ add("Stop with a message waiting in the queue", "The waiting message is kept (Co
 }, { langs: ["en"] });
 
 // ---- The runtime ----
-add("Runtime killed while the session is idle", "A runtime that died between messages must not cost the next message.", async c => {
+add("RT-001 Runtime killed while the session is idle", "A runtime that died between messages must not cost the next message.", async c => {
   await freshSession();
   const first = ask();
   await typeAndSend(first.prompt);
@@ -471,7 +511,7 @@ add("Runtime killed while the session is idle", "A runtime that died between mes
   judgeLayout(c, before, await layout());
 });
 
-add("Runtime killed while the reply is writing", "The interrupted reply is marked once; the session is usable again within 10 s.", async c => {
+add("RT-002 Runtime killed while the reply is writing", "The interrupted reply is marked once; the session is usable again within 10 s.", async c => {
   await chatSession();
   const before = await layout();
   const start = await typeAndSend("LONG reply that loses its runtime");
@@ -490,7 +530,7 @@ add("Runtime killed while the reply is writing", "The interrupted reply is marke
   await judgeRecovers(c);
 });
 
-add("Runtime keeps crashing", "A runtime that dies again and again ends in one readable session error with one way out, not an endless spinner; the way out works once the cause is gone.", async c => {
+add("RT-003 Runtime keeps crashing", "A runtime that dies again and again ends in one readable session error with one way out, not an endless spinner; the way out works once the cause is gone.", async c => {
   await chatSession();
   const before = await layout();
   const { prompt } = ask();
@@ -510,7 +550,7 @@ add("Runtime keeps crashing", "A runtime that dies again and again ends in one r
   await judgeRecovers(c);
 }, { langs: ["en", "ja"] });
 
-add("Runtime slow to start: a new session is sendable at once", "On a slow or busy computer the runtime may take seconds; the person can still type and send at once, and the message is answered when it is ready.", async c => {
+add("RT-004 Runtime slow to start, a new session is sendable at once", "On a slow or busy computer the runtime may take seconds; the person can still type and send at once, and the message is answered when it is ready.", async c => {
   await control("/runtime/delay", { ms: 8_000 });
   // Runtimes already started (the warm pool) would hide the slow start: end them, so the
   // new session's runtime starts now, slowly.
@@ -538,7 +578,7 @@ add("Runtime slow to start: a new session is sendable at once", "On a slow or bu
   await control("/runtime/delay", { ms: 0 });
 }, { langs: ["en"] });
 
-add("Computer asleep for 30 s during a reply", "After sleep the reply finishes or is marked once, nothing is duplicated, and the session works.", async c => {
+add("RT-005 Computer asleep for 30 s during a reply", "After sleep the reply finishes or is marked once, nothing is duplicated, and the session works.", async c => {
   await chatSession();
   const before = await layout();
   const prompt = "LONG reply across a sleep";
@@ -559,7 +599,7 @@ add("Computer asleep for 30 s during a reply", "After sleep the reply finishes o
 }, { langs: ["en"] });
 
 // ---- Input ----
-add("Very long message (300 KB)", "A huge paste is either sent whole or refused before sending with the text kept; the window does not widen or freeze.", async c => {
+add("INPUT-001 Very long message (300 KB)", "A huge paste is either sent whole or refused before sending with the text kept; the window does not widen or freeze.", async c => {
   await chatSession();
   const before = await layout();
   const big = `${"lorem ipsum dolor sit amet ".repeat(11_000)} What is 6 × 7? Reply with only the number.`;
@@ -579,7 +619,7 @@ add("Very long message (300 KB)", "A huge paste is either sent whole or refused 
   await idle(10_000);
 }, { langs: ["en", "ja"] });
 
-add("Long unbroken token in a message", "A pasted path or id thousands of characters long never widens the window or moves the composer.", async c => {
+add("INPUT-002 Long unbroken token in a message", "A pasted path or id thousands of characters long never widens the window or moves the composer.", async c => {
   await chatSession();
   const before = await layout();
   await typeAndSend(`${"x".repeat(3_000)} What is 8 × 9? Reply with only the number.`);
@@ -587,7 +627,7 @@ add("Long unbroken token in a message", "A pasted path or id thousands of charac
   judgeLayout(c, before, await layout());
 }, { langs: ["en"] });
 
-add("Image the model refuses", "A refused image shows once on the reply with a way out; the session does not stay stuck.", async c => {
+add("INPUT-003 Image the model refuses", "A refused image shows once on the reply with a way out; the session does not stay stuck.", async c => {
   await chatSession();
   const chooser = page.getByLabel(named("chooseImages"));
   if (!await chooser.count()) { c.record.skipped = true; c.note("the model takes no images"); return; }
@@ -615,7 +655,7 @@ add("Image the model refuses", "A refused image shows once on the reply with a w
   await fault({});
 }, { langs: ["en", "ja"] });
 
-add("A file that is not an image, named .png", "A broken attachment is refused at the composer with the text kept, never sent half-way.", async c => {
+add("INPUT-004 A file that is not an image, named .png", "A broken attachment is refused at the composer with the text kept, never sent half-way.", async c => {
   await chatSession();
   const chooser = page.getByLabel(named("chooseImages"));
   if (!await chooser.count()) { c.record.skipped = true; c.note("the model takes no images"); return; }
@@ -646,7 +686,7 @@ async function openSettings(tab) {
   if (tab) await dialog.getByRole("tab", { name: tab }).click();
   return dialog;
 }
-add("Rapid settings changes", "Changing a setting many times quickly never fails with 'another operation is running', ends on the last choice and survives a reload.", async c => {
+add("SET-001 Rapid settings changes", "Changing a setting many times quickly never fails with 'another operation is running', ends on the last choice and survives a reload.", async c => {
   const dialog = await openSettings(/^(language|言語|语言|語言)$/i);
   const combo = dialog.getByRole("combobox", { name: /reply language|応答|回复|回覆/i }).first();
   if (!await combo.count()) { c.fail("no reply language control found"); return; }
@@ -673,7 +713,7 @@ add("Rapid settings changes", "Changing a setting many times quickly never fails
   await page.keyboard.press("Escape");
 }, { langs: ["en"] });
 
-add("Settings file cannot be written", "When a setting cannot be saved, that card says so in plain words, nothing moves, and nothing else stops working.", async c => {
+add("SET-002 Settings file cannot be written", "When a setting cannot be saved, that card says so in plain words, nothing moves, and nothing else stops working.", async c => {
   const lock = await control("/file", { path: "data/agent/settings.json", readOnly: true });
   if (!lock.effective) { c.record.skipped = true; c.note("this machine cannot make the file unwritable (running as an administrator)"); await control("/file", { path: "data/agent/settings.json", readOnly: false }); return; }
   try {
@@ -690,6 +730,7 @@ add("Settings file cannot be written", "When a setting cannot be saved, that car
     }
     const model = dialog.getByRole("combobox", { name: named("defaultModel") }).first();
     if (!await model.count()) { c.fail("no default model control found for the provider"); await page.keyboard.press("Escape"); return; }
+    const modelTop = (await model.boundingBox())?.y ?? null;
     await model.click();
     await page.getByRole("option", { name: /second/i }).first().click();
     // Only a problem on the settings card counts: a line left by an earlier case elsewhere
@@ -702,7 +743,16 @@ add("Settings file cannot be written", "When a setting cannot be saved, that car
     if (!shown) {
       await page.screenshot({ path: join(shots, `${slug(c.record.name)}-shown.png`) }).catch(() => {});
       c.fail("a save that cannot be written showed nothing on the settings card");
-    } else judgeShown(c, shown, { scope: "settings", before, after: await layout() });
+    } else {
+      judgeShown(c, shown, { scope: "settings", before, after: await layout() });
+      // #147: the problem does not push the panel's content down.
+      const movedTop = (await model.boundingBox().catch(() => null))?.y ?? null;
+      if (modelTop !== null && movedTop !== null && Math.abs(movedTop - modelTop) > 2) c.fail(`showing the save failure moved the panel's content by ${Math.round(movedTop - modelTop)} px (#147)`);
+      // #167: Details carry what the system said, not a fixed sentence guessing the cause.
+      for (const summary of await dialog.locator("details:not([open]) > summary").all()) await summary.click().catch(() => {});
+      const details = await dialog.innerText().catch(() => "");
+      if (/Refresh the model list and retry/i.test(details)) c.fail("#167: Details start with a fixed English sentence naming the wrong cause");
+    }
     await page.keyboard.press("Escape");
   } finally {
     await control("/file", { path: "data/agent/settings.json", readOnly: false });
@@ -715,7 +765,7 @@ add("Settings file cannot be written", "When a setting cannot be saved, that car
   if (!await replyArrives(next.answer)) c.fail("chat stopped working after a settings save failed");
 }, { langs: ["en", "ja"] });
 
-add("Missing tools.json", "A data folder without tools settings opens the Tools page normally.", async c => {
+add("SET-003 Missing tools.json", "A data folder without tools settings opens the Tools page normally.", async c => {
   await freshSession();
   await control("/file", { path: "data/agent/tools.json", remove: true });
   const dialog = await openSettings(/^(tools|ツール|工具)$/i);
@@ -726,12 +776,16 @@ add("Missing tools.json", "A data folder without tools settings opens the Tools 
   const words = (await panel.count()) ? await panel.innerText().catch(() => "") : "";
   const shown = (await problems()).filter(item => item.scope === "settings" && (!words || words.includes(item.text)));
   if (shown.length) c.fail(`the Tools page shows a problem: ${shown.map(item => item.text).join(" | ")}`);
+  // #163: the exam's data home is never the default one (the host is given its own --runtime-home),
+  // so this is the Tools page with a custom data home: it must list its tools, not fail to find the runtime's package.
+  if (!words.trim()) c.fail("the Tools page is empty");
+  if (/could not be found|見つかりません|找不到/i.test(words)) c.fail(`the Tools page cannot find a runtime package with a custom data home (#163): "${words.replace(/\s+/g, " ").slice(0, 160)}"`);
   if (!await dialog.isVisible()) c.fail("the settings window closed");
   await page.keyboard.press("Escape");
 }, { langs: ["en"] });
 
 // ---- Saved sessions ----
-add("Old and damaged saved sessions", "Sessions written by earlier versions, half-written or empty, are listed without breaking the list; opening one shows its history or one plain reason, never a spinner; a new session still works.", async c => {
+add("SESS-009 Old and damaged saved sessions", "Sessions written by earlier versions, half-written or empty, are listed without breaking the list; opening one shows its history or one plain reason, never a spinner; a new session still works.", async c => {
   const titles = ["Session from an older version", "Half written session", "Session with an unknown entry", "Session whose folder was deleted"];
   for (const title of titles) {
     const row = page.getByText(title, { exact: false }).first();
@@ -751,10 +805,445 @@ add("Old and damaged saved sessions", "Sessions written by earlier versions, hal
     if (shown.length) judgeShown(c, shown, { scope: ["composer", "reply", "page"], before, after: await layout() });
     await judgeNoEndlessWait(c, 1_000);
   }
+  // #264: a saved session that opened normally stays usable: after a while its row is not
+  // marked Failed, no "could not open" problem appears, and a message in it is answered.
+  const old = "Session from an older version";
+  await page.getByText(old, { exact: false }).first().click().catch(() => {});
+  await sleep(8_000);
+  const state = await rowState(old);
+  if (state === "failed") c.fail(`"${old}" opened, then its row turned Failed (#264)`);
+  const late = await problems();
+  if (late.length) c.fail(`"${old}" opened, then a problem appeared: ${late.map(item => item.text).join(" | ")} (#264)`);
+  const inOld = ask();
+  await typeAndSend(inOld.prompt);
+  if (!await replyArrives(inOld.answer)) c.fail(`a message sent in "${old}" got no reply (#264)`);
   await freshSession();
   const next = ask();
   await typeAndSend(next.prompt);
   if (!await replyArrives(next.answer)) c.fail("a new session did not work after opening damaged sessions");
+}, { langs: ["en", "ja"] });
+
+// ---- Regressions: each checks the symptom of a fixed issue ----
+// One case per fixed issue that a person can see. The issue number leads the name so a
+// failure names the issue it reopens. A case that needs something only one way of running
+// gives (the installed app's own window cannot restart its host here) is skipped with the
+// reason, never passed.
+const allWordsMore = {
+  en: { steer: "Steer", interrupted: "Interrupted", environment: "Environment", addVariable: "Add variable", variableName: "Name", variableValue: "Value", save: "Save", system: "System", collaboration: "Collaboration", removeConnection: "Remove connection", discard: "Discard" },
+  ja: { steer: "割り込み", interrupted: "中断", environment: "環境変数", addVariable: "変数を追加", variableName: "名前", variableValue: "値", save: "保存", system: "システム", collaboration: "コラボレーション", removeConnection: "接続を削除", discard: "破棄" },
+  "zh-Hans": { steer: "插话", interrupted: "已中断", environment: "环境变量", addVariable: "添加变量", variableName: "变量名", variableValue: "值", save: "保存", system: "系统", collaboration: "协作", removeConnection: "移除连接", discard: "丢弃" },
+  "zh-Hant": { steer: "插話", interrupted: "已中斷", environment: "環境變數", addVariable: "新增變數", variableName: "變數名稱", variableValue: "值", save: "儲存", system: "系統", collaboration: "協作", removeConnection: "移除連線", discard: "捨棄" },
+};
+const more = allWordsMore[lang] ?? allWordsMore.en;
+const namedMore = key => new RegExp(`^(${escape(more[key])}|${escape(allWordsMore.en[key])})$`);
+const sidebar = () => page.locator(`aside${SEL.workspaces}`).first();
+/** The live state icon on a session's row (#212), or null when the row shows none. */
+async function rowState(text) {
+  return page.evaluate(text => {
+    const rows = [...document.querySelectorAll("aside [data-session-selected], aside div.group\\/session, aside li, aside [role='listitem']")].filter(row => (row.textContent ?? "").includes(text));
+    const row = rows.sort((a, b) => (a.textContent ?? "").length - (b.textContent ?? "").length)[0];
+    if (!row) return "missing";
+    return row.querySelector("[data-session-state]")?.getAttribute("data-session-state") ?? null;
+  }, text);
+}
+async function waitRowState(text, wanted, timeout) {
+  const until = now() + timeout;
+  let state = await rowState(text);
+  while (now() < until && !wanted.includes(state)) { await sleep(200); state = await rowState(text); }
+  return state;
+}
+/** Words shown on the page outside the conversation (status line, sidebar, composer). */
+const outsideConversation = () => page.evaluate(SEL => {
+  const copy = document.body.cloneNode(true);
+  copy.querySelectorAll(SEL.conversation).forEach(node => node.remove());
+  document.body.append(copy); copy.style.position = "absolute"; copy.style.left = "-99999px";
+  const text = copy.innerText; copy.remove(); return text;
+}, SEL);
+const browserMode = async () => !(await control("/state")).shell;
+
+add("REG-233 Opening a saved session does not show it as Running", "Opening a saved session only starts its runtime; the list must not say it is running a reply (a regression of #213).", async c => {
+  const title = "Session from an older version";
+  await page.getByText(title, { exact: false }).first().click();
+  await sleep(4_000);
+  const state = await rowState(title);
+  c.note(`row state: ${state}`);
+  if (state === "missing") c.fail("the opened session is not in the list");
+  if (state === "running") c.fail("the opened saved session is shown as running a reply");
+}, { langs: ["en", "ja"] });
+
+add("REG-212 A background session's live state shows in the list", "A session writing a reply while another is open shows as running; once done it shows as finished until opened; a stopped reply shows as a session at rest.", async c => {
+  await freshSession();
+  const prompt = "LONG reply in the background";
+  sent.push(prompt);
+  await typeAndSend(prompt);
+  await page.waitForFunction(SEL => /line 2\b/.test(document.querySelector(SEL.conversation)?.textContent ?? ""), SEL, { timeout: 30_000 }).catch(() => c.fail("the reply never started writing"));
+  await freshSession();
+  const running = await waitRowState(prompt, ["running"], 3_000);
+  c.note(`while writing: ${running}`);
+  if (running !== "running") c.fail(`a session writing in the background shows "${running}", not running`);
+  const done = await waitRowState(prompt, ["done"], 25_000);
+  c.note(`after the reply: ${done}`);
+  if (done !== "done") c.fail(`a finished background reply shows "${done}", not finished`);
+  await page.getByText(prompt, { exact: false }).first().click();
+  const seen = await waitRowState(prompt, [null], 5_000);
+  if (seen !== null) c.fail(`after opening it, the row still shows "${seen}"`);
+  // Stop: at rest, never failed.
+  const stopped = "LONG reply stopped in the background";
+  await freshSession();
+  sent.push(stopped);
+  await typeAndSend(stopped);
+  await page.waitForFunction(SEL => /line 2\b/.test(document.querySelector(SEL.conversation)?.textContent ?? ""), SEL, { timeout: 30_000 }).catch(() => {});
+  await stopButton().click().catch(() => c.fail("no Stop"));
+  await idle(10_000);
+  await freshSession();
+  const rest = await waitRowState(stopped, [null], 5_000);
+  if (rest !== null) c.fail(`a stopped reply shows "${rest}" in the list, not a session at rest`);
+}, { langs: ["en", "ja"] });
+
+add("REG-214 A finished reply is not shown as Interrupted", "After a normal turn the status line says how it ended from the host, never \"Interrupted\".", async c => {
+  await chatSession();
+  await sleep(1_000);
+  const word = more.interrupted;
+  if ((await outsideConversation()).includes(word)) c.fail(`"${word}" is shown after a normal turn`);
+  // And after leaving the session and coming back.
+  const text = sent.at(-1);
+  await freshSession();
+  await page.getByText(text, { exact: false }).first().click();
+  await sleep(2_000);
+  if ((await outsideConversation()).includes(word)) c.fail(`"${word}" is shown after reopening a session whose turn ended normally`);
+}, { langs: ["en", "ja"] });
+
+add("REG-177 Send while a new session's runtime starts", "On a slow start the message is sent at once, the session is listed at once, Stop is offered and Steer is not.", async c => {
+  await control("/runtime/delay", { ms: 8_000 });
+  await control("/runtime/kill", { which: "all" });
+  await sleep(1_000);
+  await page.keyboard.press("Escape").catch(() => {});
+  await newSession().click();
+  await textbox().waitFor({ timeout: 10_000 });
+  const { prompt, answer } = ask();
+  const start = await typeAndSend(prompt);
+  const listed = await sidebar().getByText(prompt, { exact: false }).first().waitFor({ timeout: 2_000 }).then(() => now() - start, () => null);
+  c.metric("sendToListedMs", listed ?? -1);
+  if (listed === null) c.fail("#177: the session sent while its runtime starts is not in the list within 2 s");
+  if (await page.getByRole("button", { name: namedMore("steer") }).count()) c.fail("#179: Steer is offered while the session's runtime starts");
+  if (/Enter to steer/i.test(await outsideConversation())) c.fail("#179: the composer says Jouzu reads it at its next step while nothing runs");
+  if (!await stopButton().isVisible().catch(() => false)) c.fail("#232: no Stop while the runtime starts");
+  if (!await replyArrives(answer, 40_000)) c.fail("the message sent during the slow start got no reply within 40 s");
+  const times = await sidebar().getByText(prompt, { exact: false }).count();
+  if (times !== 1) c.fail(`#177: the session is listed ${times} times after the reply`);
+  await control("/runtime/delay", { ms: 0 });
+}, { langs: ["en", "ja"] });
+
+add("REG-162 Waiting messages come back paused after a restart", "A message waiting in the queue is kept across a restart of the app, paused, with Continue and Discard; Continue sends it once.", async c => {
+  if (!await browserMode()) { c.record.skipped = true; c.note("the installed app's window cannot be restarted by this exam; run it with ABN_INSTALL"); return; }
+  await freshSession();
+  await fault({ hang: true });
+  const first = ask();
+  await typeAndSend(first.prompt);
+  await sleep(1_500);
+  const waitingMsg = ask();
+  sent.push(waitingMsg.prompt);
+  await textbox().fill(waitingMsg.prompt);
+  await sendButton().click();
+  await sleep(1_000);
+  const queued = () => page.locator("section, [role='region']").filter({ hasText: waitingMsg.prompt });
+  if (!await queued().count()) c.note("the second message did not show as waiting before the restart");
+  const restarted = await control("/host/restart", {});
+  if (!restarted.url) { c.fail(`the host did not restart: ${JSON.stringify(restarted)}`); return; }
+  await fault({});
+  await page.goto(restarted.url);
+  await page.evaluate(value => localStorage.setItem("jouzu.ui.language", value), lang);
+  await page.reload();
+  await newSession().waitFor({ timeout: 60_000 });
+  await sidebar().getByText(first.prompt, { exact: false }).first().click().catch(() => c.fail("the session is not in the list after the restart"));
+  const back = queued().first();
+  const shown = await back.getByRole("button", { name: named("continue") }).waitFor({ timeout: 15_000 }).then(() => true, () => false);
+  if (!shown) { c.fail("the waiting message is gone or not paused with Continue after the restart"); await page.screenshot({ path: join(shots, `${slug(c.record.name)}-after.png`) }).catch(() => {}); return; }
+  if (!await back.getByRole("button", { name: namedMore("discard") }).count()) c.fail("no Discard for the waiting message");
+  await back.getByRole("button", { name: named("continue") }).click();
+  const unanswered = await page.locator("[data-no-reply]").count();
+  c.note(`the message in flight at the restart is marked No reply: ${unanswered > 0}`);
+  if (!await replyArrives(waitingMsg.answer, 15_000)) {
+    // Flow may hold it after the runtime was lost (#145, open): the person releases it.
+    const release = page.locator("[data-flow-hold]").getByRole("button", { name: /^(Release|解除|释放|釋放)$/ }).first();
+    if (await release.isVisible().catch(() => false)) {
+      c.note("#145: Flow held the continued message; released it");
+      await page.screenshot({ path: join(shots, `${slug(c.record.name)}-flow-hold.png`) }).catch(() => {});
+      await release.click();
+    }
+    if (!await replyArrives(waitingMsg.answer, 30_000)) c.fail("Continue did not get the waiting message answered");
+  }
+  await sleep(1_000);
+  const times = await conversation().getByText(waitingMsg.prompt, { exact: false }).count();
+  if (times > 1) c.fail(`the waiting message is in the conversation ${times} times`);
+}, { langs: ["en"] });
+
+add("REG-173 An environment change reaches the open session", "A variable changed in Settings > Environment is used by the session already open, without restarting the app.", async c => {
+  // Runs on every platform (product owner, 2026-11-26): a system where the save is refused
+  // fails this case like any other.
+  await chatSession();
+  await fault({ requireKey: "rotated-secret" });
+  const before = ask();
+  const start = await typeAndSend(before.prompt);
+  if (!await firstProblem(start, 30_000)) c.note("the old key was not refused (fixture)");
+  await idle(15_000);
+  const dialog = await openSettings(namedMore("environment"));
+  await dialog.getByRole("button", { name: namedMore("addVariable") }).click();
+  await dialog.getByRole("textbox", { name: namedMore("variableName") }).last().fill("FIXTURE_SECRET");
+  await dialog.getByLabel(namedMore("variableValue")).last().fill("rotated-secret");
+  await dialog.getByRole("button", { name: namedMore("save") }).last().click();
+  await sleep(3_000);
+  const settingsProblems = (await problems()).filter(item => item.scope === "settings");
+  if (settingsProblems.length) {
+    c.fail(`saving the environment showed: ${settingsProblems.map(item => item.text).join(" | ")}`);
+    for (const summary of await dialog.locator("details:not([open]) > summary").all()) await summary.click().catch(() => {});
+    c.note(`details: ${(await dialog.innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 600)}`);
+    await page.screenshot({ path: join(shots, `${slug(c.record.name)}-settings.png`) }).catch(() => {});
+  }
+  await page.keyboard.press("Escape");
+  const next = ask();
+  await idle(15_000);
+  await textbox().fill(next.prompt);
+  sent.push(next.prompt);
+  const at = now();
+  await sendButton().click({ timeout: 5_000 }).catch(() => c.fail("Send not available after the environment change"));
+  if (!await replyArrives(next.answer, 40_000)) c.fail("the open session still uses the old environment: no reply with the new key");
+  c.metric("sendToReplyMs", now() - at);
+  // Leave the world as it was.
+  await fault({});
+  const again = await openSettings(namedMore("environment"));
+  const remove = again.getByRole("button", { name: /remove entry|項目を削除|移除条目|移除項目/i });
+  for (let n = await remove.count(); n > 0; n -= 1) await remove.last().click();
+  await again.getByRole("button", { name: namedMore("save") }).last().click();
+  await sleep(2_000);
+  await page.keyboard.press("Escape");
+}, { langs: ["en"] });
+
+add("REG-171 A custom connection can be removed", "Remove connection deletes the provider and its key; it leaves the list at once.", async c => {
+  // #144: a session already open when the provider is removed no longer offers its model.
+  await chatSession();
+  const modelButton = () => page.getByRole("button", { name: { en: "Model", ja: "モデル" }[lang] ?? "Model", exact: true }).first();
+  const offered = async () => {
+    if (!await modelButton().isVisible().catch(() => false)) return null;
+    await modelButton().click();
+    await page.getByRole("menuitemradio").first().waitFor({ timeout: 10_000 }).catch(() => {});
+    const list = await page.getByRole("menuitemradio").allInnerTexts();
+    await page.keyboard.press("Escape");
+    return list.map(text => text.replace(/\s+/g, " ").trim());
+  };
+  const offeredBefore = await offered();
+  if (offeredBefore && !offeredBefore.some(text => /Extra model/.test(text))) c.note("the open session did not offer the custom provider's model before it was removed");
+  const dialog = await openSettings(named("providers"));
+  const row = dialog.getByRole("button", { name: /^extra\b/i }).first();
+  if (!await row.count()) { c.fail("the custom connection \"extra\" is not listed"); await page.keyboard.press("Escape"); return; }
+  await row.click();
+  const remove = dialog.getByRole("button", { name: namedMore("removeConnection") });
+  if (!await remove.count()) { c.fail("no Remove connection for a custom connection"); await page.keyboard.press("Escape"); return; }
+  // The question comes from the desktop shell's own dialog. In a test browser there is no
+  // shell: answer it as a person would (yes), and say so.
+  const shell = !await browserMode();
+  if (shell) { c.record.skipped = true; c.note("the installed app asks with a native dialog this exam cannot answer"); await page.keyboard.press("Escape"); return; }
+  await page.evaluate(() => { window.__examDialog = true; window.__TAURI_INTERNALS__ = { invoke: async command => command === "plugin:dialog|message" ? "Ok" : undefined, transformCallback: () => 0 }; });
+  await remove.click();
+  await sleep(2_000);
+  await page.evaluate(() => { if (window.__examDialog) { delete window.__TAURI_INTERNALS__; delete window.__examDialog; } });
+  const shown = (await problems()).filter(item => item.scope === "settings");
+  await page.screenshot({ path: join(shots, `${slug(c.record.name)}-after-remove.png`) }).catch(() => {});
+  if (shown.length) {
+    c.fail(`removing showed: ${shown.map(item => item.text).join(" | ")}`);
+    for (const summary of await dialog.locator("details:not([open]) > summary").all()) await summary.click().catch(() => {});
+    c.note(`details: ${(await dialog.innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 600)}`);
+  }
+  await page.keyboard.press("Escape");
+  const reopened = await openSettings(named("providers"));
+  if (await reopened.getByRole("button", { name: /^extra\b/i }).count()) c.fail("the removed connection is still listed");
+  const file = await fetch(`${world}/file?path=${encodeURIComponent("data/agent/models.json")}`).then(response => response.json());
+  if (/"extra"/.test(file.text ?? "")) { c.fail("the removed provider is still in models.json"); c.note(`models.json: ${(file.text ?? "").replace(/\s+/g, " ").slice(0, 400)}`); }
+  await page.keyboard.press("Escape");
+  await sleep(1_000);
+  const offeredAfter = await offered();
+  if (offeredAfter === null) c.fail("the open session shows no model button after the provider was removed");
+  else if (offeredAfter.some(text => /Extra model/.test(text))) c.fail("the session that was open still offers the removed provider's model (#144)");
+}, { langs: ["en"] });
+
+add("REG-174 A session whose folder was deleted", "It stays in the list and in its workspace, says its folder is gone, offers no Restart session and starts no runtime.", async c => {
+  const title = "Session whose folder was deleted";
+  const before = (await control("/state")).runtimes.length;
+  await page.getByText(title, { exact: false }).first().click();
+  const blocked = page.locator("[data-session-blocked]").first();
+  const said = await blocked.waitFor({ timeout: 10_000 }).then(() => true, () => false);
+  if (!said) c.fail("opening it shows no session-level reason");
+  else {
+    const text = await blocked.innerText();
+    c.note(`shown: ${text.replace(/\s+/g, " ").slice(0, 160)}`);
+    if (lang === "en" && !/folder/i.test(text)) c.fail(`the reason does not name the folder: "${text.slice(0, 120)}"`);
+    if (/runtime/i.test(text)) c.fail("it says the runtime failed");
+    // #267: the person is told what to do, not given the folder's full path.
+    const path = text.match(/[A-Za-z]:\\[^\s"']+|(?:^|[\s"'(])(\/[^\s/"')]+){2,}/);
+    if (path) c.fail(`the reason shows a full path (${path[0].trim().slice(0, 80)}) (#267)`);
+    if (!await blocked.getByRole("button").count()) c.fail("the reason offers no action the person can take (#267)");
+  }
+  if (await page.getByRole("button", { name: named("restart") }).count()) c.fail("Restart session is offered for a missing folder");
+  await sleep(3_000);
+  const after = (await control("/state")).runtimes.length;
+  if (after > before) c.note(`runtimes ${before} -> ${after} (the warm pool may refill)`);
+  if (!await sidebar().getByText(title, { exact: false }).count()) c.fail("the session left the list");
+}, { langs: ["en", "ja"] });
+
+add("REG-178 A provider server error is not called no network", "A 500 from the provider and an unreachable provider are told apart in the words the person reads.", async c => {
+  const shownFor = async body => {
+    await freshSession();
+    await fault(body);
+    const start = await typeAndSend(ask().prompt);
+    const found = await firstProblem(start, 60_000);
+    await fault({});
+    await idle(15_000);
+    return found?.list.map(item => item.text).join(" | ") ?? null;
+  };
+  const server = await shownFor({ status: 500 });
+  const network = await shownFor({ reset: true });
+  c.note(`500: ${server} || network: ${network}`);
+  if (!server || !network) c.fail("one of the two failures showed nothing");
+  else if (server === network) c.fail(`both say the same: "${server}"`);
+}, { langs: ["en", "ja"] });
+
+add("REG-205 Settings show no dirty build and no launcher", "Settings > System shows a clean build, and no page of Settings speaks of a launcher.", async c => {
+  const dialog = await openSettings();
+  const tabs = dialog.getByRole("tab");
+  const count = await tabs.count();
+  for (let index = 0; index < count; index += 1) {
+    const tab = tabs.nth(index);
+    const name = (await tab.innerText()).trim();
+    await tab.click();
+    await sleep(600);
+    const text = await dialog.innerText();
+    if (/launcher|ランチャー|启动器|啟動器/i.test(text)) c.fail(`#168: the ${name} page speaks of a launcher`);
+    if (namedMore("system").test(name) && /dirty/i.test(text)) c.fail("#205: Settings > System shows the build as dirty");
+  }
+  await page.keyboard.press("Escape");
+  if (/launcher|ランチャー|启动器|啟動器/i.test(await outsideConversation())) c.fail("#168: the main window speaks of a launcher");
+}, { langs: ["en", "ja"] });
+
+add("REG-208 Commit marking can be switched on and kept", "Settings > Collaboration: the switch turns commit marking on, the author choice shows and is kept after reopening, and it turns off again.", async c => {
+  let dialog = await openSettings(namedMore("collaboration"));
+  const mark = dialog.getByRole("switch").first();
+  if (!await mark.count()) { c.fail("no commit marking switch"); await page.keyboard.press("Escape"); return; }
+  const was = await mark.isChecked();
+  if (!was) await mark.click();
+  await sleep(1_500);
+  const radios = dialog.getByRole("radio");
+  if (await radios.count() < 2) c.fail("no author / co-author choice once switched on");
+  else await radios.last().check().catch(() => c.fail("the choice cannot be picked"));
+  await sleep(1_500);
+  const chosen = await radios.last().isChecked().catch(() => false);
+  await page.keyboard.press("Escape");
+  dialog = await openSettings(namedMore("collaboration"));
+  if (!await dialog.getByRole("switch").first().isChecked()) c.fail("the switch was not kept");
+  if (chosen && !await dialog.getByRole("radio").last().isChecked()) c.fail("the author choice was not kept");
+  const shown = (await problems()).filter(item => item.scope === "settings");
+  if (shown.length) c.fail(`problems: ${shown.map(item => item.text).join(" | ")}`);
+  if (!was) await dialog.getByRole("switch").first().click();
+  await sleep(1_000);
+  await page.keyboard.press("Escape");
+}, { langs: ["en"] });
+
+add("SEC-001 The host token is in no file", "The host gives its API token only to the app that started it; the agent's tools cannot read it from a file.", async c => {
+  const file = await fetch(`${world}/file?path=host.json`).then(response => response.json());
+  if (file.exists && /token/i.test(file.text ?? "")) c.fail("host.json holds the API token");
+}, { langs: ["en"] });
+
+add("SESS-008 A draft stays in its own session", "Text typed but not sent in one session never shows in another session's composer.", async c => {
+  await chatSession();
+  const draft = "Draft that belongs to the first session";
+  await textbox().fill(draft);
+  await freshSession();
+  // Right after the click the old session can still be on screen with its own draft; only a
+  // draft that is still there once the new session is shown counts (seen on macOS).
+  let other = await textbox().inputValue();
+  for (const until = now() + 3_000; other.includes(draft) && now() < until; other = await textbox().inputValue()) await sleep(100);
+  if (other.includes(draft)) c.fail("the draft from another session is in the new session's composer");
+  await textbox().fill("");
+}, { langs: ["en"] });
+
+add("REG-026 Settings stay open when clicking beside them", "A click outside the Settings window does not close it and lose what was being edited.", async c => {
+  const dialog = await openSettings();
+  await page.mouse.click(5, 5);
+  await sleep(800);
+  if (!await dialog.isVisible().catch(() => false)) c.fail("Settings closed on a click outside");
+  await page.keyboard.press("Escape");
+}, { langs: ["en"] });
+
+add("REG-119 An image in a sent message stays after switching sessions", "The image a person sent is still shown in the message after opening another session and coming back.", async c => {
+  await freshSession();
+  const chooser = page.getByLabel(named("chooseImages"));
+  if (!await chooser.count()) { c.record.skipped = true; c.note("the model takes no images"); return; }
+  await chooser.setInputFiles({ name: "square.png", mimeType: "image/png", buffer: await redSquarePng() });
+  await page.getByRole("list", { name: named("attachedImages") }).waitFor({ timeout: 10_000 }).catch(() => c.fail("the image was not attached"));
+  const prompt = `Picture check ${now()}`;
+  await typeAndSend(prompt);
+  await idle(30_000);
+  const images = () => conversation().locator("img").count();
+  const before = await images();
+  if (!before) c.fail("the sent image is not shown in the message");
+  await freshSession();
+  await sidebar().getByText(prompt, { exact: false }).first().click();
+  await conversation().getByText(prompt, { exact: false }).first().waitFor({ timeout: 10_000 }).catch(() => {});
+  await sleep(1_500);
+  const after = await images();
+  if (after < before) c.fail(`the image is gone after switching sessions (${before} -> ${after})`);
+}, { langs: ["en"] });
+
+// Expected behaviour from decision 0029 and host-layer.md §7: the host checks the installation
+// when it starts and installs it on its own; the prepare screen shows it; the person is not asked
+// to repair anything, and a session then answers.
+const PREPARING = {
+  en: ["Preparing Jouzu…", "Downloading Node…", "Installing packages…"],
+  ja: ["Jouzu を準備しています…", "Node をダウンロードしています…", "パッケージをインストールしています…"],
+};
+const INSTALL_FAILED = { en: "Installation failed", ja: "インストールに失敗しました" };
+const ASKED_TO_INSTALL = { en: "Runtime files are missing. Install them to continue.", ja: "ランタイムがありません。続行するにはインストールしてください。" };
+add("RT-006 Runtime files missing at start are installed again", "The runtime's files are missing when the app starts: within 60 s the window says it is preparing the runtime (not an endless Connecting, not a request to install), the host installs them on its own, and a session then answers.", async c => {
+  if (!await browserMode()) { c.record.skipped = true; c.note("the installed app's window cannot be restarted by this exam; run it with ABN_INSTALL"); return; }
+  const reopen = async body => {
+    const restarted = await control("/host/restart", body);
+    if (!restarted.url) throw new Error(`the host did not restart: ${JSON.stringify(restarted)}`);
+    await page.goto(restarted.url);
+    await page.evaluate(value => localStorage.setItem("jouzu.ui.language", value), lang);
+    await page.reload();
+  };
+  const words = PREPARING[lang] ?? PREPARING.en;
+  const bodyText = () => page.locator("body").innerText().catch(() => "");
+  try {
+    const start = now();
+    await reopen({ runtime: "missing" });
+    let seen = null;
+    for (const end = now() + 60_000; !seen && now() < end; await sleep(500)) { const text = await bodyText(); seen = words.find(word => text.includes(word)) ?? null; }
+    await page.screenshot({ path: join(shots, `${slug(c.record.name)}-start.png`) }).catch(() => {});
+    if (!seen) {
+      const text = (await bodyText()).replace(/\s+/g, " ");
+      if (text.includes(ASKED_TO_INSTALL[lang] ?? ASKED_TO_INSTALL.en)) c.fail("the window asks the person to install the runtime's files instead of installing them on its own");
+      else c.fail(`within 60 s of starting without the runtime's files the window never said it was preparing the runtime (it shows: "${text.slice(0, 200)}")`);
+      return;
+    }
+    c.metric("startToPrepareMs", now() - start);
+    // Ready when the composer shows; a shown installation failure ends the wait at once with its words.
+    let ready = false, failed = null;
+    for (const end = now() + 9 * 60_000; !ready && !failed && now() < end; await sleep(1_000)) {
+      ready = await textbox().isVisible().catch(() => false);
+      const text = await bodyText();
+      const word = INSTALL_FAILED[lang] ?? INSTALL_FAILED.en;
+      if (!ready && text.includes(word)) failed = text.slice(text.indexOf(word)).replace(/\s+/g, " ").slice(0, 300);
+    }
+    c.metric("startToReadyMs", now() - start);
+    if (failed) { c.fail(`the installation the host started on its own failed: "${failed}"`); await page.screenshot({ path: join(shots, `${slug(c.record.name)}-failed.png`) }).catch(() => {}); return; }
+    if (!ready) { c.fail("the runtime was not installed again within 9 min"); await page.screenshot({ path: join(shots, `${slug(c.record.name)}-not-ready.png`) }).catch(() => {}); return; }
+    const next = ask();
+    await typeAndSend(next.prompt);
+    if (!await replyArrives(next.answer, 40_000)) c.fail("after the runtime was installed again, the session did not answer");
+  } finally {
+    await reopen({ runtime: "normal" }).catch(error => c.note(`could not restore the normal host: ${error.message}`));
+    await newSession().waitFor({ timeout: 60_000 }).catch(() => {});
+  }
 }, { langs: ["en", "ja"] });
 
 /** A 32×32 solid red PNG, built here so the playbook needs no fixture file. */
@@ -791,6 +1280,10 @@ function tinyPng() {
 }
 
 // ---- Run ----
+if (listOnly) {
+  console.log(JSON.stringify(cases.map(item => ({ name: item.name, why: item.why, langs: item.langs }))));
+  process.exit(0);
+}
 // The installed app's window cannot be given a language before it loads: set it as the app
 // keeps it and load again.
 await page.waitForLoadState("domcontentloaded").catch(() => {});

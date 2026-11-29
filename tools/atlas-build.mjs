@@ -1,6 +1,6 @@
 // Adds one version's UI states to the atlas.
 //
-//   node tools/atlas-build.mjs --version 1.1.5-rc.1 --run <exam out folder> [--device desktop-1280] [--theme dark] [--source "installed app"]
+//   node tools/atlas-build.mjs --version <version> --run <exam out folder> [--device desktop-1280] [--theme dark] [--source "installed app"]
 //
 // <exam out folder> is what harness/e2e-runtime/abnormal-exam.mjs wrote with
 // ABN_PLAYBOOK=ui-states.mjs: one folder per language holding <state id>.png and

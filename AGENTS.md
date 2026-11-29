@@ -3,6 +3,17 @@
 This repository is QA for Jouzu Desktop and is worked on by agents as well as
 people. Read this before changing anything.
 
+Everything needed to do the work is in this repository. The procedures are in
+[`skills/`](skills/README.md), one folder per task, each with a `SKILL.md`:
+
+- `skills/run-release-qa/SKILL.md`: run the cases against a version, read the
+  results, file what failed.
+- `skills/add-case/SKILL.md`: add or change a case (catalog entry and code together).
+- `skills/promote-baseline/SKILL.md`: make a released version's results the baseline.
+
+The QA specification is [`docs/QA.md`](docs/QA.md). Where a skill and these rules
+or the specification disagree, the rules and the specification win.
+
 ## Rules
 
 - Run the app only through `harness/e2e-runtime/abnormal-exam.mjs`: it uses a
@@ -21,6 +32,22 @@ people. Read this before changing anything.
 - Work on a branch and open a pull request. Only QA and the maintainers merge;
   an author of product code never marks their own change as intended.
 
+## Cases
+
+- Every case is one entry in `release-checks/cases/*.yaml` and one `add(...)`
+  in a playbook under `harness/e2e/`, named the same. Change both together;
+  `npm run catalog:check` must pass and `npm run catalog:table` rewrites `CASES.md`.
+- An ID is permanent. A case no longer run keeps its ID with
+  `automation.status: deferred` and a note saying whose decision it was.
+- A case records facts (PASS/FAIL, what was seen, evidence). It never says
+  "known", "minor" or "not a regression", and never skips itself without a
+  reason the plan declares.
+- A number a case fails on must say who set it (`limits[].by`); a line nobody
+  decided is recorded, not judged.
+- A test round runs one frozen commit of this repository. Fixes wait until the
+  round is over.
+- One-off scripts and run output do not go in this repository.
+
 ## The atlas
 
 - A state id is stable: `<flow>--<state>`, lower case, words joined by `-`.
@@ -29,19 +56,6 @@ people. Read this before changing anything.
   in the flow they belong to.
 - Record with `tools/atlas-build.mjs`; never edit `atlas/` by hand.
 
-## Open work (first audit of the develop UI)
+## Open work
 
-1. Run the tour against the current build and fix the tour's steps where the
-   UI moved, so every state it knows is reached again. Report states that can
-   no longer be reached and why.
-2. Record the atlas for that build: en and ja, dark, desktop window 1280 wide.
-3. Add devices: web in a desktop browser (1440x900), iPad (portrait and
-   landscape, touch), phone (390x844, touch). Use the installed package's host
-   and UI in a test browser for these.
-4. Add states the tour does not reach yet, starting with the Assistant pane,
-   tasks, Settings tabs, remote access and every error a person can meet.
-5. Audit every state against: the error shows where it belongs and only once;
-   plain, translated words with no raw technical text; a working way to
-   recover; no endless spinner; no layout jump; no contradiction between
-   parts of the screen; monochrome line icons only; nothing cut off or in the
-   wrong language. List each problem with its state id and screenshot.
+Open work is tracked in this repository's issues, one issue per item; this file holds only rules.

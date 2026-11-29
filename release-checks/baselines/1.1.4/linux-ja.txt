@@ -1,0 +1,24 @@
+# 1.1.4 in the cloud (Linux, source build of v1.1.4), en and ja, 2026-11-23, runtime 0.2.5
+PASS [ja] PROV-001
+PASS [ja] PROV-002
+PASS [ja] PROV-003
+PASS [ja] PROV-004
+PASS [ja] PROV-005
+PASS [ja] PROV-006
+PASS [ja] PROV-007
+PASS [ja] RT-001
+PASS [ja] RT-002
+PASS [ja] RT-003
+PASS [ja] INPUT-001
+FAIL [ja] INPUT-003: after the cause was fixed, the next message got no reply within 30 s; problems still shown outside the old reply after recovery: 応答なしWhat is 33 × 7? Reply with only the number. | セッションは再読み込みされませんでした。
+PASS [ja] INPUT-004
+SKIP [ja] SET-002
+PASS [ja] SESS-009
+PASS [ja] REG-233
+FAIL [ja] REG-212: a session writing in the background shows "null", not running; a finished background reply shows "null", not finished
+PASS [ja] REG-214
+FAIL [ja] REG-177: #179: Steer is offered while the session's runtime starts
+FAIL [ja] REG-174: Restart session is offered for a missing folder
+FAIL [ja] REG-178: both say the same: "プロバイダーから応答がありません"
+FAIL [ja] REG-205: #168: the モデルプロバイダー page speaks of a launcher; #168: the ツール page speaks of a launcher; #168: the 外観 page speaks of a launcher; #168: the 環境変数 page speaks of a launcher; #168: the 言語 page speaks of a launcher; #168: the システム page speaks of a launcher
+# Added from the 1.1.5-rc.2 regression report (2026-11-23): #87 run separately on 1.1.4 in the cloud, en and ja, failed
