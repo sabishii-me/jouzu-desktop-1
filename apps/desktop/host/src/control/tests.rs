@@ -75,7 +75,6 @@ fn an_unreadable_saved_file_fails_the_request_with_a_reason() {
 /// The configuration service reads the file Settings writes
 /// (`<runtime home>/launcher-environment.bin`) at each request, so a key saved
 /// after the host started reaches the next model refresh (#63).
-#[cfg(windows)]
 #[test]
 fn a_key_saved_after_start_reaches_the_next_request() {
     let root = tempfile::tempdir().unwrap();
@@ -276,8 +275,7 @@ async fn a_full_queue_is_refused() {
 }
 
 /// Saved variables are queued like the rest: a read queued after the save sees
-/// them (#63). Off Windows there is no secure storage, and the save fails on
-/// its own card without stopping the queue.
+/// them (#63), on every system (#277).
 #[tokio::test]
 async fn a_saved_variable_reaches_the_next_operation() {
     let root = tempfile::tempdir().unwrap();
@@ -293,15 +291,31 @@ async fn a_saved_variable_reaches_the_next_operation() {
     control.enqueue("status", &json!({})).unwrap();
     let view = settled(&control).await;
     let last = &view["config"]["lastResult"];
-    if cfg!(windows) {
-        assert_eq!(last["environment"]["ok"], true, "{view}");
-        assert_eq!(view["settings"]["key"], "saved");
-        assert_eq!(changes.load(Ordering::SeqCst), 1);
-    } else {
-        assert_eq!(last["environment"]["code"], "config-failed", "{view}");
-        assert_eq!(changes.load(Ordering::SeqCst), 0);
-    }
+    assert_eq!(last["environment"]["ok"], true, "{view}");
+    assert_eq!(view["settings"]["key"], "saved");
+    assert_eq!(changes.load(Ordering::SeqCst), 1);
     assert_eq!(last["status"]["ok"], true);
+}
+
+/// #277: a save the system cannot keep (here: the folder for the settings file
+/// cannot be made) is refused on its own card with a code, and the queue goes on.
+#[tokio::test]
+async fn a_refused_environment_save_is_reported_with_its_code() {
+    let root = tempfile::tempdir().unwrap();
+    let Some(control) = fake_service(root.path()) else { return };
+    let data = root.path().join("data");
+    let _ = std::fs::remove_dir_all(&data);
+    std::fs::write(&data, b"not a folder").unwrap();
+    control
+        .enqueue("environment", &json!({ "entries": [{ "name": "SHISA_API_KEY", "value": "saved", "enabled": true }] }))
+        .unwrap();
+    control.enqueue("status", &json!({})).unwrap();
+    let view = settled(&control).await;
+    let last = &view["config"]["lastResult"];
+    assert_eq!(last["environment"]["ok"], false, "{view}");
+    assert_eq!(last["environment"]["code"], "config-failed", "{view}");
+    assert!(last["environment"]["text"].as_str().is_some_and(|text| !text.is_empty()), "{view}");
+    assert!(last["status"]["finishedAt"].is_string(), "{view}");
 }
 
 /// A failure while replacing the warm runtime does not stop the queue.

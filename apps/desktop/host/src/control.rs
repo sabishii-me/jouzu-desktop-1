@@ -603,8 +603,8 @@ impl ControlManager {
     async fn execute(self: &Arc<Self>, operation: &Operation, cancel: Arc<Notify>) -> Done {
         match &operation.payload {
             Payload::Environment(entries) => {
-                if let Err(message) = crate::environment::save(&self.context.home, entries) {
-                    return Done::failed(Outcome { ok: false, code: Some("config-failed"), text: Some(message) });
+                if let Err(error) = crate::environment::save(&self.context.home, entries) {
+                    return Done::failed(Outcome { ok: false, code: Some(error.code), text: Some(error.message) });
                 }
                 // Saved: that is this operation's result. The settings as the
                 // control program now sees them are a read of their own; if it

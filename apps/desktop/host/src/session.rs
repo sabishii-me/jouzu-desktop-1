@@ -8141,7 +8141,6 @@ mod environment_tests {
 
     /// Issue #63: warm and session runtimes carry the variables saved in
     /// Settings, read at spawn; host-managed variables still win.
-    #[cfg(windows)]
     #[test]
     fn saved_variables_reach_the_next_runtime() {
         let home = tempfile::tempdir().unwrap();

@@ -203,9 +203,6 @@ export interface FileEntry {
   size: number;
 }
 
-/** `available: false`: this system has no store for saved variables (#277); the setting is shown disabled. */
-export interface EnvironmentState { entries: EnvironmentEntry[]; available: boolean }
-
 export interface EnvironmentEntry {
   name: string;
   value: string;
@@ -367,7 +364,7 @@ export interface AttributionSettings { enabled: boolean; author: boolean }
 export interface SettingsApi {
   environment: {
     /** Saving goes through the configuration queue (`environment`). */
-    read(): Promise<EnvironmentState>;
+    read(): Promise<EnvironmentEntry[]>;
   };
   /**
    * Settings > Collaboration, both off unless turned on: "Mark commits made by
