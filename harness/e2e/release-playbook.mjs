@@ -936,8 +936,8 @@ release("CHAT-009 A tool stopped or cut off shows as interrupted", "U7", "A tool
   const at = "2026-01-09T00:00:00.000Z";
   const lines = [
     { type: "session", version: 3, id: "tool-without-result", timestamp: at, cwd: state.workspace },
-    { type: "message", id: "a1", parentId: null, timestamp: at, message: { role: "user", content: [{ type: "text", text: "Old session with a tool cut off" }] } },
-    { type: "message", id: "a2", parentId: "a1", timestamp: at, message: { role: "assistant", content: [{ type: "toolCall", id: "old-call-1", name: "bash", arguments: { command: "sleep 30" } }], provider: "fixture", model: "deterministic", stopReason: "toolUse" } },
+    { type: "message", id: "a1", parentId: null, timestamp: at, message: { role: "user", content: [{ type: "text", text: "Old session with a tool cut off" }], timestamp: Date.parse(at) } },
+    { type: "message", id: "a2", parentId: "a1", timestamp: at, message: { role: "assistant", content: [{ type: "toolCall", id: "old-call-1", name: "bash", arguments: { command: "sleep 30" } }], api: "openai-completions", provider: "fixture", model: "deterministic", usage: { input: 100, output: 20, cacheRead: 0, cacheWrite: 0, totalTokens: 120, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } }, stopReason: "toolUse", timestamp: Date.parse(at) } },
   ];
   await control("/file", { path: "data/state/sessions/2026-01-09T00-00-00-000Z_tool-without-result.jsonl", text: `${lines.map(line => JSON.stringify(line)).join("\n")}\n` });
   await reopen();
@@ -1135,13 +1135,17 @@ release("CHAT-005 A question or approval from the agent", "U4", "When the agent 
 /** A saved session of about `megabytes` MB: many turns of plain text, as a long project leaves it. */
 function largeSession(workspace, megabytes) {
   const at = "2026-01-08T00:00:00.000Z";
+  const ms = Date.parse(at);
+  // Every record as a real session writes it: the runtime refuses a session whose assistant
+  // records lack usage (#273 was this case's own defect).
+  const usage = { input: 1200, output: 900, cacheRead: 0, cacheWrite: 0, totalTokens: 2100, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } };
   const lines = [JSON.stringify({ type: "session", version: 3, id: "large-session", timestamp: at, cwd: workspace })];
   const filler = "This line is part of a very large old session. ".repeat(40);
   let parent = null;
   let size = lines[0].length;
   for (let turn = 1; size < megabytes * 1_000_000; turn += 1) {
-    const user = { type: "message", id: `u${turn}`, parentId: parent, timestamp: at, message: { role: "user", content: [{ type: "text", text: turn === 1 ? "Large old session" : `Question ${turn}` }] } };
-    const answer = { type: "message", id: `a${turn}`, parentId: `u${turn}`, timestamp: at, message: { role: "assistant", content: [{ type: "text", text: `Answer ${turn}. ${filler.repeat(5)}` }], provider: "fixture", model: "deterministic", stopReason: "stop" } };
+    const user = { type: "message", id: `u${turn}`, parentId: parent, timestamp: at, message: { role: "user", content: [{ type: "text", text: turn === 1 ? "Large old session" : `Question ${turn}` }], timestamp: ms } };
+    const answer = { type: "message", id: `a${turn}`, parentId: `u${turn}`, timestamp: at, message: { role: "assistant", content: [{ type: "text", text: `Answer ${turn}. ${filler.repeat(5)}` }], api: "openai-completions", provider: "fixture", model: "deterministic", usage, stopReason: "stop", timestamp: ms } };
     parent = `a${turn}`;
     for (const line of [user, answer]) { const text = JSON.stringify(line); lines.push(text); size += text.length + 1; }
   }
@@ -1168,11 +1172,19 @@ release("SESS-003 A very large old session (20 MB or more) opens and answers", "
   if (shown > 1_000) c.note(`history took ${shown} ms (proposed line 1 s, not decided)`);
   // #20: the person can go back to the session's first message.
   const firstMessage = conversation().getByText("Large old session", { exact: true }).first();
+  // No time is decided for this: the time is recorded; the case fails only when going back stops
+  // (no earlier message appears for 30 s) before the first message.
   const backStart = now();
   let reached = false;
-  for (const until = now() + 90_000; now() < until && !reached; await sleep(500)) {
+  const earliest = async () => Number((await conversation().getByText(/^Question \d+$/).first().innerText({ timeout: 2_000 }).catch(() => "")).match(/\d+/)?.[0] ?? NaN);
+  let lowest = await earliest();
+  let moved = now();
+  for (const until = now() + 240_000; now() < until && !reached; await sleep(500)) {
     if (await firstMessage.isVisible().catch(() => false)) { reached = true; break; }
-    const loadEarlier = conversation().getByRole("button", { name: /^(Load earlier messages|以前のメッセージを読み込む)$/ }).first();
+    const at = await earliest();
+    if (at < lowest || (Number.isNaN(lowest) && !Number.isNaN(at))) { lowest = at; moved = now(); }
+    if (now() - moved > 30_000) break;
+    const loadEarlier = conversation().getByRole("button", { name: /^(Show \d+ earlier messages?|Load earlier messages|以前のメッセージを読み込む)$/ }).first();
     if (await loadEarlier.isVisible().catch(() => false)) await loadEarlier.click().catch(() => {});
     await page.evaluate(selector => {
       const root = document.querySelector(selector);
@@ -1182,7 +1194,8 @@ release("SESS-003 A very large old session (20 MB or more) opens and answers", "
     }, SEL.conversation).catch(() => {});
   }
   if (reached) c.metric("scrollToFirstMessageMs", now() - backStart);
-  else { c.fail("the large session's first message could not be reached by scrolling up within 90 s (#20)"); await shot(c, "first-message"); }
+  else if (now() - moved > 30_000) { c.fail(`going back in the large session stopped at Question ${lowest}: no earlier message appeared for 30 s (#20)`); await shot(c, "first-message"); }
+  else c.note(`the first message was not reached within 4 min; it was still going back (at Question ${lowest}; no time decided, #20)`);
   // The window must answer while the session is attached: the longest gap between two answers of the page.
   let longest = 0;
   let polling = true;

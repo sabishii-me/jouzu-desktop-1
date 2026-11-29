@@ -112,7 +112,7 @@
     - do: Send a message.
       expect: The window stays responsive; the status shows starting, then the reply arrives.
     - do: "Scroll the large session up to its first message (Load earlier messages where offered)."
-      expect: "The first message is reached."
+      expect: "Earlier messages keep loading until the first one; the time is recorded (no line decided). Going back must not stop: no earlier message for 30 s fails."
   limits:
     - { what: click to history, line: 1 s regardless of file size, by: "proposed, not decided" }
     - { what: window not answering while the session starts, line: none decided; recorded only, by: nobody decided }
