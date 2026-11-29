@@ -2,7 +2,7 @@ import { join } from "node:path";
 import {
   SEL, add, allWords, ask, chatSession, control, conversation, conversationText, fault, freshSession, idle, judgeRecovers, lang,
   judgeNoEndlessWait, layout, openSettings, more, named, namedMore, newSession, now, page, problems, redSquarePng, replyArrives, runCases, sendButton,
-  shots, sidebar, sleep, slug, stopButton, technical, textbox, typeAndSend, waitRowState, rowState, post, waiting, world, fixture,
+  shots, sidebar, sleep, slug, stopButton, technical, textbox, typeAndSend, waitRowState, rowState, post, waiting, world, fixture, sendTimed,
 } from "./playbook-kit.mjs";
 import { webDriver } from "../e2e-runtime/app-window.mjs";
 
@@ -61,6 +61,18 @@ async function sessionFiles() {
 }
 const rows = () => sidebar().locator("[data-session-state], [data-session-selected]").count();
 const shot = (c, what) => page.screenshot({ path: join(shots, `${slug(c.record.name)}-${what}.png`) }).catch(() => {});
+/** From the host taking the newest message to the reply's first output (host.log), or null. */
+async function acceptedToFirstOutput(since) {
+  const accepted = (await marks("message.accepted", since)).at(-1);
+  const output = accepted && (await marks("message.first_output", since)).find(entry => entry.fields?.clientMessageId === accepted.fields?.clientMessageId);
+  return accepted && output ? Date.parse(output.ts) - Date.parse(accepted.ts) : null;
+}
+/** The fixture model the composer shows: its id, or null when it shows none of them (e.g. "unknown"). */
+async function composerModel() {
+  const text = await page.locator(SEL.composer).first().innerText().catch(() => "");
+  return /Fixture second model/.test(text) ? "second" : /Fixture model/.test(text) ? "deterministic" : null;
+}
+const connectingWords = /Connecting|接続しています|接続中|正在连接|正在連線/i;
 
 /** P29, the end check every case shares: no floating message, no raw technical text as a main sentence. */
 async function endCheck(c) {
@@ -74,6 +86,17 @@ async function endCheck(c) {
   for (const item of await problems()) {
     if (technical.test(item.text)) c.fail(`P29: raw technical text in a main sentence (${item.scope}): "${item.text}"`);
   }
+  // #100 #167: in a non-English interface no problem or status sentence is in English.
+  if (lang !== "en") {
+    const english = text => !/[\u3040-\u30ff\u3400-\u9fff]/.test(text) && (text.match(/\b[A-Za-z]{3,}\b/g) ?? []).filter(word => !/^(Jouzu|Shisa|bash|read|write|Fixture|model|second|OpenAI|ChatGPT)$/i.test(word)).length >= 3;
+    const statuses = await page.locator('[role="status"]').allInnerTexts().catch(() => []);
+    const shown = [...(await problems()).map(item => item.text), ...statuses.flatMap(text => text.split(/\s*[|\n]\s*/))].map(text => text.replace(/\s+/g, " ").trim()).filter(Boolean);
+    const inEnglish = shown.filter(english);
+    if (inEnglish.length) c.fail(`P29: a sentence in English in the ${lang} interface: "${inEnglish[0].slice(0, 100)}"`);
+  }
+  // #113: the page never scrolls sideways.
+  const sideways = await page.evaluate(() => { const root = document.scrollingElement ?? document.documentElement; return root.scrollWidth - root.clientWidth; }).catch(() => 0);
+  if (sideways > 1) c.fail(`P29: the page scrolls sideways by ${sideways} px`);
 }
 /** A release case: its scenario, and the shared end check after it. */
 const release = (name, scenario, why, run, langs = ["en", "ja"], world = null) => add(name, why, async c => {
@@ -102,6 +125,37 @@ release("P1 Cold start opens the last session", "U4", "After the app is closed a
   const next = ask();
   await typeAndSend(next.prompt);
   if (!await replyArrives(next.answer)) c.fail("a message sent right after the start got no reply within 30 s");
+  // #29 #236: the first new session after a cold start answers as fast as any new session
+  // (the same 2 s gate as CHAT-001: its runtime was warmed while the app started).
+  await idle();
+  const coldSince = Date.now();
+  await reopen();
+  await textbox().waitFor({ timeout: 30_000 }).catch(() => {});
+  await freshSession();
+  const cold = ask();
+  await typeAndSend(cold.prompt);
+  if (!await replyArrives(cold.answer)) c.fail("the first new session after a cold start got no reply within 30 s");
+  else {
+    const ms = await acceptedToFirstOutput(coldSince);
+    if (ms === null) c.fail("host.log has no message.accepted / message.first_output for the first new session after a cold start");
+    else { c.metric("coldStartNewSessionFirstOutputMs", ms); if (ms > 2_000) c.fail(`the first new session after a cold start took ${ms} ms from accepted to first output (gate 2 s, as CHAT-001)`); }
+  }
+  // #73: a start interrupted while the last session opens (the window reloads at once) must not stay on Connecting.
+  await idle();
+  const restarted = await control("/host/restart", {});
+  if (!restarted.url) { c.fail(`the host did not restart: ${JSON.stringify(restarted)}`); return; }
+  await page.goto(restarted.url);
+  await page.evaluate(value => localStorage.setItem("jouzu.ui.language", value), lang);
+  await page.reload();
+  await sleep(300);
+  await page.reload();
+  const composerBack = await textbox().waitFor({ timeout: 30_000 }).then(() => true, () => false);
+  let stuck = false;
+  for (const end = now() + 3_000; now() < end; await sleep(250)) stuck = await page.getByText(connectingWords).filter({ visible: true }).count() > 0;
+  if (!composerBack || stuck) { c.fail(`after a start interrupted by a reload the window ${stuck ? "stays on Connecting" : "shows no composer within 30 s"}`); await shot(c, "interrupted-start"); return; }
+  const after = ask();
+  await typeAndSend(after.prompt);
+  if (!await replyArrives(after.answer)) c.fail("after a start interrupted by a reload, a message got no reply within 30 s");
 });
 
 release("P2 Without a remembered session the folder's latest one opens", "U9", "When the window remembers only the folder, its most recent session opens with its whole history, tool results included.", async c => {
@@ -477,6 +531,28 @@ release("FOLD-001 A folder opened through a symlink is listed once", "U11", "A f
   const paths = JSON.stringify(listed.body ?? "");
   const both = ["real-folder", "linked-folder"].filter(name => paths.includes(name));
   if (both.length > 1) c.fail("the host keeps the folder twice, once by its real path and once through the symlink");
+  if (process.platform === "win32") {
+    // #98: one folder written two ways (the \\?\ prefix, other letter case) is one folder.
+    const same = await control("/workspace", { name: "spelled-folder" });
+    for (const path of [same.path, `\\\\?\\${same.path}`, same.path.toUpperCase()]) {
+      const adding = await host("/workspaces", { method: "POST", body: JSON.stringify({ paths: [path] }) });
+      if (adding.status !== 200) c.fail(`the host did not take ${path}: ${adding.status}`);
+    }
+    await page.reload();
+    await newSession().waitFor({ timeout: 60_000 });
+    const spelled = await sidebar().getByText(/^spelled-folder$/i).count();
+    if (spelled !== 1) { c.fail(`one folder written three ways is listed ${spelled} times (#98)`); await shot(c, "spellings"); }
+  } else if (process.platform === "linux") {
+    // #251: on a case-sensitive file system two folders that differ only in case are two folders.
+    const lower = await control("/workspace", { name: "case-folder" });
+    const upper = await control("/workspace", { name: "Case-Folder" });
+    for (const path of [lower.path, upper.path]) await host("/workspaces", { method: "POST", body: JSON.stringify({ paths: [path] }) });
+    await page.reload();
+    await newSession().waitFor({ timeout: 60_000 });
+    const listedLower = await sidebar().getByText(/^case-folder$/).count();
+    const listedUpper = await sidebar().getByText(/^Case-Folder$/).count();
+    if (listedLower !== 1 || listedUpper !== 1) { c.fail(`two folders that differ only in case are listed ${listedLower} and ${listedUpper} times (each should be listed once) (#251)`); await shot(c, "case"); }
+  } else c.note("macOS file systems usually ignore case: the #251 part runs on Linux");
 }, ["en", "ja"]);
 
 // ---- U5: sign-in ----
@@ -531,13 +607,20 @@ release("P7 A new session answers at once", "U4", "A new session in this folder 
   await chatSession();
   const since = Date.now();
   await freshSession();
+  // #143: the model asked is the one the composer shows.
+  const shownModel = await composerModel();
+  if (!shownModel) c.fail(`the new session's composer shows no model of the provider (it shows: "${(await page.locator(SEL.composer).first().innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 120)}")`);
+  const before = (await requests()).length;
   const next = ask();
-  await typeAndSend(next.prompt);
+  // #50: when the person's own message shows (recorded; no line has been decided).
+  const { own } = await sendTimed(next.prompt);
+  if (own === null) c.fail("the person's own message did not show in the conversation within 10 s");
+  else c.metric("ownMessageMs", Math.round(own));
   if (!await replyArrives(next.answer)) { c.fail("the new session got no reply within 30 s"); return; }
-  const accepted = (await marks("message.accepted", since)).at(-1);
-  const output = accepted && (await marks("message.first_output", since)).find(entry => entry.fields?.clientMessageId === accepted.fields?.clientMessageId);
-  if (!accepted || !output) { c.fail("host.log has no message.accepted / message.first_output for the message"); return; }
-  const ms = Date.parse(output.ts) - Date.parse(accepted.ts);
+  const used = (await requests()).slice(before).filter(request => request.text.includes(next.prompt)).map(request => request.model);
+  if (shownModel && used.length && used.some(model => model !== shownModel)) c.fail(`the composer shows model ${shownModel} but the provider was asked with ${[...new Set(used)].join(", ")}`);
+  const ms = await acceptedToFirstOutput(since);
+  if (ms === null) { c.fail("host.log has no message.accepted / message.first_output for the message"); return; }
   c.metric("acceptedToFirstOutputMs", ms);
   if (ms > 2_000) c.fail(`a new session took ${ms} ms from accepted to first output (gate 2 s)`);
   else if (ms > 500) c.note(`over the 0.5 s target (${ms} ms)`);
@@ -639,8 +722,22 @@ release("P28 Queued messages can be deleted, edited and kept on Stop", "U4", "A 
   const gone = "Delete me: never send this.";
   const edited = "Edit me: back to the composer.";
   const kept = "Keep me: send once after Continue.";
-  for (const item of [gone, edited, kept]) { await textbox().fill(item); await sendButton().click(); await sleep(300); }
+  // #47: the message to edit carries an image; queued during a reply, the image is accepted with it.
+  const chooser = page.getByLabel(named("chooseImages"));
+  const withImage = await chooser.count() > 0;
+  for (const item of [gone, edited, kept]) {
+    if (item === edited && withImage) {
+      await chooser.setInputFiles({ name: "square.png", mimeType: "image/png", buffer: await redSquarePng() });
+      await page.getByRole("list", { name: named("attachedImages") }).waitFor({ timeout: 10_000 }).catch(() => c.fail("an image could not be attached while a reply runs"));
+    }
+    await textbox().fill(item); await sendButton().click(); await sleep(300);
+  }
   const rowOf = text => queue().locator("li, [role='listitem'], div").filter({ hasText: text }).last();
+  if (withImage) {
+    const refused = (await problems()).filter(item => item.scope === "composer");
+    if (refused.length) c.fail(`a queued message with an image was refused: ${refused.map(item => item.text).join(" | ")}`);
+    if (!await rowOf(edited).locator("img").count()) c.fail("the queued message does not show that its image was taken with it");
+  } else c.note("the model takes no images: the image part of #47 was not checked");
   // Delete
   const remove = rowOf(gone).getByRole("button", { name: /delete|remove|削除|删除|刪除/i }).first();
   if (await remove.count()) await remove.click(); else c.fail("no delete control on a queued message");
@@ -651,7 +748,11 @@ release("P28 Queued messages can be deleted, edited and kept on Stop", "U4", "A 
     await sleep(300);
     const value = await textbox().inputValue().catch(() => "");
     if (!value.includes(edited)) c.fail(`edit did not put the text back in the composer (composer shows "${value}")`);
+    if (withImage && !await page.getByRole("list", { name: named("attachedImages") }).isVisible().catch(() => false)) c.fail("edit put the text back but not the image");
     await textbox().fill("");
+    // Take the image off again, so only the kept message is sent later.
+    const removeImage = page.getByRole("list", { name: named("attachedImages") }).getByRole("button").first();
+    if (await removeImage.count()) await removeImage.click().catch(() => {});
   } else c.fail("no edit control on a queued message");
   // Stop
   await stopButton().click({ timeout: 3_000 }).catch(() => c.fail("no Stop to press"));
@@ -701,6 +802,22 @@ release("P8 A new session while another one is running", "U4", "A new session ca
   if (!whole) c.fail("the first session's reply did not reach its end (line 40) while the other session was used");
   const own = await conversationText();
   if (own.includes(next.prompt)) c.fail("the second session's message shows in the first session");
+  // #79: two sessions change files in the same folder; each turn's summary lists only its own file.
+  await idle();
+  const stamp = now();
+  const mine = `alpha-${stamp}.txt`, theirs = `beta-${stamp}.txt`;
+  await typeAndSend(`WRITE:${mine}`);
+  if (!await replyArrives("tool finished", 30_000)) { c.fail("the first session's file-writing turn did not finish"); return; }
+  await freshSession();
+  await typeAndSend(`WRITE:${theirs}`);
+  if (!await replyArrives("tool finished", 30_000)) { c.fail("the second session's file-writing turn did not finish"); return; }
+  await idle();
+  if ((await conversationText()).includes(mine)) c.fail(`the second session lists ${mine}, a file the first session changed`);
+  await sidebar().getByText(long, { exact: false }).first().click().catch(() => {});
+  await conversation().getByText(mine, { exact: false }).first().waitFor({ timeout: 10_000 }).catch(() => {});
+  const firstText = await conversationText();
+  if (!firstText.includes(mine)) c.note(`the first session does not name ${mine} (its own file) after switching back`);
+  if (firstText.includes(theirs)) c.fail(`the first session lists ${theirs}, a file the second session changed`);
 });
 
 release("P9 Switching away and back shows the reply as it was live", "U4", "Switching to another session and back, while a reply runs and after it ended, shows the same tool calls and results as live, never \"Unsupported content\".", async c => {
@@ -895,6 +1012,26 @@ release("IMG-001 The image tool with a paid account and with ChatGPT", "U10", "W
     await signInWith({ shisa: { type: "api_key", key: process.env.JOUZU_QA_SHISA_KEY } }, { provider: "shisa" });
     const made = await askImage(c, "IMAGE:shisa draw a red circle");
     if (!made.found || made.error || !made.images) c.fail(`with the paid Shisa.AI account no image was made: ${made.found ? `"${made.text.slice(0, 200)}"` : "the tool never ran"}`);
+    // O3 (1.1.5-rc.3): with image generation switched off in Settings > Tools the image tool is never called.
+    const enable = { en: "Enable image generation", ja: "画像生成を有効にする" }[lang];
+    const tools = await openSettings({ en: "Tools", ja: "ツール" }[lang]);
+    const toggle = tools.getByRole("switch", { name: enable }).first();
+    if (!await toggle.waitFor({ timeout: 60_000 }).then(() => true, () => false)) c.fail(`Settings > Tools has no "${enable}" switch with the paid account`);
+    else {
+      if (await toggle.getAttribute("aria-checked") === "true") await toggle.click();
+      const off = await toggle.getAttribute("aria-checked").catch(() => null);
+      await page.keyboard.press("Escape");
+      if (off !== "false") c.fail(`the "${enable}" switch did not turn off (aria-checked ${off})`);
+      else {
+        const asked = await askImage(c, "IMAGE:shisa draw a red circle");
+        if (asked.found) c.fail(`with image generation switched off the image tool was still called (O3): "${asked.text.slice(0, 160)}"`);
+      }
+      // Back on, as the person had it.
+      const again = await openSettings({ en: "Tools", ja: "ツール" }[lang]);
+      const back = again.getByRole("switch", { name: enable }).first();
+      if (await back.getAttribute("aria-checked").catch(() => null) === "false") await back.click().catch(() => {});
+      await page.keyboard.press("Escape");
+    }
   }
   if (process.env.JOUZU_QA_CHATGPT_AUTH) {
     let entry = null;
@@ -991,6 +1128,23 @@ release("P6 A very large old session opens and answers", "U9", "The history of a
   if (shown === null) { c.fail("the large session's latest history did not show within 30 s"); await shot(c, "no-history"); return; }
   c.metric("sessionHistoryMs", shown);
   if (shown > 1_000) c.note(`history took ${shown} ms (proposed line 1 s, not decided)`);
+  // #20: the person can go back to the session's first message.
+  const firstMessage = conversation().getByText("Large old session", { exact: true }).first();
+  const backStart = now();
+  let reached = false;
+  for (const until = now() + 90_000; now() < until && !reached; await sleep(500)) {
+    if (await firstMessage.isVisible().catch(() => false)) { reached = true; break; }
+    const loadEarlier = conversation().getByRole("button", { name: /^(Load earlier messages|以前のメッセージを読み込む)$/ }).first();
+    if (await loadEarlier.isVisible().catch(() => false)) await loadEarlier.click().catch(() => {});
+    await page.evaluate(selector => {
+      const root = document.querySelector(selector);
+      const scrollers = [root, ...root.querySelectorAll("*"), ...(() => { const up = []; for (let node = root?.parentElement; node; node = node.parentElement) up.push(node); return up; })()]
+        .filter(node => node && node.scrollHeight > node.clientHeight + 10 && /auto|scroll/.test(getComputedStyle(node).overflowY));
+      for (const node of scrollers) node.scrollTop = 0;
+    }, SEL.conversation).catch(() => {});
+  }
+  if (reached) c.metric("scrollToFirstMessageMs", now() - backStart);
+  else { c.fail("the large session's first message could not be reached by scrolling up within 90 s (#20)"); await shot(c, "first-message"); }
   // The window must answer while the session is attached: the longest gap between two answers of the page.
   let longest = 0;
   let polling = true;
@@ -1070,12 +1224,34 @@ release("P15 Thirty open sessions still work", "U4", "With 30 sessions, the list
   const stuck = [];
   for (const item of made) if (await rowState(item.prompt) === "running") stuck.push(item.prompt);
   if (stuck.length) c.fail(`${stuck.length} finished sessions still show as running`);
+  // #93: how many runtimes the host keeps for 30 sessions (recorded; no line has been decided).
+  c.metric("runtimesAfter30Sessions", ((await worldGet("/state")).runtimes ?? []).length);
+  // #19: with many folders the default workspace is still in view in the sidebar.
+  for (let k = 1; k <= 15; k += 1) {
+    const folder = await control("/workspace", { name: `folder-${String(k).padStart(2, "0")}` });
+    if (folder.path) await host("/workspaces", { method: "POST", body: JSON.stringify({ paths: [folder.path] }) });
+  }
+  await page.reload();
+  await newSession().waitFor({ timeout: 60_000 }).catch(() => {});
+  await sleep(1_000);
+  const defaultRow = sidebar().getByText(/^(Default workspace|既定のワークスペース)$/).first();
+  const inView = await defaultRow.evaluate(element => {
+    const box = element.getBoundingClientRect();
+    let clip = { top: 0, bottom: innerHeight };
+    for (let node = element.parentElement; node; node = node.parentElement) {
+      if (/auto|scroll|hidden/.test(getComputedStyle(node).overflowY)) { const r = node.getBoundingClientRect(); clip = { top: Math.max(clip.top, r.top), bottom: Math.min(clip.bottom, r.bottom) }; }
+    }
+    return box.height > 0 && box.top >= clip.top - 1 && box.bottom <= clip.bottom + 1;
+  }).catch(() => null);
+  if (inView === null) { c.fail("with 16 folders the default workspace is not in the sidebar (#19)"); await shot(c, "default-workspace"); }
+  else if (!inView) { c.fail("with 16 folders the default workspace is scrolled out of the sidebar's view (#19)"); await shot(c, "default-workspace"); }
 });
 
 release("P16 Reloading the window ten times and quitting leaves nothing behind", "U4", "After ten window reloads the app works and no runtime piles up; when the person quits, the host and every runtime it started end.", async c => {
   await chatSession();
   await sleep(2_000);
   const start = await worldGet("/state");
+  const filesBefore = await sessionFiles();
   c.metric("processCount.start", start.runtimes.length);
   if (start.handles !== null) c.metric("handleCount.start", start.handles);
   const counts = [];
@@ -1093,6 +1269,14 @@ release("P16 Reloading the window ten times and quitting leaves nothing behind",
   await sleep(3_000);
   const after = await worldGet("/state");
   c.metric("processCount.after", after.runtimes.length);
+  // #92: reloads leave no empty session files (a file with no message in it) behind.
+  const empty = [];
+  for (const name of Object.keys(await sessionFiles()).filter(name => !(name in filesBefore))) {
+    const file = await worldGet("/file", { path: `data/state/sessions/${name}` });
+    if (!/"type"\s*:\s*"message"/.test(file.text ?? "")) empty.push(name);
+  }
+  c.metric("emptySessionFilesAfterReloads", empty.length);
+  if (empty.length) c.fail(`ten reloads left ${empty.length} empty session files (#92): ${empty.slice(0, 3).join(", ")}`);
   if (after.handles !== null) c.metric("handleCount.after", after.handles);
   // Piling up: the count still rising over the last reloads (a pool that fills and stays is recorded).
   if (counts[9] > counts[6]) c.fail(`runtimes pile up with reloads: ${counts.join(", ")}`);
@@ -1120,9 +1304,12 @@ release("P24 The status line says what the reply is doing", "U4", "While a reply
   await freshSession();
   await typeAndSend("PHASES show every phase");
   const seen = new Set();
+  const samples = new Set();
   const bare = [];
   for (const until = now() + 40_000; now() < until; await sleep(150)) {
-    for (const text of await statusWords()) {
+    const sample = await statusWords();
+    if (sample.length) samples.add(sample.join(" | "));
+    for (const text of sample) {
       seen.add(text);
       if (text === PHASE.working) bare.push(text);
     }
@@ -1140,6 +1327,12 @@ release("P24 The status line says what the reply is doing", "U4", "While a reply
   else if (!words.some(text => text.includes(PHASE.tool) && /\d+:\d{2}/.test(text))) c.fail("the running tool was shown without how long");
   if (!has(PHASE.writing)) c.fail("the status line never said the reply was being written");
   if (bare.length) c.fail(`the status line showed a bare "${PHASE.working}" ${bare.length} times`);
+  // #266: one status line shows one timer, in one format.
+  const timers = [...samples].map(text => ({ text, times: text.match(/\b\d{1,2}:\d{2}\b/g) ?? [] }));
+  const doubled = timers.filter(item => item.times.length > 1);
+  if (doubled.length) c.fail(`the status shows two timers at once: "${doubled[0].text}"`);
+  const formats = new Set(timers.flatMap(item => item.times.map(time => (time.split(":")[0].length === 2 ? "00:00" : "0:00"))));
+  if (formats.size > 1) c.fail(`the status line's timers use different formats (${[...formats].join(" and ")})`);
   if (!await conversation().getByText("phases done", { exact: false }).count()) c.fail("the reply did not reach its end within 40 s");
 });
 

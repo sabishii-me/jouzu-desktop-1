@@ -69,7 +69,7 @@ Generated from release-checks/cases/*.yaml by `node harness/run/catalog.mjs --ta
 | REG-205 | #205 #168 | Settings show no dirty build and no launcher | U8 | low | all | en, ja | automated (abnormal-playbook.mjs) |
 | REG-208 | #208 | Commit marking can be switched on and kept | U8 | low | all | en | automated (abnormal-playbook.mjs) |
 | REG-026 | #26 | Settings stay open when clicking beside them | U8 | low | all | en | automated (abnormal-playbook.mjs) |
-| FOLD-001 | C-mac-239 #239 | A folder opened through a symlink is listed once | U11 | medium | macos, linux | en, ja | automated (release-playbook.mjs) |
+| FOLD-001 | C-mac-239 #239 | A folder opened through a symlink is listed once | U11 | medium | all | en, ja | automated (release-playbook.mjs) |
 | SEC-001 | #130 | The host token is in no file | U12 | high | all | en | automated (abnormal-playbook.mjs) |
 
 ## abnormal (27)
@@ -113,6 +113,8 @@ A new session in this folder can be used at once.
 | # | Do | Expect |
 |---|---|---|
 | 1 | Open a new session and send a message. | From the host taking the message to the reply's first output is under 2 s. |
+| 2 | Look at the composer's model and the model the request went to. | The model asked is the one the composer shows. |
+| 3 | Send. | The person's own message appears at once (the time is recorded). |
 
 Limit: message.accepted to message.first_output: fail above 2 s, target 0.5 s (set by product owner 2026-11-13)
 
@@ -123,6 +125,7 @@ A new session can be opened while another reply runs; the running one is not aff
 | # | Do | Expect |
 |---|---|---|
 | 1 | Start a long reply; open a new session and send there. | Both replies arrive; both rows show their state. |
+| 2 | In two sessions at once, ask each to write its own file (WRITE:alpha, WRITE:beta). | Each session's "files changed" lists only its own file. |
 
 ### CHAT-003 Stop while a tool runs
 
@@ -177,6 +180,7 @@ While a reply runs, the status line says what is happening (waiting for the mode
 | # | Do | Expect |
 |---|---|---|
 | 1 | Send a message whose reply thinks, runs a tool and writes. | Each phase is named on the status line. |
+| 2 | Read the status line while the reply runs. | It shows one timer in one format. |
 
 ### CHAT-008 Automatic retry and context compaction are shown
 
@@ -216,6 +220,7 @@ A deleted queued message is never sent; Edit puts its text and image back in the
 | 1 | Queue three messages during a long reply; delete one; edit one. | The deleted one is gone; the edited one is back in the composer. |
 | 2 | Press Stop. | The rest wait with Continue and Discard; no error shows. |
 | 3 | Press Continue. | Each waiting message is sent once; the deleted one never. |
+| 4 | Queue a message with an image, then edit it. | The image is accepted in the queue and is still there when editing. |
 
 ### CHAT-012 TextGuard per session (on, strict, off)
 
@@ -248,6 +253,7 @@ The baseline for every layout check. Starting and ending a normal turn does not 
 | # | Do | Expect |
 |---|---|---|
 | 1 | Send a message with a long reply and watch the layout. | The composer and conversation keep their place and size. |
+| 2 | With the sidebar hidden, send and wait for the reply. | The sidebar does not open by itself. |
 
 ### CHAT-016 Stop right after Send
 
@@ -321,6 +327,8 @@ No floating notice or pop-up at the top; a session's notices appear in one place
 | # | Do | Expect |
 |---|---|---|
 | 1 | At the end of every case, look at the whole window. | No floating notice; no raw technical text as a main sentence. |
+| 2 | In a non-English UI, read the main sentences on screen. | None is in English. |
+| 3 | Measure the page width. | The page never scrolls sideways. |
 
 ### INST-001 A new user's first run
 
@@ -393,6 +401,7 @@ Data: The real QA update feed (the feed is compiled into the app; there is no ad
 | 2 | Install it. | The app restarts on the new version by itself. |
 | 3 | Open the sessions, Settings and the model list. | Sessions, the changed setting and the sign-in are all there. |
 | 4 | Send a message in an old session. | A reply arrives. |
+| 5 | Read the release notes (What's new) of the offer. | No item is cut mid-sentence. |
 
 Limit: installer to new window: none decided; recorded only (set by nobody decided)
 
@@ -415,6 +424,7 @@ After an update Settings > System shows the release commit (not dirty), and unin
 |---|---|---|
 | 1 | After UPD-001 or UPD-002, open Settings > System. | The commit has no "-dirty". |
 | 2 | Uninstall silently. | The data folder is kept. |
+| 3 | List the package files in the install folder after the update. | No icon of another environment is left from an earlier package. |
 
 ### UPD-004 The app ends for an update while a reply runs
 
@@ -437,6 +447,7 @@ Moving from the release channel to the QA channel and back keeps every session a
 |---|---|---|
 | 1 | Switch to the QA channel and update. | Data is complete. |
 | 2 | Switch back to the release channel and update. | Data is complete. |
+| 3 | On the Stable channel, look at the offer of the older build. | It is offered only as Install Stable, never as Update and restart. |
 
 ### PROV-001 Provider rejects the key while sending
 
@@ -594,6 +605,8 @@ Data: Fixture model (arithmetic questions with known answers).
 | 1 | Open a new session and send a message. | The reply arrives. |
 | 2 | Close the app and open it again. | When loading ends the same session is shown with its history and title, within 30 s. |
 | 3 | Send the next message at once. | The reply arrives within 30 s. |
+| 4 | Right after the cold start, send the first message in a new session. | The first reply arrives (its time is recorded on the same line as CHAT-001). |
+| 5 | Reload the window twice while it is still starting. | The window does not stay on Connecting; the session list and composer come back. |
 
 ### START-002 Without a remembered session the folder's latest one opens
 
@@ -641,6 +654,7 @@ Before: A saved session of 20 MB or more (a generated one, never a person's real
 |---|---|---|
 | 1 | Click the large session. | Its history is readable at once. |
 | 2 | Send a message. | The window stays responsive; the status shows starting, then the reply arrives. |
+| 3 | Scroll the large session up to its first message (Load earlier messages where offered). | The first message is reached. |
 
 Limit: click to history: 1 s regardless of file size (set by proposed, not decided)
 
@@ -672,6 +686,8 @@ With 30 sessions open, switching, sending and states still work (the lower bound
 |---|---|---|
 | 1 | Open 30 sessions, each with one message. | All listed with their states. |
 | 2 | Switch between them and send in several. | Switching and replies work. |
+| 3 | Add 15 folders. | The default workspace stays in the sidebar. |
+| 4 | Count the runtimes running. | The number is recorded. |
 
 ### SESS-007 Reloading the window ten times and quitting leaves nothing behind
 
@@ -681,6 +697,7 @@ After ten window reloads and quitting, no runtime is left and handle counts are 
 |---|---|---|
 | 1 | Reload the window ten times. | The app works after each. |
 | 2 | Quit. | No runtime process is left; handles back at the baseline. |
+| 3 | Compare the session files before and after the reloads. | No extra empty session file was made. |
 
 Limit: processes left 15 s after quitting: none (set by release playbook P16)
 
@@ -705,6 +722,7 @@ Before: The world's saved sessions in an older format, cut off mid-line, with an
 |---|---|---|
 | 1 | Open each damaged session. | Its history or one plain reason shows; no spinner stays. |
 | 2 | Open a new session and send. | The reply arrives. |
+| 3 | Open an old and a damaged session and wait. | The sidebar does not turn them Failed, and a message can be sent. |
 
 ### REG-233 Opening a saved session does not show it as Running
 
@@ -744,6 +762,7 @@ Before: A saved session whose folder no longer exists.
 | # | Do | Expect |
 |---|---|---|
 | 1 | Click it. | It says its folder is gone; no Restart session; no runtime starts. |
+| 2 | Look at the message of the session whose folder was deleted. | It shows no full path and offers an action. |
 
 ### REG-119 An image in a sent message stays after switching sessions
 
@@ -772,6 +791,7 @@ Before: settings.json made read-only for this user (the case runs as a normal us
 |---|---|---|
 | 1 | Change a setting that is saved in settings.json. | The card says it was not saved, in plain words; nothing moves. |
 | 2 | Make the file writable again; send a message. | The reply arrives. |
+| 3 | When the save failure is shown, compare the panel content's position. | The content is not pushed down. |
 
 ### SET-003 Missing tools.json
 
@@ -782,6 +802,7 @@ Before: data/agent/tools.json removed.
 | # | Do | Expect |
 |---|---|---|
 | 1 | Open Settings > Tools. | The page shows normally. |
+| 2 | Open Settings > Tools with a custom data home. | The Tools page opens. |
 
 ### REG-173 An environment change reaches the open session
 
@@ -802,6 +823,7 @@ Remove connection deletes the provider and its key; it leaves the list at once.
 | # | Do | Expect |
 |---|---|---|
 | 1 | Settings > Model providers > the extra connection > Remove connection. | It leaves the list at once and stays gone after reopening Settings. |
+| 2 | Change the provider while sessions are open, then open the model menu in an open session. | The open session offers the changed provider's models. |
 
 ### REG-205 Settings show no dirty build and no launcher
 
@@ -836,6 +858,8 @@ Opening a folder by its real path and through a symlink lists it once.
 | # | Do | Expect |
 |---|---|---|
 | 1 | Open a folder by its real path, then through a symlink to it. | The sidebar lists it once. |
+| 2 | Windows: add one folder written three ways (plain, \\?\ prefix, other letter case). | It is listed once. |
+| 3 | Linux: add two folders that differ only in case. | Each is listed once. |
 
 ### INPUT-001 Very long message (300 KB)
 
@@ -907,6 +931,7 @@ Data: Runner secrets JOUZU_QA_SHISA_KEY (paid Shisa.AI QA account) and JOUZU_QA_
 | 1 | Ask for an image in en and in ja. | An image is made each time. |
 | 2 | Choose the other provider and ask again. | An image is made. |
 | 3 | Use a key that is not valid. | A clear message says what is wrong, and the tool's row shows it failed. |
+| 4 | With the paid account, switch off Enable image generation in Settings > Tools and ask for an image. | The image tool is not called. |
 
 Limit: QA account credentials: harness gap: no QA credential store yet; the valid-key and ChatGPT steps need a dedicated QA environment in CI with its own QA accounts (proposed QA CI design, awaiting the product owner) (set by harness)
 

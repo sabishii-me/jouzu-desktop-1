@@ -262,6 +262,14 @@ export function startFixtureServer(port = 0) {
         response.end('data: [DONE]\n\n');
         return;
       }
+      // WRITE:<file>: one write tool call that creates <file> in the workspace (a turn that changes a file).
+      const write = /WRITE:(\S+)/u.exec(text);
+      if (write && messages.at(-1)?.role !== 'tool') {
+        chunk({ tool_calls: [{ index: 0, id: `fixture-write-${write[1]}`, type: 'function', function: { name: 'write', arguments: JSON.stringify({ path: write[1], content: `written by the fixture for ${write[1]}\n` }) } }] });
+        chunk({}, 'tool_calls');
+        response.end('data: [DONE]\n\n');
+        return;
+      }
       if (text.includes('TOOL') && !messages.some(message => message.role === 'tool')) {
         chunk({ tool_calls: [{ index: 0, id: 'fixture-call-1', type: 'function', function: { name: 'read', arguments: JSON.stringify({ path: /TOOL:(\S+)/u.exec(text)?.[1] ?? process.env.JOUZU_FIXTURE_FILE ?? 'README.md' }) } }] });
         chunk({}, 'tool_calls');

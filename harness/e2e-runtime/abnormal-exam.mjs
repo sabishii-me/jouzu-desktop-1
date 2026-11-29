@@ -505,6 +505,20 @@ function worldServer(stack) {
             return reply({ version: installedVersion(), exe, to: process.env.ABN_UPDATE_TO ?? null });
           }
           if (url.pathname === '/update/state') return reply({ version: installedVersion(), processes: appProcesses(paths.install), to: process.env.ABN_UPDATE_TO ?? null });
+          if (url.pathname === '/update/files') {
+            // The package's own files in the install folder, as relative paths (app, runtime, updates and data are not the package's).
+            const files = [];
+            const walk = (dir, rel) => {
+              for (const name of readdirSync(dir)) {
+                if (!rel && ['app', 'runtime', 'updates', 'data'].includes(name.toLowerCase())) continue;
+                const full = join(dir, name), path = rel ? `${rel}/${name}` : name;
+                if (statSync(full).isDirectory()) walk(full, path); else files.push(path);
+                if (files.length >= 5000) return;
+              }
+            };
+            if (existsSync(paths.install)) walk(paths.install, '');
+            return reply({ files });
+          }
           if (url.pathname === '/update/start') { startInstalled(paths, appEnv(), input.port, stack.paths.workspace); return reply({ ok: true }); }
           if (url.pathname === '/update/quit') { const ended = endAppProcesses(paths.install); return reply({ ended, left: appProcesses(paths.install) }); }
           if (url.pathname === '/update/uninstall') {

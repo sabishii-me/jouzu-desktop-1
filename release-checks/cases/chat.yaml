@@ -12,6 +12,10 @@
   steps:
     - do: Open a new session and send a message.
       expect: From the host taking the message to the reply's first output is under 2 s.
+    - do: "Look at the composer's model and the model the request went to."
+      expect: "The model asked is the one the composer shows."
+    - do: "Send."
+      expect: "The person's own message appears at once (the time is recorded)."
   limits:
     - { what: message.accepted to message.first_output, line: "fail above 2 s, target 0.5 s", by: product owner 2026-11-13 }
   measures: [acceptedToFirstOutputMs]
@@ -19,6 +23,7 @@
   automation:
     status: automated
     impl: { file: release-playbook.mjs, case: P7 A new session answers at once }
+  links: ["#143", "#50"]
   added: 1.1.5
 
 - id: CHAT-002
@@ -34,10 +39,13 @@
   steps:
     - do: Start a long reply; open a new session and send there.
       expect: Both replies arrive; both rows show their state.
+    - do: "In two sessions at once, ask each to write its own file (WRITE:alpha, WRITE:beta)."
+      expect: "Each session's \"files changed\" lists only its own file."
   languages: [en, ja]
   automation:
     status: automated
     impl: { file: release-playbook.mjs, case: P8 A new session while another one is running }
+  links: ["#79"]
   added: 1.1.5
 
 - id: CHAT-003
@@ -150,10 +158,13 @@
   steps:
     - do: Send a message whose reply thinks, runs a tool and writes.
       expect: Each phase is named on the status line.
+    - do: "Read the status line while the reply runs."
+      expect: "It shows one timer in one format."
   languages: [en, ja]
   automation:
     status: automated
     impl: { file: release-playbook.mjs, case: P24 The status line says what the reply is doing }
+  links: ["#266"]
   added: 1.1.5
 
 - id: CHAT-008
@@ -238,10 +249,13 @@
       expect: The rest wait with Continue and Discard; no error shows.
     - do: Press Continue.
       expect: Each waiting message is sent once; the deleted one never.
+    - do: "Queue a message with an image, then edit it."
+      expect: "The image is accepted in the queue and is still there when editing."
   languages: [en, ja]
   automation:
     status: automated
     impl: { file: release-playbook.mjs, case: "P28 Queued messages can be deleted, edited and kept on Stop" }
+  links: ["#47"]
   added: 1.1.5
 
 - id: CHAT-012
@@ -307,10 +321,13 @@
   steps:
     - do: Send a message with a long reply and watch the layout.
       expect: The composer and conversation keep their place and size.
+    - do: "With the sidebar hidden, send and wait for the reply."
+      expect: "The sidebar does not open by itself."
   languages: [en]
   automation:
     status: automated
     impl: { file: abnormal-playbook.mjs, case: Nothing moves while a reply runs }
+  links: ["#30"]
 
 - id: CHAT-016
   title: Stop right after Send
@@ -454,9 +471,14 @@
   steps:
     - do: At the end of every case, look at the whole window.
       expect: No floating notice; no raw technical text as a main sentence.
+    - do: "In a non-English UI, read the main sentences on screen."
+      expect: "None is in English."
+    - do: "Measure the page width."
+      expect: "The page never scrolls sideways."
   languages: [en, ja]
   automation:
     status: automated
     impl: { file: release-playbook.mjs, check: endCheck }
     note: Not a case of its own. Every release-playbook case runs this end check; abnormal cases run the same judgements (judgeShown).
+  links: ["#100", "#167", "#113"]
   added: 1.1.5

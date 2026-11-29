@@ -17,11 +17,16 @@
       expect: When loading ends the same session is shown with its history and title, within 30 s.
     - do: Send the next message at once.
       expect: The reply arrives within 30 s.
+    - do: "Right after the cold start, send the first message in a new session."
+      expect: "The first reply arrives (its time is recorded on the same line as CHAT-001)."
+    - do: "Reload the window twice while it is still starting."
+      expect: "The window does not stay on Connecting; the session list and composer come back."
   measures: [openToHistoryMs, hostStartToLoadingReadyMs]
   languages: [en, ja]
   automation:
     status: automated
     impl: { file: release-playbook.mjs, case: P1 Cold start opens the last session }
+  links: ["#29", "#236", "#73"]
   added: 1.1.5
 
 - id: START-002
@@ -115,6 +120,8 @@
       expect: Its history is readable at once.
     - do: Send a message.
       expect: The window stays responsive; the status shows starting, then the reply arrives.
+    - do: "Scroll the large session up to its first message (Load earlier messages where offered)."
+      expect: "The first message is reached."
   limits:
     - { what: click to history, line: 1 s regardless of file size, by: "proposed, not decided" }
     - { what: window not answering while the session starts, line: none decided; recorded only, by: nobody decided }
@@ -123,6 +130,7 @@
   automation:
     status: automated
     impl: { file: release-playbook.mjs, case: P6 A very large old session opens and answers }
+  links: ["#20"]
   added: 1.1.5
 
 - id: SESS-004
@@ -185,11 +193,16 @@
       expect: All listed with their states.
     - do: Switch between them and send in several.
       expect: Switching and replies work.
+    - do: "Add 15 folders."
+      expect: "The default workspace stays in the sidebar."
+    - do: "Count the runtimes running."
+      expect: "The number is recorded."
   measures: [switchMs, firstOutputMs]
   languages: [en, ja]
   automation:
     status: automated
     impl: { file: release-playbook.mjs, case: P15 Thirty open sessions still work }
+  links: ["#19", "#93"]
   added: 1.1.5
 
 - id: SESS-007
@@ -207,6 +220,8 @@
       expect: The app works after each.
     - do: Quit.
       expect: No runtime process is left; handles back at the baseline.
+    - do: "Compare the session files before and after the reloads."
+      expect: "No extra empty session file was made."
   limits:
     - { what: processes left 15 s after quitting, line: none, by: release playbook P16 }
     - { what: host handles after ten reloads, line: none decided; recorded only, by: nobody decided }
@@ -215,6 +230,7 @@
   automation:
     status: automated
     impl: { file: release-playbook.mjs, case: P16 Reloading the window ten times and quitting leaves nothing behind }
+  links: ["#92"]
   added: 1.1.5
 
 - id: SESS-008
@@ -254,10 +270,13 @@
       expect: Its history or one plain reason shows; no spinner stays.
     - do: Open a new session and send.
       expect: The reply arrives.
+    - do: "Open an old and a damaged session and wait."
+      expect: "The sidebar does not turn them Failed, and a message can be sent."
   languages: [en, ja]
   automation:
     status: automated
     impl: { file: abnormal-playbook.mjs, case: Old and damaged saved sessions }
+  links: ["#264"]
 
 - id: REG-233
   legacy: ["#233"]
@@ -337,11 +356,13 @@
   steps:
     - do: Click it.
       expect: It says its folder is gone; no Restart session; no runtime starts.
+    - do: "Look at the message of the session whose folder was deleted."
+      expect: "It shows no full path and offers an action."
   languages: [en, ja]
   automation:
     status: automated
     impl: { file: abnormal-playbook.mjs, case: "#174 A session whose folder was deleted" }
-  links: ["#174"]
+  links: ["#174", "#267"]
 
 - id: REG-119
   legacy: ["#119"]

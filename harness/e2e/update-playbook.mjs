@@ -125,6 +125,13 @@ async function updateInApp(c, channel, expect) {
   const offered = await row.getByText(expect, { exact: false }).first().waitFor({ timeout: 90_000 }).then(() => true, () => false);
   if (!offered) { c.fail(`the ${channel} feed did not offer ${expect} within 90 s (the row shows: "${(await row.innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 200)}")`); await shot(c, `no-offer-${channel}`); return false; }
   const action = channel === "qa" ? W.update : W.installOlder;
+  // #206: the release notes ("What's new") are shown whole; an item that starts in lowercase was cut mid-sentence.
+  const notes = (await row.locator("li").allInnerTexts().catch(() => [])).map(text => text.trim()).filter(Boolean);
+  c.note(`${channel} offer: ${notes.length} release-note items`);
+  const cut = notes.filter(text => /^[a-z]/.test(text));
+  if (cut.length) c.fail(`the release notes of the ${channel} offer are cut mid-sentence (#206): ${cut.slice(0, 3).map(text => `"${text.slice(0, 60)}"`).join(", ")}`);
+  // #176: an older Stable build is offered only as "Install Stable", never as an update.
+  if (channel === "stable" && await row.getByRole("button", { name: W.update, exact: false }).count()) c.fail(`the older Stable build ${expect} is offered as "${W.update}" (#176); it must only be offered as "${W.installOlder}"`);
   await row.getByRole("button", { name: action, exact: false }).first().click();
   const confirm = page.getByRole("dialog").filter({ hasText: action }).last();
   await confirm.getByRole("button", { name: action, exact: true }).last().click().catch(() => {});
@@ -217,6 +224,12 @@ add("UPD-003 The install folder after an update is clean", "After an update Sett
   const shown = await desktopVersion();
   c.note(`Settings > System: ${shown.slice(0, 160)}`);
   if (/-dirty/.test(shown)) c.fail(`the version line names a dirty build: "${shown.slice(0, 160)}"`);
+  // #207: the install folder holds only what this package ships; no icon of another environment stays from an earlier package.
+  const { files = [] } = await worldGet("/update/files");
+  const icons = files.filter(path => /\.ico$/i.test(path));
+  c.note(`install folder: ${files.length} package files; icons: ${icons.join(", ") || "none"}`);
+  const foreign = icons.filter(path => /jouzu-(qa|stable|dev|beta|release)\.ico$/i.test(path));
+  if (foreign.length) c.fail(`the install folder still holds an environment's icon from an earlier package (#207): ${foreign.join(", ")}`);
   await browser?.close().catch(() => {});
   await control("/update/quit");
   const removed = await control("/update/uninstall");

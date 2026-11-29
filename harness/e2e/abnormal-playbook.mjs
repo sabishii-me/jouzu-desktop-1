@@ -402,6 +402,21 @@ add("Nothing moves while a reply runs", "The baseline for every layout check her
   judgeLayout(c, before, during);
   await idle(30_000);
   judgeLayout(c, before, await layout());
+  // #30: the workspaces sidebar, once hidden by the person, stays hidden while a reply runs and after it.
+  const toggle = page.getByRole("button", { name: /^(Hide workspaces|Show workspaces|ワークスペースを隠す|ワークスペースを表示)$/ }).first();
+  if (!await toggle.count()) { c.fail("no button to hide the workspaces sidebar"); return; }
+  if (await toggle.getAttribute("aria-expanded") !== "false") await toggle.click();
+  if (await toggle.getAttribute("aria-expanded") !== "false") { c.fail("the workspaces sidebar could not be hidden"); return; }
+  await typeAndSend("LONG reply with the sidebar hidden");
+  let opened = false;
+  for (const end = now() + 40_000; now() < end && !opened; await sleep(250)) {
+    opened = await toggle.getAttribute("aria-expanded").catch(() => null) === "true";
+    if (await conversation().getByText("line 40", { exact: false }).count() && await idle(500)) break;
+  }
+  if (opened) c.fail("the workspaces sidebar opened by itself while a reply ran (#30)");
+  await idle(30_000);
+  if (!opened && await toggle.getAttribute("aria-expanded").catch(() => null) === "true") c.fail("the workspaces sidebar opened by itself when the reply ended (#30)");
+  if (await toggle.getAttribute("aria-expanded").catch(() => null) === "false") await toggle.click().catch(() => {});
 }, { langs: ["en"] });
 
 // ---- Stop at every stage ----
@@ -694,6 +709,7 @@ add("Settings file cannot be written", "When a setting cannot be saved, that car
     }
     const model = dialog.getByRole("combobox", { name: named("defaultModel") }).first();
     if (!await model.count()) { c.fail("no default model control found for the provider"); await page.keyboard.press("Escape"); return; }
+    const modelTop = (await model.boundingBox())?.y ?? null;
     await model.click();
     await page.getByRole("option", { name: /second/i }).first().click();
     // Only a problem on the settings card counts: a line left by an earlier case elsewhere
@@ -708,6 +724,9 @@ add("Settings file cannot be written", "When a setting cannot be saved, that car
       c.fail("a save that cannot be written showed nothing on the settings card");
     } else {
       judgeShown(c, shown, { scope: "settings", before, after: await layout() });
+      // #147: the problem does not push the panel's content down.
+      const movedTop = (await model.boundingBox().catch(() => null))?.y ?? null;
+      if (modelTop !== null && movedTop !== null && Math.abs(movedTop - modelTop) > 2) c.fail(`showing the save failure moved the panel's content by ${Math.round(movedTop - modelTop)} px (#147)`);
       // #167: Details carry what the system said, not a fixed sentence guessing the cause.
       for (const summary of await dialog.locator("details:not([open]) > summary").all()) await summary.click().catch(() => {});
       const details = await dialog.innerText().catch(() => "");
@@ -736,6 +755,10 @@ add("Missing tools.json", "A data folder without tools settings opens the Tools 
   const words = (await panel.count()) ? await panel.innerText().catch(() => "") : "";
   const shown = (await problems()).filter(item => item.scope === "settings" && (!words || words.includes(item.text)));
   if (shown.length) c.fail(`the Tools page shows a problem: ${shown.map(item => item.text).join(" | ")}`);
+  // #163: the exam's data home is never the default one (the host is given its own --runtime-home),
+  // so this is the Tools page with a custom data home: it must list its tools, not fail to find the runtime's package.
+  if (!words.trim()) c.fail("the Tools page is empty");
+  if (/could not be found|見つかりません|找不到/i.test(words)) c.fail(`the Tools page cannot find a runtime package with a custom data home (#163): "${words.replace(/\s+/g, " ").slice(0, 160)}"`);
   if (!await dialog.isVisible()) c.fail("the settings window closed");
   await page.keyboard.press("Escape");
 }, { langs: ["en"] });
@@ -761,6 +784,18 @@ add("Old and damaged saved sessions", "Sessions written by earlier versions, hal
     if (shown.length) judgeShown(c, shown, { scope: ["composer", "reply", "page"], before, after: await layout() });
     await judgeNoEndlessWait(c, 1_000);
   }
+  // #264: a saved session that opened normally stays usable: after a while its row is not
+  // marked Failed, no "could not open" problem appears, and a message in it is answered.
+  const old = "Session from an older version";
+  await page.getByText(old, { exact: false }).first().click().catch(() => {});
+  await sleep(8_000);
+  const state = await rowState(old);
+  if (state === "failed") c.fail(`"${old}" opened, then its row turned Failed (#264)`);
+  const late = await problems();
+  if (late.length) c.fail(`"${old}" opened, then a problem appeared: ${late.map(item => item.text).join(" | ")} (#264)`);
+  const inOld = ask();
+  await typeAndSend(inOld.prompt);
+  if (!await replyArrives(inOld.answer)) c.fail(`a message sent in "${old}" got no reply (#264)`);
   await freshSession();
   const next = ask();
   await typeAndSend(next.prompt);
@@ -964,6 +999,19 @@ add("#173 An environment change reaches the open session", "A variable changed i
 }, { langs: ["en"] });
 
 add("#171 A custom connection can be removed", "Remove connection deletes the provider and its key; it leaves the list at once.", async c => {
+  // #144: a session already open when the provider is removed no longer offers its model.
+  await chatSession();
+  const modelButton = () => page.getByRole("button", { name: { en: "Model", ja: "モデル" }[lang] ?? "Model", exact: true }).first();
+  const offered = async () => {
+    if (!await modelButton().isVisible().catch(() => false)) return null;
+    await modelButton().click();
+    await page.getByRole("menuitemradio").first().waitFor({ timeout: 10_000 }).catch(() => {});
+    const list = await page.getByRole("menuitemradio").allInnerTexts();
+    await page.keyboard.press("Escape");
+    return list.map(text => text.replace(/\s+/g, " ").trim());
+  };
+  const offeredBefore = await offered();
+  if (offeredBefore && !offeredBefore.some(text => /Extra model/.test(text))) c.note("the open session did not offer the custom provider's model before it was removed");
   const dialog = await openSettings(named("providers"));
   const row = dialog.getByRole("button", { name: /^extra\b/i }).first();
   if (!await row.count()) { c.fail("the custom connection \"extra\" is not listed"); await page.keyboard.press("Escape"); return; }
@@ -991,6 +1039,10 @@ add("#171 A custom connection can be removed", "Remove connection deletes the pr
   const file = await fetch(`${world}/file?path=${encodeURIComponent("data/agent/models.json")}`).then(response => response.json());
   if (/"extra"/.test(file.text ?? "")) { c.fail("the removed provider is still in models.json"); c.note(`models.json: ${(file.text ?? "").replace(/\s+/g, " ").slice(0, 400)}`); }
   await page.keyboard.press("Escape");
+  await sleep(1_000);
+  const offeredAfter = await offered();
+  if (offeredAfter === null) c.fail("the open session shows no model button after the provider was removed");
+  else if (offeredAfter.some(text => /Extra model/.test(text))) c.fail("the session that was open still offers the removed provider's model (#144)");
 }, { langs: ["en"] });
 
 add("#174 A session whose folder was deleted", "It stays in the list and in its workspace, says its folder is gone, offers no Restart session and starts no runtime.", async c => {
@@ -1005,6 +1057,10 @@ add("#174 A session whose folder was deleted", "It stays in the list and in its 
     c.note(`shown: ${text.replace(/\s+/g, " ").slice(0, 160)}`);
     if (lang === "en" && !/folder/i.test(text)) c.fail(`the reason does not name the folder: "${text.slice(0, 120)}"`);
     if (/runtime/i.test(text)) c.fail("it says the runtime failed");
+    // #267: the person is told what to do, not given the folder's full path.
+    const path = text.match(/[A-Za-z]:\\[^\s"']+|(?:^|[\s"'(])(\/[^\s/"')]+){2,}/);
+    if (path) c.fail(`the reason shows a full path (${path[0].trim().slice(0, 80)}) (#267)`);
+    if (!await blocked.getByRole("button").count()) c.fail("the reason offers no action the person can take (#267)");
   }
   if (await page.getByRole("button", { name: named("restart") }).count()) c.fail("Restart session is offered for a missing folder");
   await sleep(3_000);

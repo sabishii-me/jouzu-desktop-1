@@ -134,6 +134,8 @@
       expect: Sessions, the changed setting and the sign-in are all there.
     - do: Send a message in an old session.
       expect: A reply arrives.
+    - do: "Read the release notes (What's new) of the offer."
+      expect: "No item is cut mid-sentence."
   limits:
     - { what: installer to new window, line: none decided; recorded only, by: nobody decided }
   measures: [installMs, updateToWindowMs]
@@ -143,6 +145,7 @@
     status: automated
     impl: { file: update-playbook.mjs, case: "UPD-001 Update from the last release keeps sessions, settings and sign-ins" }
     note: "Update world (update-world.mjs): ABN_WORLD=installed-app, ABN_UPDATE_FROM_RELEASE (the last release's installer), ABN_UPDATE_TO (the version under test). The changed setting is the update channel; the sign-ins are the saved providers with their keys (a Shisa.AI account sign-in cannot be made without a person, SIGN-002)."
+  links: ["#206"]
 
   added: 1.1.5
 
@@ -186,12 +189,15 @@
       expect: The commit has no "-dirty".
     - do: Uninstall silently.
       expect: The data folder is kept.
+    - do: "List the package files in the install folder after the update."
+      expect: "No icon of another environment is left from an earlier package."
   languages: [en]
   platforms: [windows]
   automation:
     status: automated
     impl: { file: update-playbook.mjs, case: UPD-003 The install folder after an update is clean }
     note: Runs its own update from the previous release candidate first (UPD-002's path), so it does not depend on another case.
+  links: ["#207"]
   added: 1.1.5
 
 - id: UPD-004
@@ -237,9 +243,12 @@
       expect: Data is complete.
     - do: Switch back to the release channel and update.
       expect: Data is complete.
+    - do: "On the Stable channel, look at the offer of the older build."
+      expect: "It is offered only as Install Stable, never as Update and restart."
   languages: [en]
   platforms: [windows]
   automation:
     status: automated
     impl: { file: update-playbook.mjs, case: "UPD-005 Switching the update channel release, QA, release keeps data" }
     note: Back to Stable is the older stable build the app offers as Install Stable.
+  links: ["#176"]
