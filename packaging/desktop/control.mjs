@@ -289,6 +289,15 @@ try {
     }
   } catch { /* No readable active catalog: the sign-in authenticates no catalog provider yet. */ }
   account.providers = [...shisaProviders];
+  // The catalogs' default models, highest priority first, by the runtime's own
+  // rule: what the TUI starts a first session on when no model was used yet.
+  // The host takes the first one the runtimes offer (#285).
+  let catalogDefaults = [];
+  try {
+    const { loadActiveModelCatalogs } = await load('model-catalog-sync');
+    const { catalogDefaultCandidates } = await load('model-catalog-default');
+    catalogDefaults = catalogDefaultCandidates(loadActiveModelCatalogs(paths)).map(({ catalogId, provider, modelId }) => ({ catalogId, provider, modelId }));
+  } catch { /* No readable active catalog: no catalog default. */ }
   // The language a new runtime starts with, resolved the way Jouzu's startup does.
   const { readLocalizationSettings, resolveUiLocale, osLocaleCandidates } = await load('ui-locale');
   const { resolveResponseLanguage, resolveArtifactPolicy } = await load('language-settings');
@@ -301,7 +310,7 @@ try {
     responseLanguage: pick(resolveResponseLanguage({ config: savedSettings?.responseLanguage })),
     artifactPolicy: pick(resolveArtifactPolicy(savedSettings?.artifactPolicy ? { config: savedSettings.artifactPolicy } : {})),
   };
-  console.log(JSON.stringify({ schemaVersion: 1, ...(catalog ? { catalog } : {}), language, profile: readProfileChoice(profilePath)?.profile ?? null, account, customProviders, providers: runtime.getProviders().map(p => ({ id: p.id, name: p.id === 'openai-codex' ? 'Codex' : (p.name ?? p.id), oauth: !!p.auth?.oauth, oauthName: p.auth?.oauth?.name, apiKey: !!p.auth?.apiKey })), credentials, defaultProvider: settings.getDefaultProvider(), defaultModel: settings.getDefaultModel() }));
+  console.log(JSON.stringify({ schemaVersion: 1, ...(catalog ? { catalog } : {}), language, profile: readProfileChoice(profilePath)?.profile ?? null, account, customProviders, providers: runtime.getProviders().map(p => ({ id: p.id, name: p.id === 'openai-codex' ? 'Codex' : (p.name ?? p.id), oauth: !!p.auth?.oauth, oauthName: p.auth?.oauth?.name, apiKey: !!p.auth?.apiKey })), credentials, catalogDefaults, defaultProvider: settings.getDefaultProvider(), defaultModel: settings.getDefaultModel() }));
 } catch (error) {
   // Do not relay raw upstream errors: they can contain credentials or server input.
   const messages = {

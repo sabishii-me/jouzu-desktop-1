@@ -27,6 +27,7 @@ pub mod run_marks;
 pub mod waiting_messages;
 pub mod sessions_repair;
 pub mod session;
+pub mod start_model;
 pub mod web_access;
 
 use session::{ApiError, CreateRequest, SendRequest, SessionManager};
@@ -714,6 +715,19 @@ async fn recover_session(
     })))
 }
 
+/// The model the jouzu TUI would start a new conversation on (`start_model`),
+/// among the models the runtimes offer now.
+fn tui_start_model(state: &AppState) -> Option<(String, String)> {
+    let known = state.sessions.known_models()?;
+    let offered = known.list();
+    let last = start_model::last_used(state.sessions.runtime_home());
+    let defaults: Vec<start_model::Reference> = state.control.view()["settings"]["catalogDefaults"]
+        .as_array()
+        .map(|list| list.iter().filter_map(start_model::Reference::from_value).collect())
+        .unwrap_or_default();
+    start_model::choose(last.as_ref(), &defaults, &offered)
+}
+
 async fn create_session(
     State(state): State<AppState>,
     Json(request): Json<CreateRequest>,
@@ -738,10 +752,16 @@ async fn create_session(
         state.sessions.hold(client_id, &session.id);
     }
     // A new conversation on the client's last pick: relayed to the runtime as
-    // soon as its list offers it, before anything is sent.
-    if let (true, Some(pick)) = (new_conversation, request.model.as_ref()) {
-        if session.untouched_new() {
-            session.request_model(&pick.provider, &pick.id);
+    // soon as its list offers it, before anything is sent. With no pick, the
+    // model the jouzu TUI would start on (#285): the one last used to send,
+    // else the first catalog default the runtimes offer.
+    if new_conversation && session.untouched_new() {
+        let pick = match request.model.as_ref() {
+            Some(pick) => Some((pick.provider.clone(), pick.id.clone())),
+            None => tui_start_model(&state),
+        };
+        if let Some((provider, id)) = pick {
+            session.request_model(&provider, &id);
         }
     }
     // The runtime starts now: the session's model is the one it reports.
@@ -5453,6 +5473,46 @@ mod session_tests {
         assert_eq!(session.summary()["model"]["id"], "other");
         // The runtime received the prompt on the picked model, never its own first.
         assert_eq!(std::fs::read_to_string(log.path()).unwrap().trim(), "other");
+        manager.stop_all();
+    }
+
+    /// #285: with no pick from the client, a new conversation starts on the model
+    /// last used to send (as the runtime's model picker recorded it), the way the
+    /// jouzu TUI starts, not on whatever the runtime's own order gives.
+    #[tokio::test]
+    async fn a_new_conversation_without_a_pick_starts_on_the_last_used_model() {
+        let models = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(models.path(), json!([
+            { "name": "fixture-model", "provider": "fixture", "id": "model" },
+            { "name": "Fixture Other", "provider": "fixture", "id": "other" },
+        ]).to_string()).unwrap();
+        let file = models.path().to_string_lossy().into_owned();
+        let (manager, _home, workspace) = manager_with_env(50, &[("FAKE_RUNTIME_MODELS_FILE", file.as_str())]);
+        // The runtime's state folder under its home (`JOUZU_HOME`).
+        let state_dir = manager.runtime_home().join("state");
+        std::fs::create_dir_all(&state_dir).unwrap();
+        std::fs::write(
+            state_dir.join("model-picker.json"),
+            json!({ "last": { "provider": "fixture", "modelId": "other", "usedAt": "2026-11-29T00:00:00.000Z" } }).to_string(),
+        )
+        .unwrap();
+        let pool = manager.enable_warm_runtime().expect("warm pool");
+        let known = manager.known_models().unwrap();
+        wait_until(|| known.list().len() == 2).await;
+        let app = app(manager.clone());
+        let response = call(
+            app,
+            request(Method::POST, "/v1/sessions")
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(json!({ "workspacePath": workspace.path() }).to_string()))
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(response.0, StatusCode::ACCEPTED, "{}", response.2);
+        let value: Value = serde_json::from_str(&response.2).unwrap();
+        let session = manager.get(value["sessionId"].as_str().unwrap()).unwrap();
+        wait_until(|| session.summary()["model"]["id"] == "other" && session.summary()["model"]["state"] == "ready").await;
+        pool.stop();
         manager.stop_all();
     }
 
