@@ -1,185 +1,287 @@
 # Jouzu Desktop QA specification
 
-This is the one QA specification for Jouzu Desktop. It says what QA is for,
-where each kind of test lives, how a release candidate is tested, when a
-release may ship, and the plan to 1.1.5. Earlier method notes, plans and
-reports kept outside this repository are replaced by this file; where they
-disagree, this file and the GitHub issues win.
+This specification holds for every release of Jouzu Desktop. It says what QA
+checks, at which layer, how a test case must be written, how a defect is
+graded and filed, and when a release candidate may ship. It names no version.
+Work for a particular release lives on that release's milestone issues, never
+here.
 
-Status: proposed. Sections marked **open** wait for the product owner.
+## 1. Purpose
 
-## 1. What QA answers
+QA works for the people who use Jouzu Desktop. For every release candidate it
+answers one question, without the product owner's involvement: **if this
+build ships, will people hit problems, and which ones?**
 
-QA works for the people who use Jouzu Desktop. For each release candidate it
-answers one question without the product owner's help: **if this build ships,
-will people hit problems, and which ones?** People are: new users, users
-updating from the last release, and users trying a release candidate, on
-Windows, macOS and Linux, in each interface language.
+The people are:
 
-## 2. Single source of truth
+- new users installing for the first time;
+- users updating from the last release;
+- users updating from an earlier release candidate.
 
-| What | Where | Nothing else counts |
+Every supported platform (Windows, macOS, Linux) and every supported interface
+language is in scope.
+
+## 2. Principles
+
+1. **Test what ships.** The release decision rests on the published package,
+   installed and started as a person would.
+2. **Unattended.** No test needs a person to sign in, click, answer a system
+   dialog or be present. A test that does is a harness defect.
+3. **Isolated.** Each case runs in its own throwaway world and leaves nothing
+   behind. A real installation, a real data folder and a real account are
+   never touched.
+4. **Facts, not opinions.** A test records what happened. It never decides a
+   failure is "known", "minor" or "not a regression".
+5. **Run everything, then judge.** A run is never stopped, changed or
+   investigated while it runs.
+6. **Issues are the record.** Every defect is a GitHub issue. No defect list
+   lives in a document, report or chat.
+7. **Independent.** Whoever wrote a change does not judge it: product authors
+   do not change cases, baselines or verdicts.
+8. **Fix the harness, not the scope.** When the harness cannot run something,
+   the harness is fixed; the case is never dropped and a machine is never
+   refused.
+
+## 3. Test layers
+
+| Layer | Answers | Lives in | Written by | Runs | Blocks |
+|---|---|---|---|---|---|
+| L1 Unit | Does this function or component behave as written? | product repo, next to the code (`*.test.ts(x)`, `cargo test`) | the author of the change | CI, every PR | the PR |
+| L2 Integration | Do host, runtime control and packaging pieces work together? | product repo (`host/tests`, `packaging/desktop/*.test.mjs`) | the author | CI, every PR | the PR |
+| L3 Product end-to-end | Does the UI behave correctly against a mocked or source-built host? | product repo (`apps/desktop/e2e/*.spec.ts`) | the author | CI, every PR | the PR |
+| L4 Release cases | Will a person using the shipped package hit a problem? | QA repo (`release-checks/cases`, `harness/`) | QA | every release candidate, nightly on develop, on demand | the release |
+| L5 Install, update, first run | Does the package install, update in place and start for a new user on each platform? | QA repo (cases of scenarios U1–U3) | QA | every release candidate, on clean machines | the release |
+| L6 UI atlas | What does every screen look like and say, and what changed since the last version? | QA repo (`harness/e2e/ui-states.mjs`, `atlas/`, `viewer/`) | QA | every release candidate | the release (every change marked intended or regression) |
+
+Rules between layers:
+
+- Every test in L1–L3 runs in CI. A product test that CI does not run is
+  either added to CI or deleted; a test that runs only by hand does not count
+  as coverage.
+- L1–L3 prove a change at PR time; L4–L6 prove the shipped package. Both are
+  kept on purpose. When a product test passes and the release case for the
+  same behaviour fails, that is a product defect.
+- Every fixed defect gets one L4 regression case, whether or not the fix also
+  added an L1–L3 test.
+- Every change in a release candidate is traced to at least one L4–L6 case
+  that would catch a defect it introduces. A change with none gets a case
+  before the candidate's plan is frozen.
+
+## 4. User scenarios
+
+Every L4–L6 case belongs to one scenario. Main scenarios (★) must be covered
+and pass on every platform and language for a release to ship.
+
+| ID | Scenario |
+|---|---|
+| U1 ★ | New install and first run |
+| U2 ★ | Update from the last release |
+| U3 | Update between release candidates |
+| U4 ★ | Everyday chat: send, reply, stop, queue, drafts, attachments, several sessions |
+| U5 ★ | Sign-in, sign-out and models |
+| U6 | Provider or network trouble |
+| U7 | Runtime trouble |
+| U8 | Settings and environment |
+| U9 | Saved sessions |
+| U10 | Image tool |
+| U11 | Folders and workspaces |
+| U12 | Security |
+
+A new scenario is added here, by a change to this specification.
+
+## 5. Test case standard
+
+A case is one entry in `release-checks/cases/*.yaml` and one implementation
+in a playbook under `harness/e2e/`, with the same ID. `catalog:check` must
+pass: the runner refuses to start when catalog and code disagree.
+
+### 5.1 Required fields
+
+| Field | Rule |
+|---|---|
+| `id` | `AREA-NNN` (`INST`, `UPD`, `START`, `CHAT`, `SESS`, `PROV`, `RT`, `SET`, `INPUT`, `SIGN`, `IMG`, `SEC`, `UI`, `REG`). Permanent: never changed, never reused. Regression cases are `REG-<issue number>`. |
+| `title` | What the person does and sees, in one line, in plain words. |
+| `suite` | `smoke` (most used paths, run first), `main`, `regression`, `abnormal`. |
+| `scenario` | One of U1–U12. |
+| `priority` | Order to write and run. Not the severity of a failure. |
+| `type` | `functional`, `performance`, `install`, `update`, `security`, `i18n`. |
+| `purpose` | What must hold for the person, and why the case exists. |
+| `preconditions` | The world the harness builds (`user`, `new-user`, `shisa-stand-in`, `installed-app`, `installed-package`) and any further state. Everything a case needs is built by the harness. |
+| `data` | The fixture data used. Never real user data. |
+| `steps` | A list of `{do, expect}`. `expect` is what a person sees or can check, not an internal value, unless the case is about that value. |
+| `limits` | Every numeric threshold with `by`: who set it. A threshold nobody set is measured and recorded, not judged. |
+| `languages`, `platforms` | Default: all supported. A narrower list needs a reason in the entry. |
+| `automation` | `automated` with `impl`; `planned`; `gap` with `reason`; `deferred` with who decided and why. |
+| `links` | The issues the case was written for or has found. |
+
+### 5.2 Evidence
+
+Every result keeps: the result, every failed check in plain words, the
+screenshots at each failed check and at the end, the host and runtime logs,
+the timings the case measures, and the processes it left running. Evidence
+holds only fixture data. Small files only; the world itself is deleted.
+
+### 5.3 Isolation and cleanup
+
+- One case, one world: its own home, data folder, host, browser, fixture
+  provider and temp folder.
+- The world is deleted when the case ends, after a PASS, FAIL, ERROR, time-out
+  or crash alike. The runner checks disk space before each case.
+- A case stops only processes it started. It never presses update, install,
+  sign-out, remove or delete outside its own world.
+- Install and update cases run on a clean machine or a fresh CI VM, never on a
+  machine with a person's installation.
+- A case's result never depends on the order cases run in.
+
+### 5.4 What a case must not do
+
+- Skip itself, except for a reason the plan declares.
+- Say "known", "flaky", "minor" or "not a regression".
+- Loosen a check in the same change that makes it pass.
+- Depend on a person, a real account, a native system dialog or the network
+  beyond what the world provides.
+
+## 6. Test data, accounts and environments
+
+- Model replies come from the harness's fixture provider (deterministic
+  replies, switchable faults).
+- Sign-in, plans and update feeds come from local stand-in servers started by
+  the harness. The app must let a test point it at them through an
+  environment variable or setting; a missing switch is a product issue.
+- Checks that must use a real provider use dedicated QA accounts only. Their
+  secrets live in a QA-only secret store (a CI environment that holds nothing
+  else) and are written into the throwaway home by the harness. Never the
+  product owner's accounts, never release keys, never interactive sign-in.
+- Every run is as a normal user. The runner refuses an administrator or root.
+- This repository is public: fixture data only, `tools/scan-public.mjs` before
+  every commit, machine roles instead of machine names, and security problems
+  reported privately, never in an issue.
+
+## 7. Results
+
+| Result | Meaning |
+|---|---|
+| PASS | Every check held. |
+| FAIL | A check did not hold. A finding. |
+| ERROR | No verdict: time-out, crash, the world did not start, or an undeclared skip. A finding. |
+| SKIP | Only for a reason the plan declares for that platform. |
+| NOT RUN | Planned but not started. Blocks the release. |
+
+- Every FAIL and ERROR runs again 3 times after the full run. Re-runs are
+  recorded beside the first result and never replace it.
+- A case that fails and then passes is a FAIL.
+- Each result is compared with the recorded result of the same case in the
+  last release (the baseline): `REGRESSION`, `also fails in baseline`, `fixed
+  since baseline`, `same`, `no baseline record`, `N/A`. This label is
+  information. It never decides whether a finding is filed or fixed. The old
+  release is never run again to produce it.
+
+## 8. Defects
+
+### 8.1 Classes and where they go
+
+| Class | What | Filed in |
 |---|---|---|
-| Product defects found by testing | Issues in `shisa-ai/jouzu-desktop`, with a severity label | No defect lists in documents, artifacts or reports |
-| Root cause, fix plan, severity | On that issue | |
-| Harness defects and missing coverage | Issues in this repository (`jouzu-desktop-qa`) | Never in the product repository |
-| Case definitions | `release-checks/cases/*.yaml` (read `CASES.md`) | |
-| A round's plan and its results | `release-checks/<version>/` | |
-| Baselines | `release-checks/baselines/<version>/` | |
-| This method | `docs/QA.md` (this file) | |
+| Product defect | A person using the package would hit it. | product repo issues |
+| Harness defect | The cause is the harness, a machine, isolation, or a manual step. | QA repo issues, label `qa-harness` |
+| Coverage gap | A behaviour or change with no case. | QA repo issues |
+| Unclassified | Cannot yet tell product from harness. | QA repo issue, resolved before the exit check |
 
-## 3. Where each kind of test lives
+Security problems go privately to the maintainers, never to an issue.
 
-| Kind | Repository and path | Written by | When it runs | Checks |
-|---|---|---|---|---|
-| Unit and component tests | product: `apps/desktop/src/**/*.test.ts(x)` (vitest) | the author of a fix or feature | CI on every PR | the code at PR time |
-| Host and shell tests | product: `cargo test` (host, shell) | the author | CI on every PR | |
-| Packaging tests | product: `packaging/desktop/*.test.mjs` | the author | CI on every PR | |
-| Browser tests (Playwright, mocked host) | product: `apps/desktop/e2e/*.spec.ts` | the author | CI runs only 4 of 29 (control-center, onboarding, tools, installation); the rest only by hand | the UI against a mocked or source host |
-| Release cases | this repository: `release-checks/cases`, code in `harness/e2e/*-playbook.mjs`, world in `harness/e2e-runtime/` | QA | each release candidate, every platform and language, by `harness/run/run-suite.mjs` | the shipped package as a person meets it |
-| UI atlas | this repository: `harness/e2e/ui-states.mjs`, `tools/atlas-*.mjs`, `viewer/` | QA | each release candidate | every screen, compared with the last version |
+### 8.2 Filing
 
-Rules:
+- The runner files every product FAIL itself at the end of each machine's
+  run, with no review step first.
+- One issue per defect. An open issue naming the same case and describing the
+  same failure gets a comment with the new evidence. A closed issue is never
+  reopened by the filer; it is listed for people to decide. Filing the same
+  run twice adds nothing.
+- An issue says: who hits it, in which scenario, what they see, the
+  consequence, the platforms and languages, the case ID, the build, and the
+  evidence.
 
-- A product test proves a change at PR time. A release case proves the
-  shipped package. Both are kept on purpose; when they disagree (for example
-  REG-177 fails on the 1.1.5-rc.3 package while `send-while-starting.spec`
-  passes on the source build), that is filed as a product issue.
-- Every fixed issue gets one regression release case (`suite: regression`),
-  whether or not the fix added a product test.
-- The comparison of the two sets is kept in this repository's issue "Test
-  inventory: product tests vs release case library".
+### 8.3 Severity
 
-## 4. Method for a release candidate
+Set by the product owner per issue; QA and developers propose. Severity is by
+impact on the person, never by whether the last release had it too.
 
-Approved by the product owner on 2026-11-26 unless marked otherwise.
-
-1. **Change list**: every PR merged since the last release, and what it
-   touches.
-2. **Plan**: `release-checks/<version>/plan.json`: suite A (every automated
-   case), suite B (one confirmation per fix in this candidate), suites C and D
-   (acceptance of new features; install, update, first run). The plan names
-   one commit of this repository. After approval the plan, the cases and the
-   rules are frozen; a change is a new plan version and the affected part runs
-   again.
-3. **Entry check**: packages published and hashes match; plan frozen;
-   baselines in place; one smoke send works on each machine.
-4. **Execution**: one case, one throwaway world (own home, host, browser,
-   fixture provider, temp folder, deleted when the case ends). Every case runs
-   to the end. Results are PASS, FAIL, ERROR (no verdict) or SKIP (only a
-   reason the plan declares). FAIL and ERROR run again 3 times after the full
-   run; re-runs never replace the first result. Nobody investigates, fixes or
-   changes rules during the run.
-5. **Filing**: at the end of each machine's run the runner files every
-   product FAIL as an issue itself (`harness/run/file-issues.mjs`),
-   deduplicated by case ID and failure wording, commenting on an existing
-   issue, never reopening a closed one. ERROR results are harness gaps, filed
-   here. No review step comes first (product owner, 2026-11-28).
-6. **Report**: `report.mjs` per machine, results next to the baseline, exit
-   criteria one by one.
-7. **Triage** on each issue: root cause in code (`git log`/`blame` over the
-   release range, the chain "PR #N changed X, so Z"), proposed severity.
-   Severity and blocking are the product owner's.
-8. **Fix**: on a clean branch from latest develop, PR, merge; the next
-   candidate's plan has a confirmation for it. An issue closes only with
-   evidence from a released candidate that contains the fix.
-
-Hard rules:
-
-- No manual steps. A case that needs a person to sign in, click or answer a
-  system dialog is a harness defect (record ERROR, file it here). Real-account
-  checks use dedicated QA accounts whose secrets live in a QA secret store;
-  never the product owner's accounts, never release keys.
-- The harness isolates everything and cleans each case's temp folder. A
-  machine is never refused; the harness is fixed instead.
-- Normal user only (the runner refuses an administrator or root). No skips:
-  every case on every platform.
-- Never touch a real Jouzu installation or data folder, never stop a process
-  the run did not start, never press update, install, sign-out, remove or
-  delete outside a throwaway world.
-- Flaky (fails, then passes) still counts as FAIL. No quarantine.
-- Run documents never list "known failures". "Also fails in the baseline" is
-  a fact, never a reason to drop a finding.
-- Baseline = the recorded per-case results of the last release (1.1.4).
-  The old release is never run again to classify a result.
-
-## 5. Severity
-
-| Level | Meaning (product owner, 2026-11-26) | Label in use today |
-|---|---|---|
-| S1 | data loss, crash or unusable, security, wasting the user's money (tokens) | `severity: critical` |
-| S2 | core function broken with no workaround (send, sessions, sign-in, image tool silently off) | `severity: high` |
-| S3 | broken with a workaround, or the UI shows a wrong state | `severity: medium` |
-| S4 | cosmetic or wording | `severity: low` |
-
-The right-hand column is a proposed mapping (**open**, see 8.3).
-
-## 6. Exit criteria
-
-Approved 2026-11-26:
-
-1. Every planned case and acceptance item executed (no NOT RUN).
-2. 0 regressions against 1.1.4.
-3. 0 open S1/S2.
-4. Every FAIL and ERROR has an issue.
-5. Open S3/S4 only with the product owner's sign-off per item, listed in the
-   release notes.
-
-Proposed 2026-11-27 (**open**, see 8.1), user-centred: every main scenario
-(U1 new install, U2 update from the last release, U4 everyday chat, U5 sign-in
-and models) covered and passing on every platform and language; no S1/S2 a
-user would hit; S3/S4 signed off; 0 results still unclassified. Regression
-against 1.1.4 becomes information; harness defects do not block, unless they
-leave a main scenario uncovered, which then blocks.
-
-## 7. Plan from here to 1.1.5
-
-State on 2026-11-29: the 1.1.5-rc.3 full run finished on all four machine
-roles (windows-en, windows-ja, macos, linux-cloud). Product issues #268–#278
-are filed with proposed severity labels; harness issues #1–#5 are here.
-
-| # | Step | Owner | Done when |
+| Level | Label | Meaning | Examples |
 |---|---|---|---|
-| 1 | Merge the case library and runner into this repository | QA, maintainer merges | PR merged |
-| 2 | Merge this specification | product owner | PR merged |
-| 3 | Severity on #268–#278 (and #137, #145) | product owner | each has its final label |
-| 4 | Root cause and fix plan on each S1/S2 issue | developers | written on the issue |
-| 5 | Fix harness issues #1–#5 and the coverage-gap issues needed by rc.4 | QA | merged here before the freeze |
-| 6 | Product CI runs the browser tests or retires them (8.4) | developers | decided; CI changed |
-| 7 | Fixes on clean branches, PRs, merge | developers | merged to develop |
-| 8 | Build and publish 1.1.5-rc.4 | maintainer | packages published |
-| 9 | Freeze the rc.4 plan: suite A, B (one per fix), C, D | QA, product owner approves | plan commit named |
-| 10 | Full run on every machine role, issues filed by the runner | QA (unattended) | "All N cases ran" on each role |
-| 11 | Exit check | QA reports, product owner decides | criteria met, or the next candidate starts at step 7 |
+| S1 | `severity: critical` | Data loss, crash or unusable app, security, or the person's money wasted | sessions lost after an update; the app does not start; tokens spent on requests that never show a reply; an agent tool can read the host's credentials |
+| S2 | `severity: high` | A core function broken with no workaround | a new user's first run never reaches a usable chat; sending gets no reply; sign-in fails; a queued message is dropped silently; the image tool is off while the UI shows it on |
+| S3 | `severity: medium` | Broken with a workaround, or the UI shows a wrong state | a raw error text instead of a plain message; a control offered that does nothing; a status that contradicts the screen |
+| S4 | `severity: low` | Cosmetic or wording | a misaligned element; an untranslated word |
 
-Update cases (UPD-*) run only on a clean machine or CI VM until #278 is
-fixed, because uninstall assumes the default data folder.
+### 8.4 Root cause and closing
 
-## 8. Open decisions and conflicts
+- Each product defect gets its root cause on the issue, found in code: the
+  evidence leads to the code, `git log` and `git blame` over the release range
+  lead to the change, written as "PR #N changed X, so Z". Bisecting is a last
+  resort.
+- A fix is made on a clean branch from the latest develop, through a PR, and
+  comes with its regression case (section 3).
+- An issue closes only with evidence from a published release candidate that
+  contains the fix.
 
-1. **Exit criteria**: keep the 2026-11-26 criteria, or replace them with the
-   user-centred ones in section 6?
-2. **Smoke failure**: the catalog README says a smoke failure stops the
-   release run; the method says a single failure never stops a run.
-   Proposal: a smoke failure never stops the run; it is reported first.
-3. **Severity labels**: issues use `severity: critical/high/medium/low`; the
-   approved scale is S1–S4. Proposal: keep the labels, map them as in
-   section 5, and write the S level in the label description.
-4. **Product browser tests**: 25 of 29 Playwright specs, including most added
-   for fixes since 1.1.4, do not run in CI. Run all of them in CI, or retire
-   the ones that are not kept?
-5. **Issue filing**: the "QA in CI" proposal said not to open issues
-   automatically; the product owner's later rule (2026-11-28) is to file
-   automatically with no review. Proposal: the later rule stands, and the
-   CI proposal is updated.
-6. **QA environment and accounts**: a `qa` GitHub environment holding only QA
-   account secrets, and a permanent reviewed workflow that runs the case
-   library on each candidate and nightly. Who creates the three QA accounts
-   (Shisa paid, Shisa free, ChatGPT)?
-7. **Test switches in the product**: sign-in and update cases need the
-   Shisa.AI address and the update feed address to be settable by an
-   environment variable. If the app has none, adding them is a product change.
-8. **Languages**: the catalog's default is four languages (en, ja, zh-Hans,
-   zh-Hant); plans run en and ja. Which languages must a release cover?
-9. **Where long runs go**: own test machines, CI runners, or both; CI is
-   proposed for update cases (clean VM every time).
+## 9. Release candidate process
+
+1. **Change list**: every PR merged since the last release candidate, and
+   what each touches (UI, host, runtime, packaging, platform).
+2. **Impact**: per change, the scenarios it touches and the cases that cover
+   them; missing cases are written first (section 3).
+3. **Plan**: `release-checks/<version>/plan.json`: suite A (every automated
+   case on every platform and language), suite B (one confirmation per fix in
+   this candidate), suite C (new features), suite D (install, update, first
+   run). It names one commit of the QA repository. Once the plan is approved,
+   plan, cases and runner are frozen; any change is a new plan version, and
+   the affected part runs again.
+4. **Entry criteria** (all must hold before the run starts):
+   - the candidate is published and every package's hash matches;
+   - the plan and the QA commit are frozen;
+   - the baseline of the last release is in place for every platform that had
+     one;
+   - every case in the plan is `automated`, or is listed as not covered;
+   - a smoke send gets a reply on every machine role.
+5. **Execution**: the runner on every machine role and in CI, unattended,
+   every case to the end, re-runs last.
+6. **Suspension**: the run stops only when the package under test is replaced
+   or the smoke check fails on that machine role; it then starts again from
+   the beginning. A failing case never stops a run.
+7. **Filing**: automatic, as in section 8.2.
+8. **Report**: one report per machine role, then one summary: product defects
+   first, then main-scenario coverage per platform and language, then harness
+   defects, then the exit criteria one by one.
+9. **Triage**: root cause and proposed severity on each issue.
+10. **Decision**: the product owner ships, or the fixes go into the next
+    candidate, which starts again at step 1.
+
+## 10. Exit criteria
+
+A release candidate ships only when all of these hold:
+
+1. Every planned case and acceptance item was executed: no NOT RUN.
+2. Every main scenario (★) is covered and passes on every platform and
+   language.
+3. No open S1 or S2 product defect.
+4. Every FAIL and ERROR has an issue.
+5. Every open S3 and S4 defect is signed off by the product owner and listed
+   in the release notes.
+6. No unclassified finding remains.
+7. Every change the atlas lists is marked intended (with its issue or PR) or
+   has a regression issue.
+
+## 11. Roles
+
+| Role | Does | Does not |
+|---|---|---|
+| Product owner | Sets severity, release scope and thresholds; approves plans; decides to ship | Run or watch tests |
+| Developers | Write L1–L3 tests with each change; fix product defects; write root causes | Change cases, baselines or verdicts in the QA repo |
+| QA | Owns L4–L6, the harness, the plans and the reports; files issues; proposes severity | Fix product code; decide severity or shipping |
+| Maintainers | Merge in both repositories; publish candidates | Merge their own change as intended in the atlas |
+
+## 12. Changing this specification
+
+This file changes only by a pull request to the QA repository that the product
+owner approves. A rule that applies to one release only does not belong here;
+it goes on that release's milestone issues.

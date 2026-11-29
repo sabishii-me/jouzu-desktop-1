@@ -15,8 +15,8 @@ Independent QA for Jouzu Desktop. This repository holds:
 
 Nothing here ships to users, and the product repository holds no images.
 
-Read [`docs/QA.md`](docs/QA.md) first: what QA answers, where each kind of
-test lives, the method for a release candidate, the exit criteria and the plan.
+Read [`docs/QA.md`](docs/QA.md) first: the QA specification that holds for every
+release (test layers, case standard, severity, release candidate process, exit criteria).
 
 This repository is public. Screenshots come only from fixture data: a fake
 model provider and a throwaway home, never a real account or data folder.
