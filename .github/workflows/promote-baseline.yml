@@ -1,0 +1,96 @@
+name: promote-baseline
+
+# After a version is released: its final release test runs (the run workflows' artifacts) become
+# the baseline later versions are compared with (#31, skill promote-baseline). The workflow checks
+# that the version is a published release (not a prerelease) and that every run used the release
+# package (tools/promote-baseline.mjs refuses a source build), writes
+# release-checks/baselines/<version>/<platform>-<language>.txt, scans the new files as the PR
+# check does, and opens a pull request. It never merges; QA and the maintainers review it.
+#
+# A pull request opened with GITHUB_TOKEN does not start other workflows, so the public scan runs
+# here, with the same repository secret, before anything is pushed. The repository setting
+# "Allow GitHub Actions to create and approve pull requests" must be on for the last step.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Released version (the product release tag without "v", for example 2.0.0)
+        required: true
+      runs:
+        description: IDs of the final run of each role (workflow runs of linux-run, macos-run, windows-run), comma separated
+        required: true
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: read
+
+env:
+  PRODUCT_REPO: shisa-ai/jouzu-desktop
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The version is released
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          prerelease=$(gh release view "v$VERSION" -R "$PRODUCT_REPO" --json isPrerelease,isDraft --jq '.isPrerelease or .isDraft')
+          if [ "$prerelease" != "false" ]; then echo "::error::v$VERSION is not a published release of $PRODUCT_REPO"; exit 2; fi
+      - name: The runs' evidence
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUNS: ${{ inputs.runs }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/runs"
+          for id in $(echo "$RUNS" | tr ',' ' '); do
+            gh run download "$id" -R "$GITHUB_REPOSITORY" -D "$RUNNER_TEMP/runs/$id"
+          done
+      - name: Write the baseline
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          found=0
+          while IFS= read -r meta; do
+            folder=$(dirname "$meta")
+            version=$(node -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).version ?? "")' "$meta")
+            if [ "$version" != "$VERSION" ]; then echo "::error::$folder is a run of $version, not $VERSION"; exit 2; fi
+            if [ ! -f "$folder/report.md" ] || grep -qF "| NOT RUN |" "$folder/report.md"; then echo "::error::$folder is a partial run (no report.md, or cases NOT RUN)"; exit 2; fi
+            node tools/promote-baseline.mjs --run "$folder"
+            found=$((found + 1))
+          done < <(find "$RUNNER_TEMP/runs" -name run.json)
+          if [ "$found" = 0 ]; then echo "::error::no run folder (run.json) in the given runs"; exit 2; fi
+      - name: Scan the new files as the PR check does
+        env:
+          QA_PRIVATE_WORDS: ${{ secrets.QA_PRIVATE_WORDS }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [ -z "$QA_PRIVATE_WORDS" ]; then echo "::error::QA_PRIVATE_WORDS is not available: the private names cannot be checked, so nothing is pushed"; exit 2; fi
+          node tools/scan-public.mjs "release-checks/baselines/$VERSION"
+      - name: Open the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          RUNS: ${{ inputs.runs }}
+        run: |
+          branch="baseline-$VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add "release-checks/baselines/$VERSION"
+          git commit -m "Baseline $VERSION: $(ls "release-checks/baselines/$VERSION" | sed 's/\.txt$//' | paste -sd, -)"
+          git push origin "$branch"
+          {
+            echo "The final release test runs of $VERSION become its baseline (skill \`promote-baseline\`)."
+            echo
+            echo "Runs: $(echo "$RUNS" | tr ',' '\n' | sed "s#^#$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/#" | paste -sd' ' -)"
+            echo
+            echo "Checked by the workflow: the version is a published release; every run used the release package; the files were scanned with the private word list. Opened with GITHUB_TOKEN, so the PR checks do not start by themselves."
+          } > body.md
+          gh pr create --base main --head "$branch" --title "Baseline $VERSION" --body-file body.md

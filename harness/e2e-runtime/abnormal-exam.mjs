@@ -597,7 +597,10 @@ function worldServer(stack) {
           const processes = () => {
             if (!started) return { app: null, host: null, runtimes: [], all: [] };
             const base = process.env.ABN_APP.split(/[\\/]/).pop().slice(0, 15);
-            const tree = descendants(started.group);
+            // The group's leader is part of the tree: on macOS the app is started directly and is that
+            // leader itself (on Linux the leader is dbus-run-session, with the app under it) (#2).
+            const leader = processTable().find(row => row.pid === started.group);
+            const tree = [...(leader ? [leader] : []), ...descendants(started.group)];
             const app = tree.find(row => row.name === base || row.name.startsWith(base.slice(0, 12)));
             const host = tree.find(row => /jouzu-host/.test(row.name));
             return { app: app?.pid ?? null, host: host?.pid ?? null, runtimes: host ? runtimes(host.pid).map(row => row.pid) : [], all: app ? [app.pid, ...descendants(app.pid).map(row => row.pid)] : [] };

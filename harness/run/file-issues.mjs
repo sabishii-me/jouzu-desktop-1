@@ -33,8 +33,10 @@
 // --plan-only writes the actions without writing to GitHub (searching still happens).
 // <out>/filed.json gets each case's issue number and the severity guessed for it, so report.md shows them.
 
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { publishableLine } from '../../tools/public-patterns.mjs';
 import { loadCatalog } from './catalog.mjs';
 import { SEVERITY_LABELS, guessSeverity, mostSevere, readResults } from './common.mjs';
 
@@ -112,9 +114,29 @@ function stepsOf(group) {
   }).join('\n\n');
 }
 const caseLines = group => group.ids.map(id => `QA case: ${id}`).join('\n');
+// The last lines of the host's log of a failing case, on the issue itself (#24), so a developer
+// sees them without the run folder. The run's own folders are written as <run>, <home> and
+// <temp>; a line that still holds anything tools/public-patterns.mjs forbids (a key, a token, a
+// personal folder, an e-mail address, a private word) is withheld, never published.
+const LOG_LINES = 15;
+const places = [[resolve(out), '<run>'], [homedir(), '<home>'], [tmpdir(), '<temp>']].filter(([path]) => path && path.length > 3).sort((a, b) => b[0].length - a[0].length);
+const publishable = line => publishableLine(line, places);
+function hostLogTail(row) {
+  if (!row.evidence) return null;
+  const folder = join(out, row.evidence);
+  const logs = [];
+  const look = (dir, depth) => { let names = []; try { names = readdirSync(dir); } catch { return; } for (const name of names) { const path = join(dir, name); let info; try { info = statSync(path); } catch { continue; } if (info.isDirectory() && depth < 3) look(path, depth + 1); else if (info.isFile() && /host.*\.log$/i.test(name)) logs.push({ path, at: info.mtimeMs }); } };
+  look(folder, 0);
+  const newest = logs.sort((a, b) => b.at - a.at)[0];
+  if (!newest) return null;
+  const lines = readFileSync(newest.path, 'utf8').split(/\r?\n/).filter(line => line.trim()).slice(-LOG_LINES).map(publishable);
+  return lines.length ? `<details><summary>${row.id} ${row.language}: last ${lines.length} lines of the host log</summary>\n\n\`\`\`\n${lines.join('\n')}\n\`\`\`\n</details>` : null;
+}
+const logTails = group => group.rows.map(hostLogTail).filter(Boolean).join('\n\n');
 const evidence = group => {
   const folders = [...new Set(group.rows.map(row => row.evidence))].join(', ');
-  return meta.ci ? `Evidence: [the CI run](${meta.ci.url}); its artifact holds results.jsonl and the case folders (${folders}).` : `Evidence: the run's results.jsonl and case folders (${folders}), kept with the QA run.`;
+  const tails = logTails(group);
+  return (tails ? `${tails}\n\n` : '') + (meta.ci ? `Evidence: [the CI run](${meta.ci.url}); its artifact holds results.jsonl and the case folders (${folders}).` : `Evidence: the run's results.jsonl and case folders (${folders}), kept with the QA run.`);
 };
 const severityLine = group => { const level = mostSevere(group.ids.map(id => guessSeverity(catalog.get(id)))); return `Severity: ${level} (\`${SEVERITY_LABELS[level]}\`), QA's first guess from the case (docs/QA.md 8.3). Development may change it during root-cause analysis, with the product owner.`; };
 const newBody = group => `## What happens\n\n${resultsOf(group)}\n\n${severityLine(group)}\n\n## Steps and expected result\n\n${stepsOf(group)}\n\n${evidence(group)}\nThe cases are described in the [case catalog](${CATALOG_URL}).\n\n---\n${caseLines(group)}\n${runMark}\n`;
@@ -132,8 +154,7 @@ const overlap = (problem, text) => { const want = words(problem); if (!want.leng
 const SAME = 0.5;
 const escape = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-// Issues this run is already on (its run mark, in the text or a comment), found by search so
-// that it holds with --search-only too.
+// Issues this run is already on (its run mark, in the text or a comment), found by search.
 async function decide(repo, groups, harness) {
 let marked = new Set();
 try { marked = new Set((await search(`repo:${repo} is:issue "${runMark}"`)).map(item => item.number)); } catch (error) { errors.push(`searching for this run's mark in ${repo}: ${error.message}`); }

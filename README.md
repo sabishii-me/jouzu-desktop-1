@@ -77,7 +77,7 @@ never against a real data folder.
 npm install
 npm run catalog:check
 # The app under test (see the top of harness/e2e-runtime/abnormal-exam.mjs), then:
-node harness/run/run-suite.mjs --version <version under test> --baseline <earlier version> --out <out> --role <role> --langs en,ja
+node harness/run/run-suite.mjs --version <version under test> --baseline <earlier version> --out <out> --role <role> [--langs en,ja]
 ```
 
 Nothing in the harness names a version: the version under test, the baseline and the
@@ -114,7 +114,7 @@ What each world needs besides the app under test:
 | Cases | Platforms | Needs |
 |---|---|---|
 | INST-002/003/004 (world installed-package) | Linux, macOS | `ABN_APP` = the installed app's executable. Linux also needs `xvfb`, `dbus` and `webkit2gtk-driver` (WebKitWebDriver). |
-| UPD-* (world installed-app) | Windows | `ABN_UPDATE_FROM_RELEASE` and `ABN_UPDATE_FROM_RC` = the earlier installers, `ABN_UPDATE_TO` = the version under test. The installer's per-user registry entries are saved outside the world but inside the run's own folder (`QA_REGISTRY_BACKUP`, set by the runner to `<out>/registry-backup`; never published with the evidence) and put back when the case ends; after a time-out or crash the runner puts them back before it deletes the world (`node harness/e2e-runtime/update-world.mjs --restore-pending` does the same by hand). |
+| UPD-* (world installed-app) | Windows | `ABN_UPDATE_FROM_RELEASE` and `ABN_UPDATE_FROM_RC` = the earlier installers, `ABN_UPDATE_TO` = the version under test (the runner sets it to `--version` when it is not given). The installer's per-user registry entries are saved outside the world but inside the run's own folder (`QA_REGISTRY_BACKUP`, set by the runner to `<out>/registry-backup`; never published with the evidence) and put back when the case ends; after a time-out or crash the runner puts them back before it deletes the world (`node harness/e2e-runtime/update-world.mjs --restore-pending` does the same by hand). |
 | IMG-001/002 | all | The QA accounts' credentials `JOUZU_QA_SHISA_KEY`, `JOUZU_QA_SHISA_FREE_KEY`, `JOUZU_QA_CHATGPT_AUTH`. Without them these steps record ERROR. |
 
 Disk: each case's world lives under `<out>/cases/<lang>/<case>/tmp` (on Windows a short
@@ -136,6 +136,11 @@ links, gets a comment (a closed one is never reopened by the filer: it is listed
 is opened, naming any issue of the same case that describes another failure. Filing the same run twice adds
 nothing. ERROR results are harness gaps: each is filed the same way in this
 repository with the label `qa-harness` (`plan.qaRepo`), never in the product's.
+Each issue and comment links the CI run and its artifact (the run folder) and shows the
+failing checks and the last lines of each failing case's host log. In those lines the run's
+own folders are written `<run>`, `<home>` and `<temp>`, and a line that still holds a key, a
+token, a personal folder, an e-mail address or a private word is withheld
+(`tools/public-patterns.mjs`, the same rules as the public scan).
 A new product issue gets the labels `bug` and QA's first guess at its severity
 (`severity: critical`/`high`/`medium`/`low` for S1–S4; the case's `severity` in the
 catalog, else the rule in `harness/run/common.mjs`, `guessSeverity`). Development may

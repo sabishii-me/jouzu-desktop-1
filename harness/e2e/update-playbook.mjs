@@ -9,6 +9,12 @@ import { join } from "node:path";
  * profile folders, uses it, updates through the app's own feed, and checks what the person has
  * afterwards. The machine's own Jouzu Desktop is never moved, closed or changed.
  *
+ * The feed is the product's live one (the app has no switch for its feed address, so no stand-in
+ * can serve it, #28). Before the app is asked, the case reads that feed itself: when the feed
+ * cannot be reached (network failure, HTTP 429 or 5xx) the case gives no verdict (ERROR), so an
+ * outage is never reported as a product FAIL. A feed that answers but lists another version is
+ * left for the app's check to judge.
+ *
  * Unlike the other playbooks it does not attach to a window when it starts: the window it drives
  * is closed by the update and a new one opens, so each case attaches (again) itself.
  *
@@ -107,11 +113,34 @@ async function modelNames() {
   return names.map(name => name.trim());
 }
 
+/** The product's live feed of a channel, as the app reads it (update_channel.rs: tag desktop-update, or desktop-update-qa for QA). */
+const feedUrl = channel => `https://github.com/${process.env.PRODUCT_REPO ?? "shisa-ai/jouzu-desktop"}/releases/download/${channel === "qa" ? "desktop-update-qa" : "desktop-update"}/latest.json`;
+/** Read the live feed first: unreachable means no verdict about the app (#28). Answers whether to go on. */
+async function feedReachable(c, channel) {
+  const url = feedUrl(channel);
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+      if (response.ok) {
+        const feed = await response.json().catch(() => null);
+        c.note(`${channel} feed lists ${feed?.version ?? "no version"} (${url})`);
+        return true;
+      }
+      if (response.status !== 429 && response.status < 500) { c.note(`${channel} feed answered HTTP ${response.status} (${url})`); return true; }
+      c.note(`${channel} feed answered HTTP ${response.status} (attempt ${attempt})`);
+    } catch (error) { c.note(`${channel} feed could not be read (attempt ${attempt}): ${String(error?.message ?? error).slice(0, 120)}`); }
+    await sleep(10_000);
+  }
+  c.noVerdict(`the ${channel} feed could not be reached, so the app's update cannot be judged (${url})`);
+  return false;
+}
+
 /**
  * In Settings > System: follow channel (QA or Stable), check, and install what the feed offers.
  * expect: the version the offer must name. Answers what happened; the window closes when it works.
  */
 async function updateInApp(c, channel, expect) {
+  if (!await feedReachable(c, channel)) return false;
   const dialog = await openSystem();
   const picker = dialog.getByRole("combobox", { name: W.channel }).first();
   if (!await picker.count()) { c.fail("Settings > System has no update channel choice"); return false; }

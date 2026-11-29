@@ -3,7 +3,7 @@ import { appendFileSync, copyFileSync, mkdtempSync, existsSync, lstatSync, mkdir
 import { dirname, join, relative, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { ciRun, platformName, readResults, roleOf, roleProblems, roleWorlds, slug } from './common.mjs';
-import { listPlaybook, loadCatalog, matchCode, selected } from './catalog.mjs';
+import { ALL_LANGUAGES, listPlaybook, loadCatalog, matchCode, selected } from './catalog.mjs';
 
 // The neutral suite runner. It runs the cases the plan selects from the case catalog
 // (release-checks/cases/*.yaml; plan.select {suites, scenarios, priorities, ids}, none = all),
@@ -66,7 +66,13 @@ const exam = resolve(process.env.RUN_EXAM ?? join(here, '..', 'e2e-runtime', 'ab
 const catalog = loadCatalog(process.env.RUN_CATALOG ? resolve(process.env.RUN_CATALOG) : undefined);
 const chosen = selected(catalog, plan.select);
 const platform = platformName();
-const languages = (args.langs ?? process.env.ABN_LANGS ?? 'en').split(',').map(item => item.trim()).filter(Boolean);
+// Interface languages: --langs, else the plan's `languages`, else every supported language
+// (docs/QA.md 1). Each case runs in those of its catalog languages, so by default a case runs in
+// every language its entry lists; a narrower plan says why in its own notes.
+const languageList = args.langs || process.env.ABN_LANGS || (plan.languages ?? ALL_LANGUAGES).join(',');
+const languages = languageList.split(',').map(item => item.trim()).filter(Boolean);
+const unknownLanguages = languages.filter(item => !ALL_LANGUAGES.includes(item));
+if (unknownLanguages.length) { console.error(`Unknown interface language: ${unknownLanguages.join(', ')} (supported: ${ALL_LANGUAGES.join(', ')})`); process.exit(2); }
 const timeoutMs = (plan.caseTimeoutMinutes ?? 10) * 60_000;
 const reruns = plan.reruns ?? 3;
 const diskCapMB = plan.diskCapMB ?? 2000;
@@ -75,6 +81,8 @@ const resultsFile = join(out, 'results.jsonl');
 // The update world saves the installer's registry entries here, inside this run's folder, so
 // that the runner can put back any still pending after a case (update-world.mjs); never in the account's own folders.
 process.env.QA_REGISTRY_BACKUP ??= join(out, 'registry-backup');
+// The version the update cases expect the feed to offer is the version under test (#3).
+if (version) process.env.ABN_UPDATE_TO ??= version;
 let port = Number(process.env.ABN_PORT ?? 9400);
 
 // ---- Entry check: a normal user account. As root or an administrator the app can write

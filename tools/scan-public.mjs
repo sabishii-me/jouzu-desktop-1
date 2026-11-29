@@ -13,18 +13,10 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { PUBLIC_PATTERNS, privateWordPatterns } from "./public-patterns.mjs";
 
-const patterns = [
-  ["api key or token", /\b(sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|xox[abp]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16})\b/u],
-  ["token in a URL", /[?&](token|key|secret|password)=[A-Za-z0-9._~-]{8,}/iu],
-  ["bearer credential", /\bBearer\s+[A-Za-z0-9._~+/-]{16,}/u],
-  ["private key", /-----BEGIN [A-Z ]*PRIVATE KEY-----/u],
-  ["personal Windows folder", /[A-Za-z]:\\+Users\\+(?!Public\b|Default\b|runneradmin\b|test\b|<)[^\\\s"']+/iu],
-  ["personal home folder", /\/(home|Users)\/(?!runner\b|user\b|test\b|<)[a-z][\w.-]+/u],
-  ["email address", /\b[A-Za-z0-9._%+-]+@(?!example\.(com|org)\b|users\.noreply\.github\.com\b)[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/u],
-];
-const words = (process.env.QA_PRIVATE_WORDS ?? "").split(",").map(word => word.trim()).filter(Boolean);
-for (const word of words) patterns.push([`private word`, new RegExp(word.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&"), "iu")]);
+const patterns = [...PUBLIC_PATTERNS, ...privateWordPatterns()];
+const words = privateWordPatterns();
 
 function files(paths) {
   return paths.flatMap(path => statSync(path).isDirectory()
@@ -43,7 +35,7 @@ for (const file of list) {
   try { text = readFileSync(file, "utf8"); } catch { continue; }
   text.split("\n").forEach((line, index) => {
     for (const [what, pattern] of patterns) {
-      if (file.endsWith("scan-public.mjs") && what !== "private word") continue;
+      if (/(scan-public|public-patterns)\.mjs$/u.test(file) && what !== "private word") continue;
       if (pattern.test(line)) {
         hits += 1;
         console.log(`${file}:${index + 1}: ${what}`);

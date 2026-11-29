@@ -124,7 +124,7 @@ those steps record ERROR, never PASS. Never put a credential in a file.
 ```
 export QA_BOT_TOKEN=<the QA bot's token>      # issues are filed only with it; see step 5
 node harness/run/run-suite.mjs --version "$V" --baseline <baseline version> \
-  --out ../runs/$V/<role> --role <role> --langs en,ja
+  --out ../runs/$V/<role> --role <role>
 ```
 
 On Linux without a display, run it under `xvfb-run -a`. Options:
@@ -133,7 +133,10 @@ On Linux without a display, run it under `xvfb-run -a`. Options:
   gives another, e.g. for a trial). Fields: `select` (`{ids, suites, scenarios, priorities}`; none = every case),
   `exclude` (IDs), `caseTimeoutMinutes` (default 10), `reruns` (default 3), `diskCapMB`
   (2000), `minFreeMB` (5000), `declaredSkips` (`[{case, reason, platforms}]`), `confirmation`
-  (IDs in suite B), `acceptance` (items a script checks; never a person), `issueRepo`, `qaRepo`.
+  (IDs in suite B), `acceptance` (items a script checks; never a person), `issueRepo`, `qaRepo`,
+  `languages` (a narrower list than every supported language needs a reason in the plan's notes).
+- `--langs en,ja`: run only these interface languages. Without it (and without `languages` in the
+  plan) each case runs in every language its catalog entry lists.
 - `--no-issues`: file nothing (a trial run).
 - Started again with the same `--out`, the runner continues after the last recorded case.
 

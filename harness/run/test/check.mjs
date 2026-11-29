@@ -5,6 +5,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { comparison, guessSeverity, mostSevere, readResults, roleProblems, roleWorlds } from '../common.mjs';
+import { publishableLine } from '../../../tools/public-patterns.mjs';
 
 const at = process.argv.indexOf('--out');
 const out = at > 0 ? process.argv[at + 1] : null;
@@ -56,6 +57,17 @@ expect('role: windows-upgrade with its inputs is met', roleProblems('windows-upg
 expect('role: linux-clean on Linux is met', roleProblems('linux-clean', {}, 'linux'), []);
 expect('role: windows-upgrade runs only the update world', roleWorlds('windows-upgrade'), ['installed-app']);
 expect('role: other roles run every world', roleWorlds('macos-clean'), null);
+
+// Host log lines put on a public issue (#24): the run's folders by name, nothing private.
+// The samples are put together here so that this file itself passes the public scan.
+const sampleToken = ['gh', 'p_', 'a'.repeat(30)].join('');
+const sampleHome = ['', 'home', 'someone', 'notes'].join('/');
+const places = [['/srv/qa-run', '<run>'], ['C:\\q\\w1', '<temp>']];
+expect('log line: the run folder is written <run>', publishableLine('wrote /srv/qa-run/cases/en/x/host.log', places), 'wrote <run>/cases/en/x/host.log');
+expect('log line: a Windows world folder is written <temp>, either slash', publishableLine('cwd c:/q/w1/home', places), 'cwd <temp>/home');
+expect('log line: a token is withheld', publishableLine(`auth ${sampleToken}`, places), '[line withheld: api key or token]');
+expect('log line: a personal home folder is withheld', publishableLine(`open ${sampleHome}`, places), '[line withheld: personal home folder]');
+expect('log line: a private word is withheld', publishableLine('machine qa-private-box ready', places, [['private word', /qa-private-box/iu]]), '[line withheld: private word]');
 
 for (const check of checks) console.log(`${check.ok ? 'ok  ' : 'BAD '} ${check.what}${check.ok ? '' : ` (got ${JSON.stringify(check.got)}, expected ${JSON.stringify(check.want)})`}`);
 const good = checks.filter(check => check.ok).length;

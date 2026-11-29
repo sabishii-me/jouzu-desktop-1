@@ -18,6 +18,10 @@ skill `run-release-qa`, from the package that shipped.
 
 ## Steps
 
+The usual way is the workflow `promote-baseline` (Actions > promote-baseline > Run workflow):
+give the released version and the IDs of the final run of each role. It does steps 1 to 4
+below and opens the pull request. By hand, from run folders you have:
+
 1. Check each run folder: `run.json` names the released version, the role, and the package
    (`app` lists `ABN_INSTALL`, `ABN_SHELL` or `ABN_APP`, not `ABN_HOST`). `report.md` shows no
    NOT RUN. A source build is never promoted.

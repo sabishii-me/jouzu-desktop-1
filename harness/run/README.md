@@ -41,7 +41,7 @@ beyond each case's own checks, never stops early, and writes no conclusions.
 set ABN_HOST=R\pkg\jouzu-host.exe
 set ABN_DIST=R\pkg\dist
 set ABN_RUNTIME_APP=R\rt
-node harness/run/run-suite.mjs --version <version under test> --baseline <earlier version> --out R\out\<role> --role <role> --langs en [--plan <plan.json>]
+node harness/run/run-suite.mjs --version <version under test> --baseline <earlier version> --out R\out\<role> --role <role> [--langs en,ja] [--plan <plan.json>]
 
 # Acceptance items for this machine:
 node harness/run/record.mjs --plan <plan.json> --show <item id>

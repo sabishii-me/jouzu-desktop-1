@@ -28,9 +28,9 @@ on:
         options: [windows-clean, windows-upgrade]
         default: windows-clean
       langs:
-        description: Interface languages
+        description: Interface languages (comma separated); empty = every language each case's catalog entry lists
         required: false
-        default: en,ja
+        default: ''
       file_issues:
         description: File FAILs and ERRORs as issues
         type: boolean
@@ -119,7 +119,8 @@ jobs:
           icacls 'C:\qa-pkg' /grant "${name}:(OI)(CI)RX" /T | Out-Null
           icacls 'C:\qa-browsers' /grant "${name}:(OI)(CI)RX" /T | Out-Null
           icacls "$env:GITHUB_WORKSPACE\product" /grant "${name}:(OI)(CI)RX" /T | Out-Null
-          $runArgs = @('harness\run\run-suite.mjs', '--version', $env:VERSION, '--out', $out, '--role', $env:ROLE, '--langs', $env:LANGS)
+          $runArgs = @('harness\run\run-suite.mjs', '--version', $env:VERSION, '--out', $out, '--role', $env:ROLE)
+          if ($env:LANGS) { $runArgs += @('--langs', $env:LANGS) }
           if ($env:BASELINE) { $runArgs += @('--baseline', $env:BASELINE) }
           if ($env:FILE_ISSUES -ne 'true') { $runArgs += '--no-issues' }
           # The new user's environment gets what the run needs; nothing else of this job's account.

@@ -16,9 +16,9 @@ on:
         description: Earlier version to compare with (release-checks/baselines/<version>/); empty = none
         required: false
       langs:
-        description: Interface languages
+        description: Interface languages (comma separated); empty = every language each case's catalog entry lists
         required: false
-        default: en,ja
+        default: ''
       file_issues:
         description: File FAILs and ERRORs as issues
         type: boolean
@@ -79,7 +79,8 @@ jobs:
           LANGS: ${{ inputs.langs }}
           FILE_ISSUES: ${{ inputs.file_issues }}
         run: |
-          set -- --version "$VERSION" --out "runs/$VERSION/macos-clean" --role macos-clean --langs "$LANGS"
+          set -- --version "$VERSION" --out "runs/$VERSION/macos-clean" --role macos-clean
+          if [ -n "$LANGS" ]; then set -- "$@" --langs "$LANGS"; fi
           if [ -n "$BASELINE" ]; then set -- "$@" --baseline "$BASELINE"; fi
           if [ "$FILE_ISSUES" != "true" ]; then set -- "$@" --no-issues; fi
           node harness/run/run-suite.mjs "$@"
