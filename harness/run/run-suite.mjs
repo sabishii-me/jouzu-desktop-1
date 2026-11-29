@@ -1,6 +1,7 @@
 import { execFileSync, spawn } from 'node:child_process';
-import { appendFileSync, copyFileSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, statfsSync, writeFileSync } from 'node:fs';
+import { appendFileSync, copyFileSync, mkdtempSync, existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, rmSync, statfsSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
 import { platformName, readResults, slug } from './common.mjs';
 import { listPlaybook, loadCatalog, matchCode, selected } from './catalog.mjs';
 
@@ -135,11 +136,33 @@ function killList(rows) {
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+/**
+ * The case's throwaway world. Elsewhere it is <case>/tmp. On Windows that is too deep: an
+ * installer or npm inside the world needs paths past Windows' 260-character limit (npm's
+ * install-script folder reached 259 characters, PortableGit's deepest file needs 281), so
+ * there the world is a short folder, <drive>:\q\w<6 random characters> (a fallback is %LOCALAPPDATA%\q), and only the evidence
+ * stays in <case>. QA_WORLD_ROOT names another root on any platform.
+ */
+function caseTemp(folder) {
+  mkdirSync(folder, { recursive: true });
+  const roots = process.env.QA_WORLD_ROOT ? [process.env.QA_WORLD_ROOT]
+    : process.platform === 'win32' ? [join(`${process.env.SystemDrive ?? 'C:'}\\`, 'q'), join(process.env.LOCALAPPDATA ?? tmpdir(), 'q')] : [];
+  for (const root of roots) {
+    try {
+      mkdirSync(root, { recursive: true });
+      const temp = mkdtempSync(join(root, 'w'));
+      writeFileSync(join(folder, 'world.txt'), `${temp}\n`);
+      return temp;
+    } catch { /* not writable: the next root */ }
+  }
+  const temp = join(folder, 'tmp');
+  mkdirSync(temp, { recursive: true });
+  return temp;
+}
 /** One case, once, in its own world. Resolves to a result record; never throws. */
 async function runOnce(item, phase, attempt) {
   const folder = join(out, 'cases', item.language, `${slug(item.name)}${phase === 'rerun' ? `-rerun-${attempt}` : ''}`);
-  const temp = join(folder, 'tmp');
-  mkdirSync(temp, { recursive: true });
+  const temp = caseTemp(folder);
   const started = Date.now();
   const log = join(folder, 'exam.log');
   port += 2;

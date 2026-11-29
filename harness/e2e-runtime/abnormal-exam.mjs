@@ -83,7 +83,7 @@ function installed() {
 
 /** A throwaway root: the host's home, its data folder, a workspace, the runtime linked in. */
 function makeRoot(fixturePort, pkg, at = null) {
-  const root = at?.root ?? mkdtempSync(join(tmpdir(), 'jouzu-abnormal-'));
+  const root = at?.root ?? mkdtempSync(join(tmpdir(), process.platform === 'win32' ? 'w' : 'jouzu-abnormal-'));
   if (newUser) {
     // ABN_WORLD=new-user: a person who never used Jouzu. Nothing is prepared: no runtime, no
     // model, no settings, no sessions. The app installs its runtime itself (INST-001).
