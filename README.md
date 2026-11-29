@@ -15,6 +15,10 @@ Independent QA for Jouzu Desktop. This repository holds:
 
 Nothing here ships to users, and the product repository holds no images.
 
+To do the work, start with [`AGENTS.md`](AGENTS.md) and the procedures in
+[`skills/`](skills/README.md) (run release QA, add a case, promote a baseline); they
+assume nothing beyond a fresh clone.
+
 Read [`docs/QA.md`](docs/QA.md) first: the QA specification that holds for every
 release (test layers, case standard, severity, release candidate process, exit criteria).
 
@@ -59,6 +63,9 @@ scenarios that use them live here.
 | `viewer/index.html` | Open from disk to browse a version of the atlas or compare two. |
 | `atlas/blobs/` | Screenshots stored once by SHA-256 (Git LFS). |
 | `atlas/versions/<version>/index.json` | Each state of that version: id, language, device, theme, image, words. |
+| `skills/*/SKILL.md` | Step-by-step procedures for any agent or person: run release QA, add a case, promote a baseline. |
+| `tools/promote-baseline.mjs` | Writes `release-checks/baselines/<version>/` from a released package's run folder. |
+| `.github/workflows/` | `checks.yml` (every PR: public scan, catalog check, self-test) and `linux-run.yml` (a release run on a hosted Linux runner, evidence as an artifact). |
 | `tools/scan-public.mjs` | Checks files about to be committed for keys, tokens, personal folders and private names. |
 
 ## Run the cases against a version

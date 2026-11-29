@@ -3,6 +3,17 @@
 This repository is QA for Jouzu Desktop and is worked on by agents as well as
 people. Read this before changing anything.
 
+Everything needed to do the work is in this repository. The procedures are in
+[`skills/`](skills/README.md), one folder per task, each with a `SKILL.md`:
+
+- `skills/run-release-qa/SKILL.md`: run the cases against a version, read the
+  results, file what failed.
+- `skills/add-case/SKILL.md`: add or change a case (catalog entry and code together).
+- `skills/promote-baseline/SKILL.md`: make a released version's results the baseline.
+
+The QA specification is [`docs/QA.md`](docs/QA.md). Where a skill and these rules
+or the specification disagree, the rules and the specification win.
+
 ## Rules
 
 - Run the app only through `harness/e2e-runtime/abnormal-exam.mjs`: it uses a
