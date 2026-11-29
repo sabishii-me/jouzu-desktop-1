@@ -40,7 +40,7 @@ import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from ".
 import { Button } from "./components/ui/button";
 import { JouzuLoader } from "./components/ui/jouzu-loader";
 import { Progress } from "./components/ui/progress";
-import { catalogReview, configFailureText, messages, locales, resolveLocale, type Locale } from "./i18n";
+import { catalogReview, configFailureText, warmStepText, messages, locales, resolveLocale, type Locale } from "./i18n";
 import { ChatTextProvider, chatTexts, explain } from "./chat-text";
 import { type Workspace } from "./history";
 import { parseDiagnostics, type Diagnostics } from "./diagnostics";
@@ -511,12 +511,13 @@ export function App() {
   </>}</div>;
   // The one loading page: its title line says what is happening; a failure shows
   // below it with the detail to copy and a retry.
-  const loadingScreen = (title: string, failure?: { message: string; detail: string; onRetry: () => void }) => <main className="fixed inset-0 z-40 flex h-screen w-full flex-col overflow-hidden bg-background">
+  const loadingScreen = (title: string, failure?: { message: string; detail: string; onRetry: () => void }, step?: string) => <main className="fixed inset-0 z-40 flex h-screen w-full flex-col overflow-hidden bg-background">
     {firstRunControls}
     {onboardingBanner(title, undefined, 0.7, true)}
     <section aria-label={title} className="flex shrink-0 flex-col items-center gap-4 px-6 pb-14 pt-8">
-      <span role="status" aria-live="polite" className="sr-only">{title}</span>
+      <span role="status" aria-live="polite" className="sr-only">{step && !failure ? `${title} ${step}` : title}</span>
       <Progress value={null} className="w-full max-w-xl" />
+      {step && !failure && <p data-start-step className="text-sm text-muted-foreground">{step}</p>}
       {failure && <div className="flex w-full max-w-xl flex-col items-center gap-3"><p className="text-sm text-muted-foreground" role="alert">{failure.message}</p><div className="flex w-full items-center gap-2 rounded-lg border border-border bg-card py-2 pl-3 pr-1"><code className="select-text min-w-0 flex-1 truncate text-xs text-muted-foreground" title={failure.detail}>{failure.detail}</code><Button variant="ghost" className="shrink-0" aria-label={t.copy} title={t.copy} onClick={() => void copyStatusError(failure.detail)}>{statusCopied ? <Check className="text-primary" /> : <Copy />}</Button></div><Button onClick={failure.onRetry}>{t.retry}</Button></div>}
     </section>
   </main>;
@@ -718,6 +719,7 @@ export function App() {
       {entryBooting && !entryReady.current && loadingScreen(
         entryWarm?.state === "starting" && entryWarm.since !== null ? t.warming.replace("{s}", String(Math.max(0, Math.round((bootNow - entryWarm.since) / 1000)))) : t.connecting,
         entryWarm?.state === "failed" ? { message: t.warmingFailed, detail: entryWarm.error ?? "", onRetry: () => retryEntryWarm.current() } : undefined,
+        entryWarm?.state === "starting" && entryWarm.step ? warmStepText(t, entryWarm.step) : undefined,
       )}
     {activePath && <div className="flex min-h-0 flex-1">
       <ChatWorkspace

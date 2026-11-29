@@ -21,4 +21,12 @@ describe("warm runtime view", () => {
     const later = nextWarmView(first, { state: "starting", elapsedMs: 9000 }, 15_500);
     expect(later.since).toBe(6000);
   });
+
+  it("carries the step the host says a start is at, and none once it settled (#269)", () => {
+    const starting = nextWarmView({ state: "unknown", since: null, error: null }, { state: "starting", step: "profile", elapsedMs: 0 }, 1000);
+    expect(starting.step).toBe("profile");
+    expect(nextWarmView(starting, { state: "starting", step: "loading" }, 2000).step).toBe("loading");
+    expect(nextWarmView(starting, { state: "starting" }, 2000).step).toBeNull();
+    expect(nextWarmView(starting, { state: "ready" }, 3000).step).toBeUndefined();
+  });
 });

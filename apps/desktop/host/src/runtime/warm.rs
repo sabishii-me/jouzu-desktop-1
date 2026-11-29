@@ -179,6 +179,36 @@ impl Inner {
         }
     }
 
+    /// What the start the window waits for is doing now, while the pool is
+    /// starting (#269): the start-up screen shows it, so a long start says
+    /// where it is instead of only counting seconds. `None` once a runtime is
+    /// ready or nothing is starting.
+    ///
+    /// - `process`: the runtime's process is being started.
+    /// - `profile`: the process runs and has not answered yet, and no runtime
+    ///   has answered since the host started (or since settings that runtimes
+    ///   apply at start changed): it may be applying its profile first.
+    /// - `loading`: the process runs and has not answered yet (Node and the
+    ///   extensions loading).
+    /// - `waiting`: a runtime no longer wanted is finishing its start before it
+    ///   is stopped (see `retiring`); the next one starts after it.
+    /// - `session`: a session is starting or taking over its runtime; the pool
+    ///   starts the next one after it (see `attaching`).
+    fn step(&self) -> Option<&'static str> {
+        if self.state() != WarmState::Starting {
+            return None;
+        }
+        Some(if !self.slots.is_empty() {
+            if self.converged { "loading" } else { "profile" }
+        } else if self.spawning.is_some() {
+            "process"
+        } else if self.retiring > 0 {
+            "waiting"
+        } else {
+            "session"
+        })
+    }
+
     /// The slot a session would take: a ready one first, else the oldest.
     fn next(&self) -> Option<usize> {
         self.slots
@@ -271,6 +301,7 @@ impl WarmPool {
         let next = inner.next().map(|index| &inner.slots[index]);
         json!({
             "state": inner.state().as_str(),
+            "step": inner.step(),
             "elapsedMs": next.map(|slot| slot.started_at.elapsed().as_millis() as u64),
             "readyMs": next.and_then(|slot| slot.ready_ms),
             "error": if inner.slots.is_empty() && inner.spawning.is_none() { inner.error.clone() } else { None },
@@ -660,12 +691,18 @@ impl WarmPool {
         }
         let pool = self.clone();
         tokio::spawn(async move {
-            let _ = slot
+            let answered = slot
                 .runtime
                 .request(json!({ "id": format!("retire-{}", slot.generation), "type": "get_state" }), READY_TIMEOUT)
-                .await;
+                .await
+                .is_ok();
             slot.runtime.terminate();
-            pool.lock().retiring -= 1;
+            {
+                let mut inner = pool.lock();
+                inner.retiring -= 1;
+                // It answered, so its start-up work (the profile) is done.
+                inner.converged |= answered;
+            }
             pool.notify();
             pool.fill();
         });

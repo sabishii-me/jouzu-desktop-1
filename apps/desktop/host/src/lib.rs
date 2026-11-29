@@ -6489,6 +6489,40 @@ mod session_tests {
         pool.stop();
     }
 
+    /// #269: while the pool starts, its status names the step the start is
+    /// at, which the start-up screen shows: the first runtime may be applying
+    /// its profile, a runtime retired before it answered is waited for, and the
+    /// runtime after it only loads. Once one is ready there is no step.
+    #[tokio::test]
+    async fn the_warm_status_names_the_step_a_start_is_at() {
+        let locks = tempfile::tempdir().unwrap();
+        let lock = locks.path().join("profile.lock");
+        let lock_text = lock.to_string_lossy().into_owned();
+        let (manager, _home, workspace) =
+            manager_with_env(50, &[("FAKE_RUNTIME_PROFILE_LOCK", lock_text.as_str()), ("FAKE_RUNTIME_PROFILE_MS", "600")]);
+        let pool = manager.enable_warm_runtime().expect("warm pool");
+        wait_until(|| lock.exists()).await;
+        let mut steps = vec![pool.status()["step"].clone()];
+        pool.aim(workspace.path());
+        let deadline = std::time::Instant::now() + Duration::from_secs(10);
+        loop {
+            let status = pool.status();
+            if steps.last() != Some(&status["step"]) {
+                steps.push(status["step"].clone());
+            }
+            if status["state"] == "ready" {
+                break;
+            }
+            assert!(std::time::Instant::now() < deadline, "{steps:?}");
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        let named: Vec<&str> = steps.iter().filter_map(Value::as_str).filter(|step| *step != "process").collect();
+        assert_eq!(named, ["profile", "waiting", "loading"], "{steps:?}");
+        assert_eq!(steps.last(), Some(&Value::Null), "{steps:?}");
+        manager.stop_all();
+        pool.stop();
+    }
+
     #[tokio::test]
     async fn a_new_session_aims_the_warm_runtime_at_its_folder() {
         let (manager, _home, workspace) = manager(50);
