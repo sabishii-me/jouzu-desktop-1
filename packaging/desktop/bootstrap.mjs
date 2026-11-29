@@ -1,5 +1,5 @@
 import { createRequire } from "node:module";
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, delimiter, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { randomUUID } from "node:crypto";
@@ -32,19 +32,54 @@ const settingsPath = join(paths.agentDir, "settings.json");
 const markerPath = join(paths.agentDir, "launcher-runtime.json");
 const require = createRequire(join(app, "package.json"));
 const lock = require("proper-lockfile");
-const release = await lock.lock(settingsPath, { realpath: false, retries: { retries: 20, minTimeout: 50, maxTimeout: 200 } });
-try {
-  const read = path => existsSync(path) ? JSON.parse(readFileSync(path, "utf8").replace(/^\uFEFF/, "")) : {};
-  const settings = read(settingsPath);
-  const previous = read(markerPath);
-  if (shell && (!settings.shellPath || settings.shellPath === previous.shellPath)) settings.shellPath = shell;
-  const npmCommand = [process.execPath, npm];
-  if (!settings.npmCommand || JSON.stringify(settings.npmCommand) === JSON.stringify(previous.npmCommand)) settings.npmCommand = npmCommand;
-  for (const [path, data] of [[settingsPath, settings], [markerPath, { shellPath: shell, npmCommand }]]) {
-    const temporary = `${path}.${randomUUID()}.tmp`;
+// Point the runtime's settings at the shell and npm this installation carries (#268). The file is
+// the person's: it is written only when one of these values changes, and a file that cannot be
+// locked, read or written is left as it is. The runtime then starts with the file as it is, and
+// this says why on stderr, in words, never as a stack trace.
+const warn = (what, error) => process.stderr.write(`Jouzu did not update ${what}: ${error?.code ?? error?.message ?? error}. The runtime starts with the file as it is.\n`);
+const read = path => existsSync(path) ? JSON.parse(readFileSync(path, "utf8").replace(/^\uFEFF/, "")) : {};
+const write = (path, data) => {
+  const temporary = `${path}.${randomUUID()}.tmp`;
+  try {
     writeFileSync(temporary, `${JSON.stringify(data, null, 2)}\n`);
     renameSync(temporary, path);
+  } catch (error) {
+    rmSync(temporary, { force: true });
+    throw error;
   }
-} finally { await release(); }
+};
+let release = null;
+try {
+  release = await lock.lock(settingsPath, { realpath: false, retries: { retries: 20, minTimeout: 50, maxTimeout: 200 } });
+} catch (error) {
+  warn(`the settings file ${settingsPath}`, error);
+}
+if (release) {
+  try {
+    let settings = null;
+    try { settings = read(settingsPath); } catch (error) { warn(`the settings file ${settingsPath}`, error); }
+    let previous = {};
+    try { previous = read(markerPath); } catch { /* A damaged record of the last values is replaced below. */ }
+    const npmCommand = [process.execPath, npm];
+    const marker = { shellPath: shell, npmCommand };
+    // The record says which values this file wrote, so a value the person set is never replaced.
+    // It changes only once the settings hold the values it names.
+    let current = false;
+    if (settings) {
+      const before = JSON.stringify(settings);
+      if (shell && (!settings.shellPath || settings.shellPath === previous.shellPath)) settings.shellPath = shell;
+      if (!settings.npmCommand || JSON.stringify(settings.npmCommand) === JSON.stringify(previous.npmCommand)) settings.npmCommand = npmCommand;
+      current = JSON.stringify(settings) === before;
+      if (!current) {
+        try { write(settingsPath, settings); current = true; } catch (error) { warn(`the settings file ${settingsPath}`, error); }
+      }
+    }
+    if (current && JSON.stringify(previous) !== JSON.stringify(marker)) {
+      try { write(markerPath, marker); } catch (error) { warn(`the file ${markerPath}`, error); }
+    }
+  } finally {
+    await release().catch(() => {});
+  }
+}
 process.argv = [process.execPath, cli, ...args];
 await import(pathToFileURL(cli));
