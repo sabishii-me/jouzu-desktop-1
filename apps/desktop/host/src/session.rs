@@ -234,6 +234,8 @@ pub struct SessionConfig {
     pub runs: Arc<crate::run_marks::RunMarks>,
     /// Each saved session's waiting messages, kept across a host restart (#162).
     pub waiting: Arc<crate::waiting_messages::WaitingMessages>,
+    /// Saved sessions whose Flow hold the host releases (`flow_holds`, #145).
+    pub flow_holds: Arc<crate::flow_holds::FlowHolds>,
 }
 
 impl SessionConfig {
@@ -820,9 +822,11 @@ pub struct Session {
     /// How the last run ended, from its `turn.end` or, for a reopened saved
     /// conversation, from its last reply (#214).
     last_run: Mutex<Option<LastRun>>,
-    /// A model request was cut off by a runtime exit. The runtime's Flow control
-    /// withholds it (and any new input) until someone decides; the host already
-    /// decided (the turn failed), so recovery releases the hold before going idle.
+    /// A model request was cut off (a runtime exit, or Stop). The runtime's Flow
+    /// control may withhold it (and any new input) until someone decides; the
+    /// person already decided (the turn failed, or they stopped it), so the host
+    /// releases the hold. Kept with the session file as well (`flow_holds`), for
+    /// a session opened again after it failed or after the host restarted.
     release_flow_hold: AtomicBool,
     /// Slash commands written to the runtime and not yet answered, oldest first.
     /// A command's replies are notices the runtime emits before it answers, so a
@@ -2334,6 +2338,9 @@ impl Session {
             self.publish("session.command_done", done);
         }
         if response_id == FLOW_RELEASE_ID {
+            if value.get("success").and_then(Value::as_bool) == Some(true) {
+                self.flow_released();
+            }
             log(
                 &self.home,
                 "info",
@@ -2562,16 +2569,9 @@ impl Session {
                     .unwrap_or_else(|poisoned| poisoned.into_inner()) = Handshake::Ready;
                 self.ready.notify_waiters();
                 if matches!(self.status(), Status::Starting | Status::Recovering) {
-                    if self.release_flow_hold.swap(false, Ordering::SeqCst) {
-                        // `/flow clear` releases the withheld request and keeps its
-                        // receipts. Finish the handshake when the runtime answers.
-                        let release = pi::command::with_id(
-                            pi::command::prompt("/flow clear", &[]),
-                            FLOW_RELEASE_ID,
-                        );
-                        if self.write_command(release).is_ok() {
-                            return;
-                        }
+                    if self.take_flow_release() && self.send_flow_release() {
+                        // Finish the handshake when the runtime answers.
+                        return;
                     }
                     self.finish_handshake();
                 }
@@ -2638,7 +2638,42 @@ impl Session {
                 .unwrap_or_else(|poisoned| poisoned.into_inner())
                 .push_front(Queued { turn, prompt, row, steered: None, no_steer: true, held: true, prompted: false });
             self.publish_summary();
+            // Held behind a request that was cut off here: the person already
+            // decided about that one, so it is released and Flow delivers this
+            // message itself (#145).
+            if self.take_flow_release() {
+                self.send_flow_release();
+            }
         }
+    }
+
+    /// A reply was cut off here: Flow may hold new messages until released (#145).
+    fn mark_flow_release(&self) {
+        self.release_flow_hold.store(true, Ordering::SeqCst);
+        if let Some(key) = self.list_key() {
+            self.config.flow_holds.mark(&key);
+        }
+    }
+
+    /// Whether a release is due, taking it for this runtime. The record with the
+    /// session file stays until the runtime confirms the release.
+    fn take_flow_release(&self) -> bool {
+        let due = self.release_flow_hold.swap(false, Ordering::SeqCst);
+        due || self.list_key().is_some_and(|key| self.config.flow_holds.contains(&key))
+    }
+
+    /// Nothing holds messages here any more.
+    fn flow_released(&self) {
+        self.release_flow_hold.store(false, Ordering::SeqCst);
+        if let Some(key) = self.list_key() {
+            self.config.flow_holds.clear(&key);
+        }
+    }
+
+    /// `/flow clear` releases the withheld request and keeps its receipts.
+    fn send_flow_release(&self) -> bool {
+        let release = pi::command::with_id(pi::command::prompt("/flow clear", &[]), FLOW_RELEASE_ID);
+        self.write_command(release).is_ok()
     }
 
     /// The runtime refused a prompt. A message gets no reply: it becomes the
@@ -3645,10 +3680,23 @@ impl Session {
 
     /// The runtime accepted the prompt of the run in progress.
     fn run_accepted(&self, client_message_id: &str) {
-        if let Some(run) = self.run_guard().as_mut().filter(|run| {
-            run.phase == RunPhase::Sent && run.client_message_id.as_deref() == Some(client_message_id)
-        }) {
-            run.phase = RunPhase::Accepted;
+        let stopping = {
+            let mut run = self.run_guard();
+            let run = run.as_mut().filter(|run| {
+                run.phase == RunPhase::Sent && run.client_message_id.as_deref() == Some(client_message_id)
+            });
+            match run {
+                Some(run) => {
+                    run.phase = RunPhase::Accepted;
+                    run.stopping
+                }
+                None => false,
+            }
+        };
+        // A message started a run: nothing holds messages here, unless it was
+        // stopped before the runtime even answered.
+        if !stopping {
+            self.flow_released();
         }
     }
 
@@ -3853,7 +3901,13 @@ impl Session {
                 }
                 self.publish("turn.start", json!({ "turnId": turn, "phase": "running" }));
             }
-            Answer::Dropped | Answer::Done(None) | Answer::Held | Answer::Overlap => {}
+            Answer::Held => {
+                // Held behind a request that was cut off here (#145).
+                if self.take_flow_release() {
+                    self.send_flow_release();
+                }
+            }
+            Answer::Dropped | Answer::Done(None) | Answer::Overlap => {}
         }
         self.start_queued_turn();
         self.sync_status();
@@ -3902,6 +3956,9 @@ impl Session {
                 Ok(json!({ "status": "cancelled" }))
             }
             Stop::Abort => {
+                // The request may not have an outcome yet; Flow then holds the
+                // next message until released (#145).
+                self.mark_flow_release();
                 self.publish_summary();
                 let id = self.request_id();
                 self.write_command(pi::command::with_id(pi::command::abort(), &id))?;
@@ -6095,7 +6152,7 @@ impl Session {
                                 | Status::WaitingQuestion
                         );
                     if finalize {
-                        self.release_flow_hold.store(true, Ordering::SeqCst);
+                        self.mark_flow_release();
                         let run = self.take_run();
                         let turn = run.as_ref().map(|run| run.id.clone());
                         if let Some(turn) = turn.clone() {
@@ -6190,6 +6247,8 @@ pub struct SessionManager {
     runs: Arc<crate::run_marks::RunMarks>,
     /// Each saved session's waiting messages (`waiting_messages`, #162).
     waiting: Arc<crate::waiting_messages::WaitingMessages>,
+    /// Saved sessions whose Flow hold the host releases (`flow_holds`, #145).
+    flow_holds: Arc<crate::flow_holds::FlowHolds>,
     /// How runtimes are started. Kept from the moment the runtime is found; see
     /// `config()`.
     config: std::sync::OnceLock<SessionConfig>,
@@ -6318,6 +6377,7 @@ impl SessionManager {
         let providers = Arc::new(crate::provider_answers::ProviderAnswers::new());
         let runs = Arc::new(crate::run_marks::RunMarks::new(Some(home.join("session-runs.json"))));
         let waiting = Arc::new(crate::waiting_messages::WaitingMessages::new(Some(home.join("waiting-messages.json"))));
+        let flow_holds = Arc::new(crate::flow_holds::FlowHolds::new(Some(home.join("flow-holds.json"))));
         let config = std::sync::OnceLock::new();
         if let Some(spec) = spec {
             let _ = config.set(SessionConfig {
@@ -6333,12 +6393,14 @@ impl SessionManager {
                 providers: providers.clone(),
                 runs: runs.clone(),
                 waiting: waiting.clone(),
+                flow_holds: flow_holds.clone(),
             });
         }
         Self {
             providers,
             runs,
             waiting,
+            flow_holds,
             config,
             managed: None,
             warm_wanted: AtomicBool::new(false),
@@ -6427,6 +6489,7 @@ impl SessionManager {
                 providers: self.providers.clone(),
                 runs: self.runs.clone(),
                 waiting: self.waiting.clone(),
+                flow_holds: self.flow_holds.clone(),
             }
         });
         if found {
@@ -8121,6 +8184,7 @@ mod environment_tests {
             providers: Arc::new(crate::provider_answers::ProviderAnswers::new()),
             runs: Arc::new(crate::run_marks::RunMarks::new(None)),
             waiting: Arc::new(crate::waiting_messages::WaitingMessages::new(None)),
+            flow_holds: Arc::new(crate::flow_holds::FlowHolds::new(None)),
         }
     }
 

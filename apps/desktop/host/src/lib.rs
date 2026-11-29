@@ -23,6 +23,7 @@ pub mod known_models;
 pub mod provider_answers;
 mod provider_error;
 pub mod runtime;
+pub mod flow_holds;
 pub mod run_marks;
 pub mod waiting_messages;
 pub mod sessions_repair;
@@ -3404,6 +3405,87 @@ mod session_tests {
         let prompts = std::fs::read_to_string(&log_path).unwrap();
         let lines: Vec<&str> = prompts.lines().collect();
         assert_eq!(lines, vec!["hello", "/flow clear"], "{prompts}");
+    }
+
+    /// #145: a runtime that dies while a reply is being written leaves Flow's
+    /// hold in the session file. When the runtime keeps dying the session ends
+    /// failed; opened again once the cause is gone, its next message must still
+    /// get a reply, not stay held by Flow for good.
+    #[tokio::test]
+    async fn a_flow_hold_left_by_a_crash_is_released_when_the_session_is_opened_again() {
+        let log = tempfile::NamedTempFile::new().unwrap();
+        let log_path = log.path().to_str().unwrap().to_string();
+        let broken = tempfile::tempdir().unwrap();
+        let broken = broken.path().join("broken");
+        let broken_path = broken.to_str().unwrap().to_string();
+        let (manager, _home, workspace) = manager_with_env(50, &[
+            ("FAKE_RUNTIME_PROMPT_LOG", &log_path),
+            ("FAKE_RUNTIME_DELAY_MS", "1000"),
+            ("FAKE_RUNTIME_FLOW_HOLD", "1"),
+            ("FAKE_RUNTIME_EXIT_WHILE", &broken_path),
+        ]);
+        let folder = workspace.path().to_str().unwrap().to_string();
+        let session = manager.create(&folder, None, None).unwrap();
+        wait_status(&session, Status::Idle).await;
+        session.send("before-crash", "hello").unwrap();
+        wait_until(|| std::fs::read_to_string(&log_path).is_ok_and(|text| text.contains("hello"))).await;
+        wait_until(|| session.saved_path().is_some()).await;
+        let path = session.saved_path().unwrap();
+        // Every runtime started from now on dies at once: recovery gives up.
+        std::fs::write(&broken, "broken").unwrap();
+        kill_tree(session.runtime_pid().expect("runtime pid"));
+        for _ in 0..400 {
+            if session.status() == Status::Error {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        assert_eq!(session.status(), Status::Error, "{}", session.summary());
+        // The cause is gone; the person opens the conversation again.
+        std::fs::remove_file(&broken).unwrap();
+        session.stop();
+        let reopened = manager.create(&folder, Some(path.clone()), None).unwrap();
+        wait_status(&reopened, Status::Idle).await;
+        reopened.send("after-recovery", "again").unwrap();
+        for _ in 0..200 {
+            if conversation(&reopened).iter().any(|row| row == "assistant:again") {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        let rows = conversation(&reopened);
+        assert!(rows.iter().any(|row| row == "assistant:again"), "{rows:?} {}", reopened.summary());
+        assert_eq!(rows.iter().filter(|row| *row == "user:again").count(), 1, "{rows:?}");
+    }
+
+    /// #145: a reply stopped before its request has an outcome can leave Flow
+    /// holding the next message. The person stopped it, so the next message is
+    /// answered once, not held for good.
+    #[tokio::test]
+    async fn a_message_sent_after_stop_is_answered_when_flow_held_the_stopped_request() {
+        let (manager, _home, workspace) = manager_with_env(50, &[
+            ("FAKE_RUNTIME_DELAY_MS", "200"),
+            ("FAKE_RUNTIME_FLOW_HOLD", "1"),
+            ("FAKE_RUNTIME_FLOW_HOLD_ON_ABORT", "1"),
+        ]);
+        let session = manager.create(workspace.path().to_str().unwrap(), None, None).unwrap();
+        wait_status(&session, Status::Idle).await;
+        session.send("stopped", "a reply that is stopped").unwrap();
+        wait_status(&session, Status::Running).await;
+        session.interrupt().unwrap();
+        wait_status(&session, Status::Idle).await;
+        session.send("next", "next").unwrap();
+        for _ in 0..200 {
+            if conversation(&session).iter().any(|row| row == "assistant:next") {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        let rows = conversation(&session);
+        assert!(rows.iter().any(|row| row == "assistant:next"), "{rows:?} {}", session.summary());
+        assert_eq!(rows.iter().filter(|row| *row == "user:next").count(), 1, "{rows:?}");
+        wait_status(&session, Status::Idle).await;
+        assert!(session.summary()["queue"].as_array().unwrap().is_empty(), "{}", session.summary());
     }
 
     #[tokio::test]

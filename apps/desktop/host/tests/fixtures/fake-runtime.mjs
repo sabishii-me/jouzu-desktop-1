@@ -1,7 +1,7 @@
 // Fake pi RPC runtime for host tests. It speaks the real wire shapes:
 // {id,type:"response",...}, extension_ui_request, and agent/message events.
 import { spawn } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import readline from "node:readline";
@@ -19,6 +19,8 @@ if (process.env.JOUZU_HOME) {
   } catch { sessionFile = null; }
 }
 
+// A runtime that cannot start while this file exists (a broken installation).
+if (process.env.FAKE_RUNTIME_EXIT_WHILE && existsSync(process.env.FAKE_RUNTIME_EXIT_WHILE)) process.exit(1);
 const delay = Number(process.env.FAKE_RUNTIME_DELAY_MS ?? 15);
 const startDelay = Number(process.env.FAKE_RUNTIME_START_DELAY_MS ?? 0);
 const exitOnStart = Number(process.env.FAKE_RUNTIME_EXIT_ON_START_MS ?? 0);
@@ -29,6 +31,16 @@ const handledPrompts = process.env.FAKE_RUNTIME_HANDLED === "1";
 // Like Flow after a crash: a reopened session announces its recovery hold, and
 // `/flow clear` replies with what it released before the command is answered.
 const flowNotices = process.env.FAKE_RUNTIME_FLOW_NOTICES === "1";
+// Like Flow (jouzu 0.2.5): a model request with no recorded outcome (the runtime
+// died while it ran) is saved with the session file. A runtime that opens that
+// file again holds every new message ("handled", no run) until `/flow clear`,
+// which releases the hold and then runs the held messages.
+const flowHold = process.env.FAKE_RUNTIME_FLOW_HOLD === "1";
+// Like a request stopped before it reached the provider: its attempt stays
+// withheld, so the hold outlives the stopped run (seen on Windows, #145).
+const flowHoldOnAbort = process.env.FAKE_RUNTIME_FLOW_HOLD_ON_ABORT === "1";
+const holdFile = () => (sessionFile ? `${sessionFile}.flow-hold` : null);
+let flowHeld = [];
 const notify = (message, notifyType = "info") => out({ type: "extension_ui_request", id: `flow-${Math.random()}`, method: "notify", message, notifyType });
 if (flowNotices) setImmediate(() => notify("Flow control is holding automated work: a withheld request needs a decision. Run /flow for the control that releases it."));
 const garbage = process.env.FAKE_RUNTIME_GARBAGE === "1";
@@ -107,6 +119,7 @@ if (process.env.FAKE_RUNTIME_CHILD_PID_FILE) {
 }
 
 function settled(aborted) {
+  if (flowHold && holdFile() && !(aborted && flowHoldOnAbort)) { try { rmSync(holdFile(), { force: true }); } catch {} }
   busy = false;
   clearTimeout(timer);
   current = null;
@@ -286,6 +299,26 @@ function prompt(id, text, images) {
   if (String(text).startsWith("/jouzu-image-refresh")) { imageRefresh(id, text); return; }
   // "/refuse <text>": a slash command the runtime refuses with <text>.
   if (String(text).startsWith("/refuse ")) { promptLog(text); failure(id, "prompt", String(text).slice(8)); return; }
+  if (flowHold && holdFile() && existsSync(holdFile())) {
+    promptLog(text);
+    if (String(text).trim() === "/flow clear") {
+      rmSync(holdFile(), { force: true });
+      notify("Flow clear released 1 request hold. Receipt evidence was preserved. Continue with a new message.");
+      response(id, "prompt", { disposition: "handled" });
+      const next = flowHeld.shift();
+      if (next) setTimeout(() => {
+        if (busy) return;
+        busy = true;
+        interrupted = false;
+        if (flowHold && holdFile()) writeFileSync(holdFile(), "request in flight");
+        run(next.text, next.images);
+      }, delay);
+      return;
+    }
+    if (!String(text).startsWith("/")) flowHeld.push({ text: String(text), images });
+    response(id, "prompt", { disposition: "handled" });
+    return;
+  }
   if (handledPrompts || String(text).startsWith("/flow ")) {
     promptLog(text);
     if (flowNotices && String(text).trim() === "/flow clear") notify("Flow clear released 1 request hold. Receipt evidence was preserved. Continue with a new message.");
@@ -311,6 +344,7 @@ function prompt(id, text, images) {
     busy = true;
     interrupted = false;
     response(id, "prompt", { disposition: "started" });
+    if (flowHold && holdFile()) writeFileSync(holdFile(), "request in flight");
     // "NOSTART <text>": the run ends before the agent starts (a model call
     // that throws first); the runtime still settles it.
     if (String(text).startsWith("NOSTART ")) { settled(false); return; }
