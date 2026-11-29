@@ -2,13 +2,15 @@
 
 This specification holds for every release of Jouzu Desktop. It says what QA
 checks, at which layer, how a test case must be written, how a defect is
-graded and filed, and when a release candidate may ship. It names no version.
+graded and filed, how QA and development hand work to each other, and when
+a release candidate may ship. It names no version.
 Work for a particular release lives on that release's milestone issues, never
 here.
 
 ## 1. Purpose
 
-QA works for the people who use Jouzu Desktop. For every release candidate it
+QA works for the people who use Jouzu Desktop. For every milestone release
+candidate it
 answers one question, without the product owner's involvement: **if this
 build ships, will people hit problems, and which ones?**
 
@@ -36,11 +38,17 @@ language is in scope.
    investigated while it runs.
 6. **Issues are the record.** Every defect is a GitHub issue. No defect list
    lives in a document, report or chat.
-7. **Independent.** Whoever wrote a change does not judge it: product authors
-   do not change cases, baselines or verdicts.
+7. **QA and development are separate.** They have different cycles and
+   neither waits for the other (section 9). QA tests milestone release
+   candidates and files what it finds; it does not develop and does not
+   analyse root causes. Development analyses and fixes; it does not change
+   cases, baselines or verdicts.
 8. **Fix the harness, not the scope.** When the harness cannot run something,
    the harness is fixed; the case is never dropped and a machine is never
    refused.
+9. **Runs anywhere.** Any agent or person can run QA from a fresh clone of the
+   QA repository, on any machine that meets a machine role, or in CI. Nothing
+   depends on a particular computer, person or session (section 6.1).
 
 ## 3. Test layers
 
@@ -49,9 +57,9 @@ language is in scope.
 | L1 Unit | Does this function or component behave as written? | product repo, next to the code (`*.test.ts(x)`, `cargo test`) | the author of the change | CI, every PR | the PR |
 | L2 Integration | Do host, runtime control and packaging pieces work together? | product repo (`host/tests`, `packaging/desktop/*.test.mjs`) | the author | CI, every PR | the PR |
 | L3 Product end-to-end | Does the UI behave correctly against a mocked or source-built host? | product repo (`apps/desktop/e2e/*.spec.ts`) | the author | CI, every PR | the PR |
-| L4 Release cases | Will a person using the shipped package hit a problem? | QA repo (`release-checks/cases`, `harness/`) | QA | every release candidate, nightly on develop, on demand | the release |
-| L5 Install, update, first run | Does the package install, update in place and start for a new user on each platform? | QA repo (cases of scenarios U1–U3) | QA | every release candidate, on clean machines | the release |
-| L6 UI atlas | What does every screen look like and say, and what changed since the last version? | QA repo (`harness/e2e/ui-states.mjs`, `atlas/`, `viewer/`) | QA | every release candidate | the release (every change marked intended or regression) |
+| L4 Release cases | Will a person using the shipped package hit a problem? | QA repo (`release-checks/cases`, `harness/`) | QA | every milestone release candidate | the release |
+| L5 Install, update, first run | Does the package install, update in place and start for a new user on each platform? | QA repo (cases of scenarios U1–U3) | QA | every milestone release candidate, on clean machines | the release |
+| L6 UI atlas | What does every screen look like and say, and what changed since the last version? | QA repo (`harness/e2e/ui-states.mjs`, `atlas/`, `viewer/`) | QA | every milestone release candidate | the release (every change marked intended or regression) |
 
 Rules between layers:
 
@@ -148,14 +156,36 @@ holds only fixture data. Small files only; the world itself is deleted.
 - Sign-in, plans and update feeds come from local stand-in servers started by
   the harness. The app must let a test point it at them through an
   environment variable or setting; a missing switch is a product issue.
-- Checks that must use a real provider use dedicated QA accounts only. Their
-  secrets live in a QA-only secret store (a CI environment that holds nothing
-  else) and are written into the throwaway home by the harness. Never the
-  product owner's accounts, never release keys, never interactive sign-in.
+- Checks that must use a real provider use dedicated QA accounts only. Never
+  the product owner's accounts, never release keys, never interactive
+  sign-in. The harness writes the credentials into the throwaway home.
+- The QA repository is public and never contains an account, password, key,
+  token or any personal information. Whoever runs QA configures credentials
+  locally: environment variables or an untracked local config file. The
+  repository documents them only by placeholder names (for example
+  `JOUZU_QA_SHISA_KEY`); CI reads them from repository or environment
+  secrets. A case whose credential is not configured records ERROR.
 - Every run is as a normal user. The runner refuses an administrator or root.
 - This repository is public: fixture data only, `tools/scan-public.mjs` before
   every commit, machine roles instead of machine names, and security problems
   reported privately, never in an issue.
+
+### 6.1 Machine roles and portability
+
+- A machine role (for example a clean Windows account, a Windows account with
+  the last release installed to update from, a clean macOS account, a clean
+  Linux account) is a list of requirements: operating system, a normal user
+  account with no Jouzu Desktop of its own, tools, network access and the
+  secrets it needs. A role never names or means a particular computer.
+- Everything a run needs comes from the QA repository, the published
+  packages, or a named secret in the QA secret store. Nothing comes from a
+  particular computer's files, paths, installed apps, sign-ins, or an agent
+  session's memory.
+- Every role has a CI job that can run it. A role a CI runner cannot provide
+  states why, and any machine that meets its requirements can run it from the
+  same instructions.
+- A step that works only on one machine, only for one person, or only from
+  one session is a harness defect, filed in the QA repository.
 
 ## 7. Results
 
@@ -192,7 +222,8 @@ Security problems go privately to the maintainers, never to an issue.
 ### 8.2 Filing
 
 - The runner files every product FAIL itself at the end of each machine's
-  run, with no review step first.
+  run, with an initial severity label (section 8.3). Nothing is held for
+  review: no person approves an issue before it is filed.
 - One issue per defect. An open issue naming the same case and describing the
   same failure gets a comment with the new evidence. A closed issue is never
   reopened by the filer; it is listed for people to decide. Filing the same
@@ -203,7 +234,9 @@ Security problems go privately to the maintainers, never to an issue.
 
 ### 8.3 Severity
 
-Set by the product owner per issue; QA and developers propose. Severity is by
+QA guesses an initial severity from what the person sees and puts the label
+on the issue when filing it, serious ones included. Development may change it
+during root-cause analysis, together with the product owner. Severity is by
 impact on the person, never by whether the last release had it too.
 
 | Level | Label | Meaning | Examples |
@@ -213,21 +246,37 @@ impact on the person, never by whether the last release had it too.
 | S3 | `severity: medium` | Broken with a workaround, or the UI shows a wrong state | a raw error text instead of a plain message; a control offered that does nothing; a status that contradicts the screen |
 | S4 | `severity: low` | Cosmetic or wording | a misaligned element; an untranslated word |
 
-### 8.4 Root cause and closing
+### 8.4 After filing
 
-- Each product defect gets its root cause on the issue, found in code: the
-  evidence leads to the code, `git log` and `git blame` over the release range
-  lead to the change, written as "PR #N changed X, so Z". Bisecting is a last
-  resort.
-- A fix is made on a clean branch from the latest develop, through a PR, and
-  comes with its regression case (section 3).
-- An issue closes only with evidence from a published release candidate that
-  contains the fix.
+- Root-cause analysis belongs to development, in development's own process,
+  together with the product owner where needed. QA writes no root cause.
+- A fix is made through a PR to develop. QA adds a regression case for it
+  (section 3) and confirms it in the next milestone release candidate that
+  contains it (suite B).
+- An issue closes only with evidence from a published milestone release
+  candidate that contains the fix.
 
-## 9. Release candidate process
+## 9. Cycles
 
-1. **Change list**: every PR merged since the last release candidate, and
-   what each touches (UI, host, runtime, packaging, platform).
+QA and development run separate cycles. A QA round tests one milestone
+release candidate. Between rounds, development works on its own.
+
+### 9.1 Development cycle
+
+- Development may work on anything and open any PR at any time.
+- Only PRs in the current milestone are merged into develop. Other PRs stay
+  open, unmerged, until they are in a milestone.
+- Whatever is merged into develop is the content of the next release
+  candidate.
+- After each QA round, development takes the filed issues into its own
+  process: root cause, severity review with the product owner, fix.
+- Development never waits on QA, and QA never waits on development. The
+  release candidate under test is never changed during its round.
+
+### 9.2 QA round for a milestone release candidate
+
+1. **Change list**: every PR merged since the last tested release candidate,
+   and what each touches (UI, host, runtime, packaging, platform).
 2. **Impact**: per change, the scenarios it touches and the cases that cover
    them; missing cases are written first (section 3).
 3. **Plan**: `release-checks/<version>/plan.json`: suite A (every automated
@@ -252,9 +301,10 @@ impact on the person, never by whether the last release had it too.
 8. **Report**: one report per machine role, then one summary: product defects
    first, then main-scenario coverage per platform and language, then harness
    defects, then the exit criteria one by one.
-9. **Triage**: root cause and proposed severity on each issue.
-10. **Decision**: the product owner ships, or the fixes go into the next
-    candidate, which starts again at step 1.
+9. **Hand-off**: the round ends with the issues filed and the report
+   written. Development takes them from here (section 9.1).
+10. **Decision**: the product owner ships, or the milestone goes on and its
+    next release candidate starts a new round at step 1.
 
 ## 10. Exit criteria
 
@@ -263,7 +313,8 @@ A release candidate ships only when all of these hold:
 1. Every planned case and acceptance item was executed: no NOT RUN.
 2. Every main scenario (★) is covered and passes on every platform and
    language.
-3. No open S1 or S2 product defect.
+3. No open S1 or S2 product defect, by the severity on the issue at the time
+   of the decision.
 4. Every FAIL and ERROR has an issue.
 5. Every open S3 and S4 defect is signed off by the product owner and listed
    in the release notes.
@@ -275,9 +326,9 @@ A release candidate ships only when all of these hold:
 
 | Role | Does | Does not |
 |---|---|---|
-| Product owner | Sets severity, release scope and thresholds; approves plans; decides to ship | Run or watch tests |
-| Developers | Write L1–L3 tests with each change; fix product defects; write root causes | Change cases, baselines or verdicts in the QA repo |
-| QA | Owns L4–L6, the harness, the plans and the reports; files issues; proposes severity | Fix product code; decide severity or shipping |
+| Product owner | Sets milestones, release scope and thresholds; approves plans; reviews severity with development; decides to ship | Run or watch tests; hold issues for review |
+| Developers | Write L1–L3 tests with each change; analyse root causes; review severity with the product owner; fix; merge only milestone PRs into develop | Change cases, baselines or verdicts in the QA repo; wait on QA |
+| QA | Owns L4–L6, the harness, the plans and the reports; tests milestone release candidates; files issues automatically with an initial severity; adds regression cases and confirms fixes | Develop product code; analyse root causes; decide shipping |
 | Maintainers | Merge in both repositories; publish candidates | Merge their own change as intended in the atlas |
 
 ## 12. Changing this specification
