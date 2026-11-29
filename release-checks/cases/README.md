@@ -22,7 +22,7 @@ One file per area: `install-update.yaml`, `sessions.yaml`, `chat.yaml`, `provide
 | `severity` | no | `S1`–`S4`: QA's first guess at the severity of a failure of this case, put on the issue when the runner opens it (docs/QA.md 8.3). Without it the runner guesses: S1 for security, S2 for a smoke case or a high-priority case of a main scenario (U1, U2, U4, U5), S3 otherwise. Development may change the label during root-cause analysis, with the product owner. |
 | `type` | yes | `functional`, `performance`, `install`, `update`, `security`, `i18n`. |
 | `purpose` | yes | Why the case exists: what must hold for the person. |
-| `preconditions.world` | yes | What the harness prepares: `user` (a person who uses Jouzu: the fixture model, old sessions), `new-user` (nothing prepared), `shisa-stand-in` (Shisa.AI sign-in goes to a local stand-in), `installed-app` (the installed app on a test machine), `installed-package` (an installed package with a throwaway home). |
+| `preconditions.world` | yes | What the harness prepares: `user` (a person who uses Jouzu: the fixture model, old sessions), `new-user` (nothing prepared), `new-user-offline` (as `new-user`, with the internet cut by the world's network switch until the case opens it; loopback stays reachable), `new-user-deep` (as `new-user`, in a world folder about 120 characters deep, for the product's handling of long paths), `shisa-stand-in` (Shisa.AI sign-in goes to a local stand-in), `installed-app` (the installed app on a test machine), `installed-package` (an installed package with a throwaway home). |
 | `preconditions.state` | no | Anything else that must be true before step 1. |
 | `data` | no | The test data. |
 | `steps` | yes | A list of `{do, expect}`: what is done and what the person must see. |

@@ -297,13 +297,34 @@ release("SESS-002 An old session of another folder stays in its folder", "U9", "
 
 /** First-run page texts (the app's own words, en and ja; the other languages run the same steps). */
 const FIRST = {
-  en: { proceed: "Continue", signIn: "Sign in to Shisa.AI", service: "Service", custom: "Custom provider", providerId: "Provider ID", endpoint: "API base URL", modelId: "Model ID", apiKey: "API key", save: "Save", failed: "Installation failed" },
-  ja: { proceed: "次へ", signIn: "Shisa.AI にログイン", service: "サービス", custom: "カスタムプロバイダー", providerId: "プロバイダー ID", endpoint: "API ベース URL", modelId: "モデル ID", apiKey: "API キー", save: "保存", failed: "インストールに失敗しました" },
+  en: { proceed: "Continue", signIn: "Sign in to Shisa.AI", service: "Service", custom: "Custom provider", providerId: "Provider ID", endpoint: "API base URL", modelId: "Model ID", apiKey: "API key", save: "Save", failed: "Installation failed", retry: "Retry" },
+  ja: { proceed: "次へ", signIn: "Shisa.AI にログイン", service: "サービス", custom: "カスタムプロバイダー", providerId: "プロバイダー ID", endpoint: "API ベース URL", modelId: "モデル ID", apiKey: "API キー", save: "保存", failed: "インストールに失敗しました", retry: "再試行" },
 }[lang];
 
-release("INST-001 A new user's first run", "U1", "A person who never used Jouzu opens it: the app prepares its runtime by itself, asks for the languages, offers Shisa.AI sign-in and another provider, and after a provider is saved a new session answers, with no restart and nothing for the person to fix.", async c => {
-  const state = await worldGet("/state");
-  if (state.world !== "new-user") { c.noVerdict("this case needs the new-user world (ABN_WORLD=new-user)"); return; }
+/** On the first run's model connection page: another provider (the fixture, an OpenAI-compatible
+ *  API), saved; the chat opens and a first message is answered. Answers whether it all worked. */
+async function connectFixtureProvider(c) {
+  await page.getByRole("combobox", { name: FIRST.service, exact: true }).first().click();
+  await page.getByRole("option", { name: FIRST.custom, exact: true }).click();
+  await page.getByLabel(FIRST.providerId, { exact: true }).fill("first-run");
+  await page.getByLabel(FIRST.endpoint, { exact: true }).fill(`${fixture}/v1`);
+  await page.getByLabel(FIRST.modelId, { exact: true }).fill("deterministic");
+  await page.getByLabel(FIRST.apiKey, { exact: true }).fill("fixture-key");
+  const saved = now();
+  await page.getByRole("button", { name: FIRST.save, exact: true }).click();
+  if (!await newSession().waitFor({ timeout: 120_000 }).then(() => true, () => false)) { c.fail("after saving the provider the app did not open the chat within 2 min"); await shot(c, "after-save"); return false; }
+  c.metric("saveToChatMs", now() - saved);
+  await freshSession();
+  const first = ask();
+  await typeAndSend(first.prompt);
+  if (!await replyArrives(first.answer)) { c.fail("the first message got no reply within 30 s"); return false; }
+  await idle();
+  return true;
+}
+
+/** A new user's first run, from the first page to a first reply: the runtime prepared by itself,
+ *  the language page, the model connection page, a provider saved, a reply. Answers whether it worked. */
+async function firstRun(c) {
   const start = now();
   const proceed = page.getByRole("button", { name: FIRST.proceed, exact: true });
   const signIn = page.getByRole("button", { name: FIRST.signIn, exact: true });
@@ -321,35 +342,109 @@ release("INST-001 A new user's first run", "U1", "A person who never used Jouzu 
   await shot(c, "first-run");
   if (failure) {
     c.fail(`the first run failed to prepare: ${failure}`);
-    return;
+    return false;
   }
   if (!await signIn.first().isVisible().catch(() => false)) {
     const seen = (await page.locator("main").first().innerText().catch(() => "")).replace(/\s+/g, " ").trim().slice(0, 200);
     c.fail(`the first-run pages did not reach the model connection page within 9 min (language page shown: ${languagePage}; the page shows: "${seen}")`);
-    return;
+    return false;
   }
   c.metric("toConnectPageMs", now() - start);
   if (!languagePage) c.fail("the first run did not ask for the languages before the model connection");
-  // Another provider on the same page: the fixture, an OpenAI-compatible API.
-  await page.getByRole("combobox", { name: FIRST.service, exact: true }).first().click();
-  await page.getByRole("option", { name: FIRST.custom, exact: true }).click();
-  await page.getByLabel(FIRST.providerId, { exact: true }).fill("first-run");
-  await page.getByLabel(FIRST.endpoint, { exact: true }).fill(`${fixture}/v1`);
-  await page.getByLabel(FIRST.modelId, { exact: true }).fill("deterministic");
-  await page.getByLabel(FIRST.apiKey, { exact: true }).fill("fixture-key");
-  const saved = now();
-  await page.getByRole("button", { name: FIRST.save, exact: true }).click();
-  if (!await newSession().waitFor({ timeout: 120_000 }).then(() => true, () => false)) { c.fail("after saving the provider the app did not open the chat within 2 min"); await shot(c, "after-save"); return; }
-  c.metric("saveToChatMs", now() - saved);
-  await freshSession();
-  const first = ask();
-  await typeAndSend(first.prompt);
-  if (!await replyArrives(first.answer)) { c.fail("the first message got no reply within 30 s"); return; }
-  await idle();
+  if (!await connectFixtureProvider(c)) return false;
   c.metric("firstRunToFirstReplyMs", now() - start);
+  return true;
+}
+
+release("INST-001 A new user's first run", "U1", "A person who never used Jouzu opens it: the app prepares its runtime by itself, asks for the languages, offers Shisa.AI sign-in and another provider, and after a provider is saved a new session answers, with no restart and nothing for the person to fix.", async c => {
+  const state = await worldGet("/state");
+  if (state.world !== "new-user") { c.noVerdict("this case needs the new-user world (ABN_WORLD=new-user)"); return; }
+  if (!await firstRun(c)) return;
   const restarts = await marks("host.start");
   if (restarts.length > 1) c.fail(`the host started ${restarts.length} times during the first run`);
 }, ["en", "ja"], "new-user");
+
+release("INST-007 A new user's first run in a deep folder", "U1", "The same first run as INST-001, with the app's home about 120 characters deep (the runner makes the world deep on purpose): the runtime installs and a new session answers, so paths near Windows' 260-character limit are the product's to handle (#270).", async c => {
+  const state = await worldGet("/state");
+  if (state.world !== "new-user-deep") { c.noVerdict("this case needs the new-user-deep world (ABN_WORLD=new-user-deep)"); return; }
+  c.metric("homePathLength", String(state.home ?? "").length);
+  await firstRun(c);
+}, ["en"], "new-user-deep");
+
+/** Raw technical text a person must not be shown on the prepare page: a folder path, a stack trace,
+ *  a web address or a network library's own error text (not plain words). */
+function rawText(text, home) {
+  const found = [];
+  if (home && text.toLowerCase().includes(String(home).toLowerCase())) found.push("the app's own folder path");
+  if (/[A-Za-z]:\\[^\s]+|\\\\\?\\|(^|[\s("'])\/(home|Users|tmp|var|opt|usr|private|root)\/[^\s]*/u.test(text)) found.push("a folder path");
+  if (/\bat\s+\S+\s*\(?\S+:\d+:\d+\)?|stack backtrace|panicked at|Traceback \(most recent call last\)/u.test(text)) found.push("a stack trace");
+  if (/\bhttps?:\/\/\S+/u.test(text)) found.push("a web address");
+  if (/error sending request|error trying to connect|os error \d+|ECONN[A-Z]+|ETIMEDOUT|ENOTFOUND|EAI_AGAIN/u.test(text)) found.push("a network library's error text");
+  return found;
+}
+
+release("INST-006 The first run's download fails with no network, and Retry works", "U1", "A new user starts the app with the internet cut (the app's system proxy refuses every connection; loopback stays reachable): the prepare page says the installation failed, with a Retry and no raw technical text (folder paths, stack traces, web addresses, network library errors). Once the network is back, Retry finishes the installation and a new session answers.", async c => {
+  const state = await worldGet("/state");
+  if (state.world !== "new-user-offline") { c.noVerdict("this case needs the new-user-offline world (ABN_WORLD=new-user-offline)"); return; }
+  const start = now();
+  const proceed = page.getByRole("button", { name: FIRST.proceed, exact: true });
+  const signIn = page.getByRole("button", { name: FIRST.signIn, exact: true });
+  const failed = page.getByText(FIRST.failed, { exact: false });
+  const retry = page.getByRole("button", { name: FIRST.retry, exact: true });
+  const shown = async () => (await page.locator("main").first().innerText().catch(() => "")).replace(/\s+/g, " ").trim();
+  // 1. Offline: the person moves on through the first-run pages until the installation fails.
+  let reached = null;
+  let until = now() + 5 * 60_000;
+  while (now() < until) {
+    if (await failed.first().isVisible().catch(() => false)) { reached = "failed"; break; }
+    if (await signIn.first().isVisible().catch(() => false)) { reached = "connect"; break; }
+    if (await proceed.first().isVisible().catch(() => false) && await proceed.first().isEnabled().catch(() => false)) await proceed.first().click().catch(() => {});
+    await sleep(500);
+  }
+  const network = await worldGet("/network");
+  c.note(`network cut: ${network.refused} connections refused (${network.hosts.slice(0, 5).join(", ")})`);
+  await shot(c, "offline");
+  if (!network.refused) { c.noVerdict("no connection of the app reached the world's network switch, so the network was not taken away from it (the app did not use its system proxy)"); return; }
+  if (reached !== "failed") {
+    c.fail(reached === "connect"
+      ? "with the internet cut, the first run reached the model connection page without saying that the installation failed"
+      : `with the internet cut, no installation failure was shown within 5 min (the page shows: "${(await shown()).slice(0, 200)}")`);
+    return;
+  }
+  const message = await shown();
+  c.note(`shown offline: "${message.slice(0, 300)}"`);
+  c.metric("toFailureMs", now() - start);
+  for (const what of rawText(message, state.home)) c.fail(`the failure shows raw technical text: ${what}`);
+  if (!await retry.first().isVisible().catch(() => false)) { c.fail("the installation failure offers no Retry"); return; }
+  // 2. The network comes back; the person presses Retry.
+  await control("/network", { blocked: false });
+  const retried = now();
+  await retry.first().click();
+  let left = false;
+  let again = null;
+  until = now() + 9 * 60_000;
+  while (now() < until) {
+    const failing = await failed.first().isVisible().catch(() => false);
+    if (!failing) left = true;
+    if (failing && left) { again = await shown(); break; }
+    if (await signIn.first().isVisible().catch(() => false)) break;
+    if (await newSession().isVisible().catch(() => false)) break;
+    if (await proceed.first().isVisible().catch(() => false) && await proceed.first().isEnabled().catch(() => false)) await proceed.first().click().catch(() => {});
+    await sleep(500);
+  }
+  await shot(c, "after-retry");
+  if (again) { c.fail(`with the network back, Retry failed again: "${again.slice(0, 300)}"`); return; }
+  if (!await signIn.first().isVisible().catch(() => false) && await newSession().isVisible().catch(() => false)) {
+    // The installation finished, but the person was taken past the first-run pages: no model is connected.
+    c.metric("retryToChatMs", now() - retried);
+    const model = (await page.locator(SEL.composer).first().innerText().catch(() => "")).replace(/\s+/g, " ").trim();
+    c.fail(`with the network back, Retry finished the installation but opened the chat without the first-run language and model connection pages, so no model is connected and no session can answer (the composer shows: "${model.slice(0, 160)}")`);
+    return;
+  }
+  if (!await signIn.first().isVisible().catch(() => false)) { c.fail(`with the network back, Retry did not finish the installation within 9 min (left the failure: ${left}; the page shows: "${(await shown()).slice(0, 200)}")`); return; }
+  c.metric("retryToConnectPageMs", now() - retried);
+  await connectFixtureProvider(c);
+}, ["en", "ja"], "new-user-offline");
 
 // ---- U1: the installed app on macOS and Linux, as a person starts it (ABN_APP) ----
 
@@ -1697,5 +1792,99 @@ release("RT-007 Several sessions start their runtimes at the same time", "U7", "
   const lock = (log.text ?? "").split("\n").filter(line => /profile\.lock/.test(line));
   if (lock.length) c.fail(`host.log has ${lock.length} profile.lock lines (#94): ${lock[0].slice(0, 200)}`);
 });
+
+// ---- U8: MCP servers ----
+
+/** The app's own words for MCP (chat-text.ts, mcp-menu.tsx, composer.tsx). */
+const MCPW = {
+  en: { menu: /^MCP servers \((\d+)\)$/u, list: "MCP servers", reload: "Reload", reloadMcp: "Reload MCP", addOrRun: "Add files or run commands" },
+  ja: { menu: /^MCP サーバー \((\d+)\)$/u, list: "MCP サーバー", reload: "再読み込み", reloadMcp: "MCP を再読み込み", addOrRun: "ファイルの追加・コマンドの実行" },
+}[lang];
+/** Raw text of an MCP failure a person must not be shown as a main sentence. */
+const rawMcp = /JSON-?RPC|-32\d{3}\b|ECONNRESET|EPIPE|ENOENT|\bat\s+\S+:\d+:\d+|\{"|stack trace|\/mcp\b/u;
+
+release("MCP-001 Add an MCP server, reload it, and let it stop", "U8", "A local MCP server added to the MCP settings (as the agent writes it) is listed in the session's MCP menu and its tool answers in a new session. A second server added while the session is open is usable after Reload MCP, with no page reload. When the servers stop, the person sees one plain message (no raw protocol text), and a new session does not warn about them again and answers.", async c => {
+  const added = await control("/mcp/add", { name: "qa-fixture", tool: "qa_echo" });
+  if (added.error) { c.noVerdict(`the fixture MCP server could not be added: ${added.error}`); return; }
+  let loads = 0;
+  const counted = () => { loads += 1; };
+  page.on("load", counted);
+  const mcpReply = async (prompt, word, what) => {
+    await typeAndSend(prompt);
+    if (!await replyArrives("mcp said: ", 60_000)) {
+      c.fail(`${what}: the MCP server's tool was not used within 60 s (the conversation ends: "${(await conversationText()).replace(/\s+/g, " ").slice(-200)}")`);
+      return false;
+    }
+    await idle().catch(() => {});
+    const text = (await conversationText()).replace(/\s+/g, " ");
+    if (!text.includes(`echo:${word}`)) { c.fail(`${what}: the MCP tool's answer did not reach the reply (the conversation ends: "${text.slice(-200)}")`); return false; }
+    return true;
+  };
+  // The session header's MCP menu, opened as the person opens it: the count its button showed, and the list.
+  const listed = async () => {
+    const menu = page.getByRole("button", { name: MCPW.menu }).first();
+    if (!await menu.waitFor({ timeout: 15_000 }).then(() => true, () => false)) return null;
+    const label = await menu.getAttribute("aria-label").catch(() => "");
+    await menu.click();
+    await sleep(1_000);
+    const list = (await page.getByRole("dialog", { name: MCPW.list, exact: true }).first().innerText().catch(() => "")).replace(/\s+/g, " ").trim();
+    await page.keyboard.press("Escape").catch(() => {});
+    return { shown: Number(MCPW.menu.exec(label ?? "")?.[1] ?? 0), list };
+  };
+  const reloadMcp = async () => {
+    await page.getByRole("button", { name: MCPW.addOrRun, exact: true }).first().click();
+    await page.getByRole("menuitem", { name: new RegExp(`^${MCPW.reloadMcp}`) }).first().click();
+    await sleep(3_000);
+    await idle().catch(() => {});
+  };
+  try {
+    // 1. A new session, and Reload MCP as the person does after a server is added: the server's
+    // tool answers, and the session's MCP menu lists the server.
+    await freshSession();
+    await reloadMcp();
+    if (!await mcpReply("MCP:hello", "hello", "after Reload MCP in a new session")) return;
+    const one = await listed();
+    c.note(`MCP menu: ${one ? `button ${one.shown}, list "${one.list.slice(0, 200)}"` : "not shown"}`);
+    if (!one) c.fail("the session's header shows no MCP menu");
+    else if (!one.list.includes("qa-fixture")) c.fail(`the MCP menu does not name the added server (it shows: "${one.list.slice(0, 200)}")`);
+    // 2. A second server added while the session is open: Reload MCP makes it usable, with no page reload (#191).
+    await control("/mcp/add", { name: "qa-fixture-two", tool: "qa_echo_two" });
+    await reloadMcp();
+    if (loads) c.fail(`Reload MCP reloaded the whole page (${loads} page loads) (#191)`);
+    await mcpReply("MCP2:again", "again", "after Reload MCP, in the same session");
+    const two = await listed();
+    c.note(`MCP menu after Reload MCP: ${two ? `button ${two.shown}, list "${two.list.slice(0, 200)}"` : "not shown"}`);
+    if (!two) c.fail("after Reload MCP the session's header shows no MCP menu");
+    else if (!two.list.includes("qa-fixture-two")) c.fail(`after Reload MCP the MCP menu does not list the second server (it shows: "${two.list.slice(0, 200)}") (#191)`);
+    // 3. The servers stop; the person sends again.
+    await control("/mcp/stop", {});
+    await sleep(2_000);
+    const before = (await conversationText()).length;
+    await typeAndSend("MCP:stopped");
+    await sleep(20_000);
+    await idle().catch(() => {});
+    const after = (await conversationText()).slice(before).replace(/\s+/g, " ").replace(/^.*?MCP:stopped/u, "").trim();
+    const shown = (await problems()).filter(item => item.text);
+    c.note(`after the servers stopped: the turn shows "${after.slice(0, 200)}"; ${shown.map(item => `${item.scope}: "${item.text.slice(0, 120)}"`).join("; ") || "no problem shown"}`);
+    // The step expects one plain message where it belongs: none at all is not met either.
+    if (!shown.length) c.fail(`after the MCP servers stopped, no problem is shown to the person within 20 s (the turn shows: "${after.slice(0, 160)}")`);
+    const raw = shown.filter(item => rawMcp.test(item.text) || technical.test(item.text));
+    if (raw.length) c.fail(`the stopped MCP server is shown with raw technical text: "${raw[0].text.slice(0, 200)}"`);
+    const texts = shown.map(item => item.text);
+    const repeated = texts.filter((text, index) => texts.indexOf(text) !== index);
+    if (repeated.length) c.fail(`the same problem is shown more than once: "${repeated[0].slice(0, 160)}"`);
+    await shot(c, "mcp-stopped");
+    // 4. A new session starts without a warning about the stopped servers, and answers.
+    await freshSession();
+    await sleep(5_000);
+    const warned = (await problems()).filter(item => /qa-fixture|MCP/iu.test(item.text));
+    if (warned.length) c.fail(`a new session warns about the stopped MCP server again: "${warned[0].text.slice(0, 160)}" (#217)`);
+    const next = ask();
+    await typeAndSend(next.prompt);
+    if (!await replyArrives(next.answer)) c.fail("after the MCP servers stopped, a new session got no reply within 30 s");
+  } finally {
+    page.off("load", counted);
+  }
+}, ["en", "ja"]);
 
 await runCases();

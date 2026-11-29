@@ -264,15 +264,37 @@
   type: install
   purpose: "A new user's runtime download that fails for lack of network says in plain words what failed, offers Retry, and Retry finishes once the network is back."
   preconditions:
-    world: new-user
-    state: "No runtime installed; the app's network blocked."
+    world: new-user-offline
+    state: "No runtime installed; the internet cut for the app (its system proxy is the world's network switch, which refuses every connection; loopback stays reachable)."
   steps:
     - do: "Start the app with the network blocked."
-      expect: "The prepare screen says what failed and what to do; Retry is offered; no raw paths or stack traces."
+      expect: "The prepare screen says what failed and what to do; Retry is offered; no raw paths, stack traces, web addresses or network library error text."
     - do: "Unblock the network and press Retry."
       expect: "The installation finishes and a session answers."
   languages: [en, ja]
   automation:
-    status: planned
-    note: "Needs a network block the world can switch for the host's downloads only (the fixture provider stays reachable)."
+    status: automated
+    impl: { file: release-playbook.mjs, case: "INST-006 The first run's download fails with no network, and Retry works" }
+    note: "The world's network switch counts the connections it refuses; when none of the app's connections reach it (the app ignores its system proxy) the case gives no verdict (ERROR), never a PASS."
+  links: ["#270"]
+
+- id: INST-007
+  title: A new user's first run in a deep folder
+  suite: main
+  scenario: U1
+  priority: medium
+  type: install
+  purpose: "Every other case runs in a short world folder on Windows (so the harness's own depth never decides a result); this one keeps the product's handling of long paths tested: a first run whose home is about 120 characters deep still installs its runtime and answers."
+  preconditions:
+    world: new-user-deep
+    state: "Nothing prepared; the world folder is made about 120 characters deep by the runner."
+  steps:
+    - do: "Start the app and go through the first-run pages, then save a provider and send a message."
+      expect: "The runtime installs with no failure, the model connection page is reached, and a new session answers."
+  languages: [en]
+  platforms: [windows]
+  automation:
+    status: automated
+    impl: { file: release-playbook.mjs, case: "INST-007 A new user's first run in a deep folder" }
+    note: "The home's path length is recorded with the result (homePathLength)."
   links: ["#270"]

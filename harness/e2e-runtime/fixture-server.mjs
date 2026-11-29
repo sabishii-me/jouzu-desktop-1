@@ -272,6 +272,30 @@ export function startFixtureServer(port = 0) {
         response.end('data: [DONE]\n\n');
         return;
       }
+      // MCP:<word> / MCP2:<word>: one call of a fixture MCP server's echo tool (fixture-mcp.mjs,
+      // MCP-001), as the runtime offers it: a tool whose name holds "qa_echo" (MCP2: "qa_echo_two").
+      // The answer then repeats what the tool gave back, so a reply shows the MCP server answered.
+      const mcp = /MCP(2?):(\S+)/u.exec(text);
+      if (mcp) {
+        const last = messages.at(-1);
+        if (last?.role === 'tool') {
+          const result = typeof last.content === 'string' ? last.content : JSON.stringify(last.content ?? '');
+          chunk({ content: `mcp said: ${result.replace(/\s+/g, ' ').slice(0, 200)}` });
+        } else {
+          const echo = tools.find(name => (mcp[1] ? /qa_echo_two/u : /qa_echo(?!_two)/u).test(name));
+          if (echo) {
+            chunk({ tool_calls: [{ index: 0, id: `fixture-mcp-${mcp[2]}`, type: 'function', function: { name: echo, arguments: JSON.stringify({ text: mcp[2] }) } }] });
+            chunk({}, 'tool_calls');
+            response.end('data: [DONE]\n\n');
+            return;
+          }
+          const related = tools.filter(name => /mcp|qa|echo/iu.test(name));
+          chunk({ content: `no MCP echo tool offered (${tools.length} tools; MCP-like: ${related.join(', ') || 'none'})` });
+        }
+        chunk({}, 'stop');
+        response.end('data: [DONE]\n\n');
+        return;
+      }
       if (text.includes('TOOL') && !messages.some(message => message.role === 'tool')) {
         chunk({ tool_calls: [{ index: 0, id: 'fixture-call-1', type: 'function', function: { name: 'read', arguments: JSON.stringify({ path: /TOOL:(\S+)/u.exec(text)?.[1] ?? process.env.JOUZU_FIXTURE_FILE ?? 'README.md' }) } }] });
         chunk({}, 'tool_calls');

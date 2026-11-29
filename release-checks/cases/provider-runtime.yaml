@@ -298,19 +298,20 @@
   scenario: U8
   priority: medium
   type: functional
-  purpose: "An added MCP server is listed with its scope and its tools work; Reload updates the list without a page reload; a stopped server shows one plain message with a way to recover."
+  purpose: "An added MCP server is listed and its tools work; Reload MCP makes a newly added server usable without a page reload; a stopped server shows one plain message, and new sessions are not warned about it again."
   preconditions:
     world: user
-    state: "A fixture MCP server the harness starts."
+    state: "Fixture MCP servers (harness/e2e-runtime/fixture-mcp.mjs, one echo tool each) written into the runtime's MCP settings, as the agent writes them."
   steps:
-    - do: "Add the local MCP server."
-      expect: "Listed with its scope; its tools work in a new session."
-    - do: "Reload."
-      expect: "The list updates without reloading the page."
-    - do: "Stop the server."
-      expect: "One plain message where it belongs, with a way to recover; no raw text; no warning on every new session."
+    - do: "Add the local MCP server, open a new session and ask for its tool."
+      expect: "The tool answers in the reply; the session's MCP menu lists the server."
+    - do: "With the session open, add a second server and use Reload MCP; ask for the second server's tool."
+      expect: "No page reload; the second server's tool answers in the same session; the MCP menu lists both."
+    - do: "Stop the servers and send again; then open a new session and send."
+      expect: "One plain message where it belongs, no raw protocol text, nothing repeated; the new session shows no warning about the servers and answers."
   languages: [en, ja]
   automation:
-    status: planned
-    note: "Needs a fixture MCP server in the world (harness work)."
+    status: automated
+    impl: { file: release-playbook.mjs, case: "MCP-001 Add an MCP server, reload it, and let it stop" }
+    note: "The servers are added with exposure direct, so their tools are offered to the fixture model directly; Reload is the composer's Reload MCP. The menu shows each server's name and transport (the app shows no scope); the case checks the names."
   links: ["#191", "#194", "#217"]

@@ -156,11 +156,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
  * install-script folder reached 259 characters, PortableGit's deepest file needs 281), so
  * there the world is a short folder, <drive>:\q\w<6 random characters> (a fallback is %LOCALAPPDATA%\q), and only the evidence
  * stays in <case>. QA_WORLD_ROOT names another root on any platform.
+ * The world new-user-deep (INST-007, #22) is put DEEP_WORLD characters deep on purpose, so the
+ * product's own handling of long paths is still tested by one case.
  */
-function caseTemp(folder) {
+const DEEP_WORLD = 120;
+function caseTemp(folder, world = null) {
   mkdirSync(folder, { recursive: true });
-  const roots = process.env.QA_WORLD_ROOT ? [process.env.QA_WORLD_ROOT]
+  const short = process.env.QA_WORLD_ROOT ? [process.env.QA_WORLD_ROOT]
     : process.platform === 'win32' ? [join(`${process.env.SystemDrive ?? 'C:'}\\`, 'q'), join(process.env.LOCALAPPDATA ?? tmpdir(), 'q')] : [];
+  const deepen = root => { let path = root; while (path.length < DEEP_WORLD - 8) path = join(path, 'deep-folder'); return path; };
+  const roots = world === 'new-user-deep' ? [...short, tmpdir()].map(deepen) : short;
   for (const root of roots) {
     try {
       mkdirSync(root, { recursive: true });
@@ -191,7 +196,7 @@ async function runOnce(item, phase, attempt) {
     console.log(`${record.status} [${item.language}] ${item.name}: ${record.problems[0]}`);
     return record;
   }
-  const temp = caseTemp(folder);
+  const temp = caseTemp(folder, item.world);
   const started = Date.now();
   const log = join(folder, 'exam.log');
   port += 2;
@@ -364,7 +369,7 @@ async function buildSeed() {
   if (code !== 0 || !existsSync(join(seed, 'seed.json'))) return { seed: null, note: `the seed could not be built (exit ${code}): ${text.trim().split('\n').pop() ?? ''}` };
   return { seed, note: text.trim().split('\n').pop() };
 }
-if (packaged && queue.some(item => item.world !== 'new-user')) {
+if (packaged && queue.some(item => !['new-user', 'new-user-offline', 'new-user-deep'].includes(item.world))) {
   const built = await buildSeed();
   console.log(`seed: ${built.note}`);
   if (built.seed) { process.env.ABN_MANAGED = built.seed; process.env.ABN_APP_SEED = built.seed; }

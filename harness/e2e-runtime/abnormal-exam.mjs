@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { startFixtureServer } from './fixture-server.mjs';
+import { startNetworkSwitch } from './network-switch.mjs';
 import { endGroup, quitApp, startApp } from './app-window.mjs';
 import { appProcesses, endAppProcesses, installedVersion, installInto, restoreKeys, restorePending, saveKeys, startInstalled, uninstallFrom, updatePaths } from './update-world.mjs';
 
@@ -19,6 +20,10 @@ import { appProcesses, endAppProcesses, installedVersion, installInto, restoreKe
 //   new-user         nothing prepared: no runtime, model, settings or sessions; the host is laid out as
 //                    an installation and installs its runtime itself (needs the network, as a person's
 //                    first run does; the machine's proxy and CA settings are passed on)
+//   new-user-offline as new-user, and the app's system proxy is the world's network switch
+//                    (network-switch.mjs), blocked when the app starts: the internet is cut and
+//                    loopback stays direct. POST /network {blocked} opens or cuts it (INST-006).
+//   new-user-deep    as new-user, in a world folder the runner made deep on purpose (INST-007)
 //   shisa-stand-in   as empty, and JOUZU_SHISA_PLATFORM_URL points Shisa.AI sign-in at the fixture's stand-in
 // Three ways to run it:
 //   Installed app, as a person starts it (release acceptance, Windows):
@@ -59,7 +64,12 @@ mkdirSync(out, { recursive: true });
 const windows = process.platform === 'win32';
 // The kind of world a case needs: '' (a person who uses Jouzu: the fixture model, old sessions),
 // 'new-user' (nothing prepared), or 'shisa-stand-in' (as '' and Shisa.AI sign-in goes to the fixture's stand-in).
-const newUser = process.env.ABN_WORLD === 'new-user';
+const offlineWorld = process.env.ABN_WORLD === 'new-user-offline';
+// 'new-user-deep': as new-user, in a world the runner put deep on purpose (INST-007, long paths).
+const deepWorld = process.env.ABN_WORLD === 'new-user-deep';
+const newUser = process.env.ABN_WORLD === 'new-user' || offlineWorld || deepWorld;
+// The network switch of a new-user-offline world, while its language runs.
+let networkNow = null;
 const shisaStandIn = process.env.ABN_WORLD === 'shisa-stand-in';
 // 'installed-app' (Windows): the earlier version installed into a throwaway folder and updated in the app (update-world.mjs).
 const updateWorld = process.env.ABN_WORLD === 'installed-app' && windows;
@@ -210,6 +220,8 @@ function cleanEnv(root, extra) {
     JOUZU_E2E_RUNTIME_DELAY: join(root, 'runtime-delay.json'),
     // The address switch the runtime has for Shisa.AI sign-in, pointed at the fixture's stand-in (SIGN-001).
     ...(shisaStandIn && fixturePortNow ? { JOUZU_SHISA_PLATFORM_URL: `http://127.0.0.1:${fixturePortNow}/shisa` } : {}),
+    // new-user-offline: the world's network switch is the app's system proxy (INST-006).
+    ...(networkNow ? networkNow.env : {}),
     ...extra,
   };
 }
@@ -432,7 +444,26 @@ function worldServer(stack) {
       const reply = value => response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(value));
       try {
         const hostPid = stack.host?.pid ?? null;
-        if (url.pathname === '/state') return reply({ world: newUser ? 'new-user' : shisaStandIn ? 'shisa-stand-in' : 'user', proxy: Boolean(process.env.HTTPS_PROXY || process.env.https_proxy), host: hostPid, runtimes: runtimes(hostPid).map(row => row.pid), handles: handleCount(hostPid), home: stack.paths.home, workspace: stack.paths.workspace, shell: Boolean(stack.shell), app: process.env.ABN_APP ? process.platform : null });
+        // MCP-001: a local MCP server (fixture-mcp.mjs) added to the runtime's MCP settings as a
+        // person's agent writes it (<runtime home>/agent/mcp.json), and stopped again.
+        if (url.pathname === '/mcp/add') {
+          const file = join(stack.paths.data, 'agent', 'mcp.json');
+          mkdirSync(dirname(file), { recursive: true });
+          let config = {};
+          try { config = JSON.parse(readFileSync(file, 'utf8')); } catch { /* none yet */ }
+          // One stop file for every fixture server of the world: /mcp/stop ends them all.
+          const stop = join(stack.paths.root, 'mcp-stop');
+          rmSync(stop, { force: true });
+          config.mcpServers = { ...(config.mcpServers ?? {}), [input.name ?? 'qa-fixture']: { command: process.execPath, args: [join(here, 'fixture-mcp.mjs'), stop, input.tool ?? 'qa_echo'], exposure: 'direct' } };
+          writeFileSync(file, `${JSON.stringify(config, null, 2)}\n`);
+          return reply({ path: file, servers: Object.keys(config.mcpServers) });
+        }
+        if (url.pathname === '/mcp/stop') { writeFileSync(join(stack.paths.root, 'mcp-stop'), 'stop\n'); return reply({ stopped: true }); }
+        if (url.pathname === '/network') {
+          if (!networkNow) throw new Error('this world has no network switch (ABN_WORLD=new-user-offline)');
+          return reply(request.method === 'POST' && input.blocked !== undefined ? networkNow.set(input.blocked) : networkNow.state());
+        }
+        if (url.pathname === '/state') return reply({ world: offlineWorld ? 'new-user-offline' : deepWorld ? 'new-user-deep' : newUser ? 'new-user' : shisaStandIn ? 'shisa-stand-in' : 'user', proxy: Boolean(process.env.HTTPS_PROXY || process.env.https_proxy), host: hostPid, runtimes: runtimes(hostPid).map(row => row.pid), handles: handleCount(hostPid), home: stack.paths.home, workspace: stack.paths.workspace, shell: Boolean(stack.shell), app: process.env.ABN_APP ? process.platform : null });
         if (url.pathname === '/host/restart') {
           // The app ends and starts again on the same home (#162). Only when the exam started
           // the host itself; the installed app's own window is not restarted here.
@@ -717,6 +748,7 @@ try {
     const fixture = await startFixtureServer(0);
     fixturePortNow = fixture.port;
     const stack = { pkg, paths: makeRoot(fixture.port, pkg) };
+    if (offlineWorld) networkNow = await startNetworkSwitch({ blocked: true });
     let browser = null;
     if (updateWorld) {
       // Nothing runs yet: the case installs the earlier version itself (/update/prepare).
@@ -739,6 +771,7 @@ try {
     await browser?.close();
     world.server.close();
     fixture.server.close();
+    if (networkNow) { await networkNow.close(); networkNow = null; }
     if (stack.host) kill(stack.host.pid);
     if (stack.shell) kill(stack.shell.pid);
     if (stack.update || stack.keys) { try { if (stack.update) await uninstallFrom(stack.update, process.env); restoreKeys(stack.keys); } catch (error) { report.runs.push({ error: `could not remove the test installation or put the registry entries back: ${error.message}` }); } }

@@ -21,7 +21,7 @@ const ENUMS = {
   suite: ['smoke', 'main', 'regression', 'abnormal'],
   priority: ['high', 'medium', 'low'],
   type: ['functional', 'performance', 'install', 'update', 'security', 'i18n'],
-  world: ['user', 'new-user', 'shisa-stand-in', 'installed-app', 'installed-package'],
+  world: ['user', 'new-user', 'new-user-offline', 'new-user-deep', 'shisa-stand-in', 'installed-app', 'installed-package'],
   status: ['automated', 'planned', 'gap', 'deferred'],
   platform: ['windows', 'macos', 'linux'],
   language: ['en', 'ja', 'zh-Hans', 'zh-Hant'],

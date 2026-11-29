@@ -2,7 +2,7 @@
 
 Generated from release-checks/cases/*.yaml by `node harness/run/catalog.mjs --table`. Edit the YAML, not this file.
 
-89 cases: 81 automated, 3 planned, 2 gap, 3 deferred.
+90 cases: 84 automated, 1 planned, 2 gap, 3 deferred.
 
 ## smoke (5)
 
@@ -14,7 +14,7 @@ Generated from release-checks/cases/*.yaml by `node harness/run/catalog.mjs --ta
 | UPD-001 | Update from the last release keeps sessions, settings and sign-ins | U2 | high | windows | en, ja | automated (update-playbook.mjs) |
 | START-001 | Cold start opens the last session | U4 | high | all | en, ja | automated (release-playbook.mjs) |
 
-## main (37)
+## main (38)
 
 | ID | Title | Scenario | Priority | Platforms | Languages | Automation |
 |---|---|---|---|---|---|---|
@@ -40,8 +40,9 @@ Generated from release-checks/cases/*.yaml by `node harness/run/catalog.mjs --ta
 | UPD-004 | The app ends for an update while a reply runs | U2 | high | all | en, ja | automated (release-playbook.mjs) |
 | UPD-005 | Switching the update channel release → QA → release keeps data | U3 | medium | windows | en | automated (update-playbook.mjs) |
 | INST-005 | Uninstall keeping or deleting data does what was chosen | U1 | medium | windows | en | planned |
-| INST-006 | The first run's download fails with no network, and Retry works | U1 | high | all | en, ja | planned |
-| MCP-001 | Add an MCP server, reload it, and let it stop | U8 | medium | all | en, ja | planned |
+| INST-006 | The first run's download fails with no network, and Retry works | U1 | high | all | en, ja | automated (release-playbook.mjs) |
+| INST-007 | A new user's first run in a deep folder | U1 | medium | windows | en | automated (release-playbook.mjs) |
+| MCP-001 | Add an MCP server, reload it, and let it stop | U8 | medium | all | en, ja | automated (release-playbook.mjs) |
 | START-002 | Without a remembered session the folder's latest one opens | U9 | high | all | en, ja | automated (release-playbook.mjs) |
 | SESS-001 | Sending in an old session keeps it whole | U9 | high | all | en, ja | automated (release-playbook.mjs) |
 | SESS-002 | An old session of another folder stays in its folder | U11 | high | all | en, ja | automated (release-playbook.mjs) |
@@ -511,12 +512,22 @@ Before: The app installed by its installer into a throwaway folder and used.
 
 A new user's runtime download that fails for lack of network says in plain words what failed, offers Retry, and Retry finishes once the network is back.
 
-Before: No runtime installed; the app's network blocked.
+Before: No runtime installed; the internet cut for the app (its system proxy is the world's network switch, which refuses every connection; loopback stays reachable).
 
 | # | Do | Expect |
 |---|---|---|
-| 1 | Start the app with the network blocked. | The prepare screen says what failed and what to do; Retry is offered; no raw paths or stack traces. |
+| 1 | Start the app with the network blocked. | The prepare screen says what failed and what to do; Retry is offered; no raw paths, stack traces, web addresses or network library error text. |
 | 2 | Unblock the network and press Retry. | The installation finishes and a session answers. |
+
+### INST-007 A new user's first run in a deep folder
+
+Every other case runs in a short world folder on Windows (so the harness's own depth never decides a result); this one keeps the product's handling of long paths tested: a first run whose home is about 120 characters deep still installs its runtime and answers.
+
+Before: Nothing prepared; the world folder is made about 120 characters deep by the runner.
+
+| # | Do | Expect |
+|---|---|---|
+| 1 | Start the app and go through the first-run pages, then save a provider and send a message. | The runtime installs with no failure, the model connection page is reached, and a new session answers. |
 
 ### PROV-001 Provider rejects the key while sending
 
@@ -686,15 +697,15 @@ Before: Signed in to the Shisa.AI stand-in, which answers the next request as th
 
 ### MCP-001 Add an MCP server, reload it, and let it stop
 
-An added MCP server is listed with its scope and its tools work; Reload updates the list without a page reload; a stopped server shows one plain message with a way to recover.
+An added MCP server is listed and its tools work; Reload MCP makes a newly added server usable without a page reload; a stopped server shows one plain message, and new sessions are not warned about it again.
 
-Before: A fixture MCP server the harness starts.
+Before: Fixture MCP servers (harness/e2e-runtime/fixture-mcp.mjs, one echo tool each) written into the runtime's MCP settings, as the agent writes them.
 
 | # | Do | Expect |
 |---|---|---|
-| 1 | Add the local MCP server. | Listed with its scope; its tools work in a new session. |
-| 2 | Reload. | The list updates without reloading the page. |
-| 3 | Stop the server. | One plain message where it belongs, with a way to recover; no raw text; no warning on every new session. |
+| 1 | Add the local MCP server, open a new session and ask for its tool. | The tool answers in the reply; the session's MCP menu lists the server. |
+| 2 | With the session open, add a second server and use Reload MCP; ask for the second server's tool. | No page reload; the second server's tool answers in the same session; the MCP menu lists both. |
+| 3 | Stop the servers and send again; then open a new session and send. | One plain message where it belongs, no raw protocol text, nothing repeated; the new session shows no warning about the servers and answers. |
 
 ### START-001 Cold start opens the last session
 
