@@ -295,11 +295,12 @@ Stop during output keeps what was written and gives Send back.
 
 Stop during a slow start leaves a usable session.
 
-Data: Runtime start delayed 8 s.
+Data: Runtime start delayed 20 s.
 
 | # | Do | Expect |
 |---|---|---|
-| 1 | Send in a new session while its runtime starts; press Stop. | The session is usable; the next message is answered. |
+| 1 | Make runtimes slow to start (20 s), end the running ones, and once the folder is usable use the runtime kept ready in a first new session. | The app is usable again within 2 min. |
+| 2 | Send in a new session while its runtime starts; confirm the host reports it as starting; press Stop. | The session is usable; the next message is answered. If the runtime had already started, no verdict (ERROR) (#275). |
 
 ### CHAT-020 Stop with a message waiting in the queue
 
@@ -322,11 +323,13 @@ After a normal turn the status line says how it ended, never "Interrupted".
 
 On a slow start the message is sent at once, the session is listed at once, Stop is offered and Steer is not.
 
-Data: Runtime start delayed 8 s.
+Data: Runtime start delayed 20 s.
 
 | # | Do | Expect |
 |---|---|---|
-| 1 | Send in a new session while its runtime starts. | The message shows at once; the session is listed; Stop is offered, Steer is not; the reply arrives. |
+| 1 | Make runtimes slow to start (20 s), end the running ones, and once the folder is usable use the runtime kept ready in a first new session. | The app is usable again within 2 min. |
+| 2 | Send in a new session while its runtime starts, then confirm the host reports it as starting. | The message shows at once; the session is listed; Stop is offered, Steer is not. If the runtime had already started by then, no verdict (ERROR), because Steer is right once it has started (#275). |
+| 3 | Wait for the reply. | The reply arrives within 60 s. |
 
 ### UI-001 Problems and notices are shown in their place
 
@@ -618,11 +621,12 @@ A runtime that dies again and again ends in one readable session error with one 
 
 On a slow or busy computer the runtime may take seconds; the person can still type and send at once, and the message is answered when it is ready.
 
-Data: Runtime start delayed 8 s.
+Data: Runtime start delayed 20 s.
 
 | # | Do | Expect |
 |---|---|---|
-| 1 | Open a new session and send at once. | Typing and Send work at once; the reply arrives when the runtime is ready. |
+| 1 | Make runtimes slow to start (20 s), end the running ones, and once the folder is usable use the runtime kept ready in a first new session. | The app is usable again within 2 min. |
+| 2 | Open a new session and send at once; confirm the host reports it as starting. | Typing and Send work at once; the reply arrives within 60 s. If the runtime had already started, no verdict (ERROR) (#275). |
 
 ### RT-005 Computer asleep for 30 s during a reply
 

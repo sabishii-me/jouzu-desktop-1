@@ -199,10 +199,12 @@
   type: performance
   purpose: On a slow or busy computer the runtime may take seconds; the person can still type and send at once, and the message is answered when it is ready.
   preconditions: { world: user }
-  data: Runtime start delayed 8 s.
+  data: Runtime start delayed 20 s.
   steps:
-    - do: Open a new session and send at once.
-      expect: Typing and Send work at once; the reply arrives when the runtime is ready.
+    - do: "Make runtimes slow to start (20 s), end the running ones, and once the folder is usable use the runtime kept ready in a first new session."
+      expect: "The app is usable again within 2 min."
+    - do: Open a new session and send at once; confirm the host reports it as starting.
+      expect: Typing and Send work at once; the reply arrives within 60 s. If the runtime had already started, no verdict (ERROR) (#275).
   languages: [en]
   automation:
     status: automated

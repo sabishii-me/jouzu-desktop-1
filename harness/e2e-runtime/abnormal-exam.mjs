@@ -191,10 +191,34 @@ function cleanEnv(root, extra) {
   };
 }
 
+/**
+ * The runtime folder the world gives the host: ABN_RUNTIME_APP, with its bootstrap.mjs first
+ * loading runtime-delay.mjs. The host does not pass NODE_OPTIONS on to a runtime, so the
+ * delay (a runtime slow to start, #275) has to be in the runtime's own entry. Everything else
+ * is the real folder: its directories linked, its files copied, the real bootstrap imported.
+ */
+function runtimeApp(root) {
+  const real = resolve(process.env.ABN_RUNTIME_APP);
+  const app = join(root, 'runtime-app');
+  if (existsSync(join(app, 'bootstrap.mjs'))) return app;
+  mkdirSync(app, { recursive: true });
+  for (const name of readdirSync(real)) {
+    if (name === 'bootstrap.mjs') continue;
+    const from = join(real, name);
+    if (statSync(from).isDirectory()) symlinkSync(from, join(app, name), 'junction'); else cpSync(from, join(app, name));
+  }
+  writeFileSync(join(app, 'bootstrap.mjs'), [
+    '// Test-only (abnormal-exam.mjs): hold the runtime at its start as the exam asks, then run the real bootstrap.',
+    `await import(${JSON.stringify(pathToFileURL(join(here, 'runtime-delay.mjs')).href)});`,
+    `await import(${JSON.stringify(pathToFileURL(join(real, 'bootstrap.mjs')).href)});`,
+    '',
+  ].join('\n'));
+  return app;
+}
 /** A source build's stand-in for the installation: its app/ is the runtime folder, so the configuration service runs. */
 function sourceInstall(root) {
   const install = join(root, 'install');
-  if (!existsSync(join(install, 'app'))) { mkdirSync(install, { recursive: true }); symlinkSync(resolve(process.env.ABN_RUNTIME_APP), join(install, 'app'), 'junction'); }
+  if (!existsSync(join(install, 'app'))) { mkdirSync(install, { recursive: true }); symlinkSync(runtimeApp(root), join(install, 'app'), 'junction'); }
   return install;
 }
 
@@ -233,9 +257,9 @@ function startHost(stack) {
       ? ['--dist', resolve(process.env.ABN_DIST), '--home', paths.home, '--runtime-home', paths.data, '--install', sourceInstall(paths.root)]
       : process.env.ABN_UNIX_LAYOUT
         // An installation's layout on macOS/Linux (#181): <install>/runtime/node/bin/node and <install>/app; no --runtime.
-        ? (() => { const install = sourceInstall(paths.root); const bin = join(paths.home, 'runtime', 'node', 'bin'); if (!existsSync(join(paths.home, 'app'))) symlinkSync(resolve(process.env.ABN_RUNTIME_APP), join(paths.home, 'app')); if (!existsSync(join(bin, 'node'))) { mkdirSync(bin, { recursive: true }); symlinkSync(process.execPath, join(bin, 'node')); } return ['--dist', resolve(process.env.ABN_DIST), '--home', paths.home, '--runtime-home', paths.data, '--install', install]; })()
+        ? (() => { const install = sourceInstall(paths.root); const bin = join(paths.home, 'runtime', 'node', 'bin'); if (!existsSync(join(paths.home, 'app'))) symlinkSync(runtimeApp(paths.root), join(paths.home, 'app')); if (!existsSync(join(bin, 'node'))) { mkdirSync(bin, { recursive: true }); symlinkSync(process.execPath, join(bin, 'node')); } return ['--dist', resolve(process.env.ABN_DIST), '--home', paths.home, '--runtime-home', paths.data, '--install', install]; })()
       : ['--dist', resolve(process.env.ABN_DIST), '--home', paths.home, '--runtime-home', paths.data, '--install', sourceInstall(paths.root),
-        '--runtime', process.execPath, '--runtime-arg', join(resolve(process.env.ABN_RUNTIME_APP), 'bootstrap.mjs'), '--runtime-arg', '--mode', '--runtime-arg', 'rpc'];
+        '--runtime', process.execPath, '--runtime-arg', join(runtimeApp(paths.root), 'bootstrap.mjs'), '--runtime-arg', '--mode', '--runtime-arg', 'rpc'];
   for (const dir of ['localappdata', 'appdata']) mkdirSync(join(paths.root, dir), { recursive: true });
   try { rmSync(join(paths.home, 'host.json')); } catch { /* first start */ }
   const env = cleanEnv(paths.root, !pkg && !newUser && stack.managed ? { JOUZU_HOST_NODE: process.execPath } : {});
@@ -439,8 +463,15 @@ function worldServer(stack) {
           // preparation or a repair, #87).
           const app = join(stack.paths.home, 'app');
           if (existsSync(`${app}.away`)) renameSync(`${app}.away`, app);
-          else if (!existsSync(app)) symlinkSync(resolve(process.env.ABN_RUNTIME_APP), app, 'junction');
+          else if (!existsSync(app)) symlinkSync(runtimeApp(stack.paths.root), app, 'junction');
           return reply({ restored: existsSync(join(app, 'bootstrap.mjs')) });
+        }
+        if (url.pathname === '/runtime/starting') {
+          // Runtimes still held in their start (runtime-delay.mjs marks them) and those that have started.
+          const marks = join(stack.paths.root, 'runtime-delay.json.starting');
+          const held = new Set(existsSync(marks) ? readdirSync(marks).map(Number) : []);
+          const list = runtimes(hostPid);
+          return reply({ starting: list.filter(row => held.has(row.pid)).length, started: list.filter(row => !held.has(row.pid)).length, held: [...held], runtimes: list.map(row => ({ pid: row.pid, name: row.name })) });
         }
         if (url.pathname === '/runtime/delay') {
           writeFileSync(join(stack.paths.root, 'runtime-delay.json'), JSON.stringify({ ms: input.ms ?? 0 }));
