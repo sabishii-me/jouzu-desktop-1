@@ -164,7 +164,7 @@ async function afterUpdate(c, expect) {
 /** Install `from`, start it, use it: a message in a new session. Answers what the person had before the update. */
 async function usedEarlier(c, from) {
   const to = (await worldGet("/update/state")).to;
-  if (!to) { c.skip("ABN_UPDATE_TO (the version under test) is not set"); return null; }
+  if (!to) { c.noVerdict("ABN_UPDATE_TO (the version under test) is not set"); return null; }
   const prepared = await control("/update/prepare", { from, port });
   if (prepared.error) { c.fail(`the earlier version could not be installed: ${prepared.error}`); return null; }
   c.note(`installed ${prepared.version}; updating to ${to}`);
@@ -264,7 +264,9 @@ for (const item of cases) {
   const c = {
     record, slug: item.name.replace(/[^A-Za-z0-9]+/g, "-").toLowerCase(),
     fail(text) { record.ok = false; record.problems.push(text); },
-    skip(text) { record.skipped = true; record.notes.push(text); },
+    /** No verdict: this machine cannot give the case what it needs (a missing input, credential or tool). The
+     *  runner records ERROR, never SKIP, unless the plan declares a skip for this platform (docs/QA.md 5.4). */
+    noVerdict(text) { record.skipped = true; record.notes.push(text); },
     note(text) { record.notes.push(text); },
     metric(key, value) { record.metrics[key] = Math.round(value); },
   };

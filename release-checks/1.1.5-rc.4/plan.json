@@ -137,34 +137,12 @@
     "Install folder after the update": "UPD-003"
   },
   "coveredByCasesNote": "Acceptance items of the earlier draft that automated cases now run in suite A; they are not checked by hand again.",
-  "acceptance": [
-    {
-      "id": "C-01",
-      "suite": "C",
-      "platforms": [
-        "windows",
-        "macos",
-        "linux"
-      ],
-      "title": "The model list follows sign-in and sign-out without a restart (SIGN-002 is a harness gap)",
-      "steps": [
-        "In a throwaway home, note the New session model list",
-        "Sign in to Shisa.AI with the QA account (credential from the QA secret store)",
-        "Open the New session model list",
-        "Sign out",
-        "Open the list again"
-      ],
-      "expected": [
-        "After sign-in the list has the account's models without a restart",
-        "After sign-out those models are gone"
-      ],
-      "evidence": "screenshots of the three lists"
-    }
-  ],
+  "acceptance": [],
   "beforeFreeze": [
     "Set qaCommit to the commit of jouzu-desktop-qa this round runs, and frozen to true.",
     "Keep in fixes (and confirmation) only the fixes whose change is in the rc.4 build.",
     "The rc.4 packages are published and their hashes match SHA256SUMS.txt."
   ],
-  "droppedFromEarlierDraft": "Confirmation items without a filed issue and with no fix headed for rc.4 were dropped: the sign-in failure message covering its button, an old sign-in failure shown after a reload, signing in to ChatGPT changing the default model, one provider under three names, the review card overflowing at 800 px, the image refresh command sent to the model, and the Windows-style window buttons on macOS. They are findings without an issue yet."
+  "droppedFromEarlierDraft": "Confirmation items without a filed issue and with no fix headed for rc.4 were dropped: the sign-in failure message covering its button, an old sign-in failure shown after a reload, signing in to ChatGPT changing the default model, one provider under three names, the review card overflowing at 800 px, the image refresh command sent to the model, and the Windows-style window buttons on macOS. They are findings without an issue yet.",
+  "handCheckRemoved": "C-01 (the model list after sign-in and sign-out) was an acceptance item checked by a person. Nothing is checked by a person (docs/QA.md section 2, principle 2): case SIGN-002 covers it, and while SIGN-002 is a harness gap the report lists it as not covered, which counts in the release decision."
 }

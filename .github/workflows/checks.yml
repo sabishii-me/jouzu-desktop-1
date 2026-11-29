@@ -1,9 +1,13 @@
 name: checks
 
-# Every pull request: the public-repository scan on the files it changes (#32), the case
-# catalog against the code, and the runner's self-test.
+# Every pull request and every push to main: the public-repository scan on the files it
+# changes (#32), the case catalog against the code, and the runner's self-test. This scan, with
+# the repository secret QA_PRIVATE_WORDS, is the required gate for private names: a fresh clone
+# without the list still checks keys, tokens, personal folders and e-mail addresses.
 on:
   pull_request:
+  push:
+    branches: [main]
 
 permissions:
   contents: read
@@ -22,7 +26,8 @@ jobs:
         env:
           # The private words (machine and user names) are a repository secret, so the list is never published.
           QA_PRIVATE_WORDS: ${{ secrets.QA_PRIVATE_WORDS }}
-          BASE: ${{ github.event.pull_request.base.sha }}
+          # A pull request: its base. A push to main: the commit main was at before the push.
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           # Without the secret (not set yet, or a pull request from a fork) keys, tokens, personal folders and
           # e-mail addresses are still checked; the private names are not, and the run says so.
@@ -30,7 +35,12 @@ jobs:
             echo "::warning::QA_PRIVATE_WORDS is not available to this run: the private names (machines, people) were NOT checked. Keys, tokens, personal folders and e-mail addresses were."
             echo "### Private names were not checked: the repository secret QA_PRIVATE_WORDS is not available to this run." >> "$GITHUB_STEP_SUMMARY"
           fi
-          git diff --name-only --diff-filter=ACMR "$BASE"...HEAD > changed.txt
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            # A new branch or a base that is gone: scan every file.
+            git ls-files > changed.txt
+          else
+            git diff --name-only --diff-filter=ACMR "$BASE"...HEAD > changed.txt
+          fi
           if [ ! -s changed.txt ]; then echo "no changed files"; exit 0; fi
           tr '\n' '\0' < changed.txt | xargs -0 node tools/scan-public.mjs
 

@@ -303,7 +303,7 @@ const FIRST = {
 
 release("INST-001 A new user's first run", "U1", "A person who never used Jouzu opens it: the app prepares its runtime by itself, asks for the languages, offers Shisa.AI sign-in and another provider, and after a provider is saved a new session answers, with no restart and nothing for the person to fix.", async c => {
   const state = await worldGet("/state");
-  if (state.world !== "new-user") { c.skip("this case needs the new-user world (ABN_WORLD=new-user)"); return; }
+  if (state.world !== "new-user") { c.noVerdict("this case needs the new-user world (ABN_WORLD=new-user)"); return; }
   const start = now();
   const proceed = page.getByRole("button", { name: FIRST.proceed, exact: true });
   const signIn = page.getByRole("button", { name: FIRST.signIn, exact: true });
@@ -367,7 +367,7 @@ const appGet = (path, query) => worldGet(path, query);
 /** The installed app's window over WebDriver (Linux), or null where it has none (macOS). */
 async function appWindow(c, name, seed) {
   const state = await worldGet("/state");
-  if (!state.app) { c.skip("this case needs the installed app (ABN_APP)"); return null; }
+  if (!state.app) { c.noVerdict("this case needs the installed app (ABN_APP)"); return null; }
   const started = await control("/app/start", { name, seed });
   if (started.error) { c.fail(`the installed app did not start: ${started.error}`); return null; }
   return { ...started, wd: started.window ? webDriver(started.window) : null };
@@ -484,7 +484,7 @@ release("INST-003 Quitting or killing the app leaves nothing running", "U1", "Af
 release("INST-004 Runtime files deleted while the app runs are reinstalled", "U7", "The runtime's files are deleted while the app runs. Within 60 s the window says it is preparing the runtime again, and a message is then answered.", async c => {
   const app = await appWindow(c, "repair", true);
   if (!app) return;
-  if (!app.wd) { c.skip("macOS: the app's window cannot be driven (no WebDriver for WKWebView)"); return; }
+  if (!app.wd) { c.noVerdict("macOS: the app's window cannot be driven (no WebDriver for WKWebView)"); return; }
   if (!await windowFirstRun(c, app.wd)) return;
   const removed = await control("/app/file", { name: "repair", path: "app", remove: true });
   if (removed.exists) { c.fail("could not delete the runtime's files"); return; }
@@ -565,7 +565,7 @@ const standIn = () => fetch(`${fixture}/__shisa`).then(response => response.json
 
 release("SIGN-001 Sign in to Shisa.AI and sign out", "U5", "In Settings the person signs in to Shisa.AI: the app shows the sign-in address and the device code, and once the device is approved in the browser it says it is connected, with no restart. Signing out tells Shisa.AI to revoke the device and the app shows the signed-out state again. Nothing is shown as an error. (The approval is made by a stand-in for the Shisa.AI platform, through the runtime's own address setting.)", async c => {
   const state = await worldGet("/state");
-  if (state.world !== "shisa-stand-in") { c.skip("this case needs the Shisa.AI stand-in world (ABN_WORLD=shisa-stand-in)"); return; }
+  if (state.world !== "shisa-stand-in") { c.noVerdict("this case needs the Shisa.AI stand-in world (ABN_WORLD=shisa-stand-in)"); return; }
   const dialog = await openSettings(SIGN.providers);
   const signIn = dialog.getByRole("button", { name: SIGN.signIn, exact: true }).first();
   if (!await signIn.waitFor({ timeout: 15_000 }).then(() => true, () => false)) { c.fail("Settings offers no Shisa.AI sign-in"); await shot(c, "no-sign-in"); return; }
@@ -1099,11 +1099,11 @@ release("IMG-001 The image tool with a paid account and with ChatGPT", "U10", "W
     }
   }
   // Without the QA accounts' credentials the valid-key steps cannot run: no verdict for them.
-  if (missing.length) c.skip(`the QA accounts' credentials are not in this runner's secrets (${missing.join(", ")}); only the not-valid key step ran`);
+  if (missing.length) c.noVerdict(`the QA accounts' credentials are not in this runner's secrets (${missing.join(", ")}); only the not-valid key step ran`);
 });
 
 release("IMG-002 The image tool with a free Shisa.AI account", "U10", "With a free Shisa.AI account, Settings > Tools names Shisa.AI and says the plan has no image generation; asking for an image gives that message, not an error.", async c => {
-  if (!process.env.JOUZU_QA_SHISA_FREE_KEY) { c.skip("the free QA account's key is not in this runner's secrets (JOUZU_QA_SHISA_FREE_KEY)"); return; }
+  if (!process.env.JOUZU_QA_SHISA_FREE_KEY) { c.noVerdict("the free QA account's key is not in this runner's secrets (JOUZU_QA_SHISA_FREE_KEY)"); return; }
   await signInWith({ shisa: { type: "api_key", key: process.env.JOUZU_QA_SHISA_FREE_KEY } }, { provider: "shisa" });
   const plan = { en: "This account's plan does not include image generation.", ja: "このアカウントのプランには画像生成が含まれていません。" }[lang];
   const dialog = await openSettings({ en: "Tools", ja: "ツール" }[lang]);
@@ -1352,7 +1352,7 @@ release("SESS-007 Reloading the window ten times and quitting leaves nothing beh
   else if (counts[9] > start.runtimes.length) c.note(`after the reloads ${counts[9]} runtimes run, ${start.runtimes.length} before; the count stopped rising after reload ${counts.indexOf(counts[9]) + 1}`);
   if (start.handles !== null && after.handles !== null && after.handles > start.handles) c.note(`the host holds ${after.handles - start.handles} more handles than before the reloads (no line decided)`);
   const quit = await control("/host/quit", {});
-  if (quit.unsupported) { c.skip(`quitting is not available here: ${quit.unsupported}`); return; }
+  if (quit.unsupported) { c.noVerdict(`quitting is not available here: ${quit.unsupported}`); return; }
   c.metric("quitMs", quit.stoppedMs);
   if (quit.left?.length) c.fail(`after quitting, ${quit.left.length} of ${quit.before} processes were still running 15 s later: ${quit.left.map(row => row.name).join(", ")}`);
   // The app opens again for the end check.

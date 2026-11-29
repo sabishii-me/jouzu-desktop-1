@@ -26,7 +26,7 @@ const ENUMS = {
   platform: ['windows', 'macos', 'linux'],
   language: ['en', 'ja', 'zh-Hans', 'zh-Hant'],
 };
-const KEYS = ['id', 'title', 'suite', 'scenario', 'priority', 'type', 'purpose', 'preconditions', 'data', 'steps', 'limits', 'measures', 'languages', 'platforms', 'automation', 'links'];
+const KEYS = ['id', 'title', 'suite', 'scenario', 'priority', 'type', 'purpose', 'preconditions', 'data', 'steps', 'limits', 'measures', 'languages', 'platforms', 'automation', 'links', 'severity'];
 export const ALL_LANGUAGES = ENUMS.language;
 export const ALL_PLATFORMS = ENUMS.platform;
 
@@ -52,6 +52,7 @@ export function loadCatalog(dir = casesDir) {
     need(ENUMS.suite.includes(entry.suite), `suite must be one of ${ENUMS.suite.join(', ')}`);
     need(/^U\d+$/.test(entry.scenario ?? ''), 'scenario must be U1-U12');
     need(ENUMS.priority.includes(entry.priority), `priority must be one of ${ENUMS.priority.join(', ')}`);
+    need(entry.severity === undefined || ['S1', 'S2', 'S3', 'S4'].includes(entry.severity), 'severity (the first guess for a failure of this case) must be S1, S2, S3 or S4');
     need(ENUMS.type.includes(entry.type), `type must be one of ${ENUMS.type.join(', ')}`);
     need(ENUMS.world.includes(entry.preconditions?.world), `preconditions.world must be one of ${ENUMS.world.join(', ')}`);
     need(Array.isArray(entry.steps) && entry.steps.length > 0 && entry.steps.every(step => step?.do && step?.expect), 'steps must be a list of {do, expect}');

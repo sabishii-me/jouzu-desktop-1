@@ -52,4 +52,7 @@ for (const file of list) {
   });
 }
 console.log(hits ? `${hits} finding(s): nothing may be committed until they are gone.` : `${list.length} file(s) clean.`);
+// Without the private list only keys, tokens, personal folders and e-mail addresses were checked.
+// The CI scan (checks.yml, with the repository secret) is the gate for private names.
+if (!words.length) console.log("Private names were NOT checked: QA_PRIVATE_WORDS is not set here. The checks workflow checks them on every pull request and push to main.");
 process.exit(hits ? 1 : 0);

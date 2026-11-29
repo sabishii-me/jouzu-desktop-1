@@ -2,7 +2,8 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { platformName, roleOf } from './common.mjs';
 
-// Records one acceptance item (suite C or D) of the plan, as it was seen. No judgement
+// Records the result of one acceptance item (suite C or D) of the plan, as a script saw it:
+// nothing is checked by a person (docs/QA.md section 2, principle 2). No judgement
 // beyond the plan's own "expected" lines: PASS when every expected line was seen, FAIL
 // otherwise. Evidence files must exist under <out>.
 //

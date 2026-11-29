@@ -16,9 +16,10 @@ import { join, resolve } from 'node:path';
 // and put back exactly afterwards, so an installation already on the machine keeps its entries.
 // The test installs with /NS (no shortcuts), so no shortcut of the machine's own app is touched.
 //
-// The saved entries are kept outside the case's world, in a backup folder of the account
-// (QA_REGISTRY_BACKUP, default %LOCALAPPDATA%\jouzu-qa\registry), one folder per case with a
-// pending.json. They are put back when the case ends, in the exam's finally as well, and the
+// The saved entries are kept outside the case's world but inside the run's own folder
+// (QA_REGISTRY_BACKUP; the suite runner sets <run folder>/registry-backup, a lone exam uses
+// <ABN_OUT>/registry-backup), one folder per case with a pending.json. Nothing is written to
+// the account's own folders. They are put back when the case ends, in the exam's finally as well, and the
 // suite runner puts back any that are still pending after a case ended, timed out or crashed,
 // before it deletes the world:
 //   node harness/e2e-runtime/update-world.mjs --restore-pending
@@ -46,7 +47,7 @@ const KEYS = [UNINSTALL_KEY, `HKCU\\Software\\Shisa, Inc.\\${PRODUCT}`, 'HKCU\\S
 
 /** Where saved registry entries wait until they are put back (outside every case's world). */
 export function backupRoot() {
-  return resolve(process.env.QA_REGISTRY_BACKUP ?? join(process.env.LOCALAPPDATA ?? '', 'jouzu-qa', 'registry'));
+  return resolve(process.env.QA_REGISTRY_BACKUP ?? join(process.env.ABN_OUT ?? process.cwd(), 'registry-backup'));
 }
 
 /** Save the installer's fixed registry entries as they are now (an entry that does not exist is saved as absent).

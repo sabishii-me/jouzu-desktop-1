@@ -18,7 +18,8 @@ One file per area: `install-update.yaml`, `sessions.yaml`, `chat.yaml`, `provide
 | `title` | yes | What the person does and sees, in one line. |
 | `suite` | yes | `smoke` (the most used paths; run first, a failure stops the release run), `main` (main user scenarios), `regression` (a fixed issue, one case per issue), `abnormal` (failures of the network, provider, runtime or files). |
 | `scenario` | yes | The user scenario, U1–U12 (U1 new install, U2 update from the last release, U3 update between release candidates, U4 everyday chat, U5 sign-in and models, U6 provider or network trouble, U7 runtime trouble, U8 settings, U9 saved sessions, U10 image tool, U11 folders, U12 security). |
-| `priority` | yes | `high`, `medium`, `low`: the order to write and run cases. It is not the severity of a failure; severity (S1–S4) is set by the product owner per finding. |
+| `priority` | yes | `high`, `medium`, `low`: the order to write and run cases. It is not the severity of a failure. |
+| `severity` | no | `S1`–`S4`: QA's first guess at the severity of a failure of this case, put on the issue when the runner opens it (docs/QA.md 8.3). Without it the runner guesses: S1 for security, S2 for a smoke case or a high-priority case of a main scenario (U1, U2, U4, U5), S3 otherwise. Development may change the label during root-cause analysis, with the product owner. |
 | `type` | yes | `functional`, `performance`, `install`, `update`, `security`, `i18n`. |
 | `purpose` | yes | Why the case exists: what must hold for the person. |
 | `preconditions.world` | yes | What the harness prepares: `user` (a person who uses Jouzu: the fixture model, old sessions), `new-user` (nothing prepared), `shisa-stand-in` (Shisa.AI sign-in goes to a local stand-in), `installed-app` (the installed app on a test machine), `installed-package` (an installed package with a throwaway home). |

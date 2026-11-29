@@ -9,8 +9,8 @@ import { baselineOf, comparison, readBaseline, readResults } from './common.mjs'
 // Without options the version, plan and baseline are those the run recorded in run.json.
 //
 // The report holds facts only: each case's result, its re-runs, the baseline result and
-// what the two say together, the evidence folder, and (if <out>/triage.json exists) the
-// issue and severity given after the run. Acceptance items of the plan that have no record
+// what the two say together, the evidence folder, and (if <out>/filed.json exists) the
+// issue each finding was filed under and the severity QA guessed when filing it. Acceptance items of the plan that have no record
 // are listed as NOT RUN. Cases the plan chose that no code runs yet (planned, gap, deferred in the
 // case catalog) are listed as not covered: a scenario without coverage counts in the release decision.
 
@@ -23,7 +23,7 @@ const planPath = args.plan ? resolve(args.plan) : run.plan ? resolve(import.meta
 const plan = planPath && existsSync(planPath) ? JSON.parse(readFileSync(planPath, 'utf8')) : {};
 const version = args.version ?? run.version ?? plan.version ?? 'unknown version';
 const records = readResults(out);
-const triage = existsSync(join(out, 'triage.json')) ? JSON.parse(readFileSync(join(out, 'triage.json'), 'utf8')) : {};
+const filed = existsSync(join(out, 'filed.json')) ? JSON.parse(readFileSync(join(out, 'filed.json'), 'utf8')) : {};
 const platform = run.platform ?? records[0]?.platform;
 // The baseline: --baseline-file <file> (every language), or the recorded results of a version,
 // <baselines folder>/<version>/<platform>-<language>.txt (--baseline <version>, --baselines <folder>;
@@ -47,13 +47,13 @@ for (const [language, file] of typeof planned_ === 'string' ? [['*', planned_]] 
 }
 const baselineFile = typeof planned_ === 'string' ? planned_ : `${baselineVersion} (${platform}-<language>.txt)`;
 const cell = text => String(text ?? '').replace(/\|/g, '\\|').replace(/\n/g, ' ');
-const tri = (language, name) => triage[`${language}\t${name}`] ?? triage[name] ?? {};
+const tri = (language, name) => filed[`${language}\t${name}`] ?? filed[name] ?? {};
 
 const firsts = suiteRecords.filter(r => r.phase === 'first');
 const rows = firsts.map(first => {
   const again = suiteRecords.filter(r => r.phase === 'rerun' && r.case === first.case && r.language === first.language);
   const base = baselineOf(baseline, first.language, first.id);
-  return { ...first, reruns: again, base, label: comparison(base, first.status, hasBaseline), triage: tri(first.language, first.case) };
+  return { ...first, reruns: again, base, label: comparison(base, first.status, hasBaseline), filed: tri(first.language, first.case) };
 });
 const count = status => rows.filter(row => row.status === status).length;
 
@@ -62,7 +62,7 @@ const planned = (plan.acceptance ?? []).filter(item => (!item.platforms || item.
 const accepted = records.filter(r => r.phase === 'acceptance');
 const acceptanceRows = planned.map(item => {
   const last = accepted.filter(r => r.id === item.id).at(-1);
-  return { item, record: last, status: last?.status ?? 'NOT RUN', triage: tri('*', item.id) };
+  return { item, record: last, status: last?.status ?? 'NOT RUN', filed: tri('*', item.id) };
 });
 
 const lines = [];
@@ -89,11 +89,11 @@ let number = 0;
 for (const row of rows.filter(r => r.status !== 'PASS')) {
   number += 1;
   const reruns = row.reruns.length ? `${row.reruns.filter(r => r.status === 'PASS').length}/${row.reruns.length} PASS` : '-';
-  lines.push(`| ${number} | ${cell(`${row.id ?? ''} ${row.case}`.trim())} | ${row.language} | ${row.suite} | ${row.status} | ${reruns} | ${row.base ?? '-'} | ${row.label} | ${cell([...row.problems, ...(row.leftProcesses?.length ? [`left running: ${row.leftProcesses.join(', ')}`] : [])].join('; '))} | ${row.evidence} | ${row.triage.issue ?? ''} | ${row.triage.severity ?? ''} |`);
+  lines.push(`| ${number} | ${cell(`${row.id ?? ''} ${row.case}`.trim())} | ${row.language} | ${row.suite} | ${row.status} | ${reruns} | ${row.base ?? '-'} | ${row.label} | ${cell([...row.problems, ...(row.leftProcesses?.length ? [`left running: ${row.leftProcesses.join(', ')}`] : [])].join('; '))} | ${row.evidence} | ${row.filed.issue ?? ''} | ${row.filed.severity ?? ''} |`);
 }
 for (const row of acceptanceRows.filter(r => r.status !== 'PASS')) {
   number += 1;
-  lines.push(`| ${number} | ${cell(`${row.item.id} ${row.item.title}`)} | ${row.record?.language ?? '-'} | ${row.item.suite} | ${row.status} | - | - | - | ${cell(row.record?.actual ?? '')} | ${cell((row.record?.evidence ?? []).join(', '))} | ${row.triage.issue ?? ''} | ${row.triage.severity ?? ''} |`);
+  lines.push(`| ${number} | ${cell(`${row.item.id} ${row.item.title}`)} | ${row.record?.language ?? '-'} | ${row.item.suite} | ${row.status} | - | - | - | ${cell(row.record?.actual ?? '')} | ${cell((row.record?.evidence ?? []).join(', '))} | ${row.filed.issue ?? ''} | ${row.filed.severity ?? ''} |`);
 }
 if (!number) lines.push('| - | none | | | | | | | | | | |');
 lines.push('');

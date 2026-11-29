@@ -41,7 +41,7 @@ scenarios that use them live here.
 | `release-checks/baselines/<version>/<platform>-<language>.txt` | The recorded per-case results (by case ID) of an earlier version, used as the regression baseline. A run's `results.txt` has the same form, so it can be added here as the next baseline. |
 | `harness/run/run-suite.mjs` | The runner: takes the plan's cases from the catalog, runs each in its own world, re-runs FAIL and ERROR at the end, writes `results.jsonl`. |
 | `harness/run/catalog.mjs` | Checks the catalog against the code (`npm run catalog:check`) and writes `CASES.md`. |
-| `harness/run/record.mjs` | Records an acceptance item that is checked by hand. |
+| `harness/run/record.mjs` | Records the result of an acceptance item of the plan that a script checked (never a person). |
 | `harness/run/file-issues.mjs` | Files every product FAIL of a run as a GitHub issue, deduplicated (one issue per finding; comments on an issue that already has it; never reopens a closed one). |
 | `harness/run/report.mjs` | Writes `report.md` and `results.txt` from `results.jsonl`, with the baseline comparison. |
 | `harness/run/common.mjs` | Shared helpers of the runner scripts. |
@@ -82,10 +82,22 @@ node harness/run/run-suite.mjs --version <version under test> --baseline <earlie
 
 Nothing in the harness names a version: the version under test, the baseline and the
 app (the variables at the top of `abnormal-exam.mjs`) are inputs. `--role` is the kind
-of machine, one of `windows-clean`, `windows-upgrade`, `linux-clean`, `macos-clean`; a
-machine's own name is never recorded or posted. A test round's plan is
-`release-checks/<version>/plan.json` in this repository (docs/QA.md 9.3): its choices
-(selected cases, time limits, re-runs, declared skips, acceptance items checked by hand)
+of machine; a machine's own name is never recorded or posted. A role is a list of
+requirements (`harness/run/common.mjs`, `ROLE_REQUIREMENTS`), never a particular computer:
+any machine that meets them can run it, from a fresh clone, and every role has a CI
+workflow (docs/QA.md 6.1). The runner checks the platform and inputs before anything runs
+and stops with exit code 2 when the machine does not meet the role.
+
+| Role | Platform | Account | Inputs | Runs | CI |
+|---|---|---|---|---|---|
+| `windows-clean` | Windows | normal user, no Jouzu Desktop of its own | the package under test | every Windows case (UPD cases need the earlier installers, else ERROR) | `windows-run.yml`, role `windows-clean` |
+| `windows-upgrade` | Windows | normal user, no Jouzu Desktop of its own | the package under test, `ABN_UPDATE_FROM_RELEASE`, `ABN_UPDATE_FROM_RC`, `ABN_UPDATE_TO` | only the update cases (world `installed-app`) | `windows-run.yml`, role `windows-upgrade` |
+| `linux-clean` | Linux | normal user (not root), no Jouzu Desktop of its own; `xvfb`, `dbus`, `webkit2gtk-driver` | the package under test | every Linux case | `linux-run.yml` |
+| `macos-clean` | macOS (Apple silicon) | normal user (not root), no Jouzu Desktop of its own | the package under test | every macOS case | `macos-run.yml` |
+
+A test round's plan is
+`release-checks/<version>/plan.json` in this repository (docs/QA.md 9.2, step 3): its choices
+(selected cases, time limits, re-runs, declared skips, acceptance items)
 and the QA commit it runs. The runner reads it when `--plan` is not given; without one
 every automated case runs with the defaults. The plan is data of one version; the harness
 code names no version. Run output (results, evidence) is never committed: it is published
@@ -102,8 +114,8 @@ What each world needs besides the app under test:
 | Cases | Platforms | Needs |
 |---|---|---|
 | INST-002/003/004 (world installed-package) | Linux, macOS | `ABN_APP` = the installed app's executable. Linux also needs `xvfb`, `dbus` and `webkit2gtk-driver` (WebKitWebDriver). |
-| UPD-* (world installed-app) | Windows | `ABN_UPDATE_FROM_RELEASE` and `ABN_UPDATE_FROM_RC` = the earlier installers, `ABN_UPDATE_TO` = the version under test. The installer's per-user registry entries are saved outside the world (`QA_REGISTRY_BACKUP`, default `%LOCALAPPDATA%\jouzu-qa\registry`) and put back when the case ends; after a time-out or crash the runner puts them back before it deletes the world (`node harness/e2e-runtime/update-world.mjs --restore-pending` does the same by hand). |
-| IMG-001/002 | all | The QA accounts' credentials `JOUZU_QA_SHISA_KEY`, `JOUZU_QA_SHISA_FREE_KEY`, `JOUZU_QA_CHATGPT_AUTH`. Until a QA credential store exists these steps are a harness gap and record ERROR. |
+| UPD-* (world installed-app) | Windows | `ABN_UPDATE_FROM_RELEASE` and `ABN_UPDATE_FROM_RC` = the earlier installers, `ABN_UPDATE_TO` = the version under test. The installer's per-user registry entries are saved outside the world but inside the run's own folder (`QA_REGISTRY_BACKUP`, set by the runner to `<out>/registry-backup`; never published with the evidence) and put back when the case ends; after a time-out or crash the runner puts them back before it deletes the world (`node harness/e2e-runtime/update-world.mjs --restore-pending` does the same by hand). |
+| IMG-001/002 | all | The QA accounts' credentials `JOUZU_QA_SHISA_KEY`, `JOUZU_QA_SHISA_FREE_KEY`, `JOUZU_QA_CHATGPT_AUTH`. Without them these steps record ERROR. |
 
 Disk: each case's world lives under `<out>/cases/<lang>/<case>/tmp` (on Windows a short
 folder `C:\q\w<6 characters>` instead, because tools installed inside the world need
@@ -124,10 +136,27 @@ links, gets a comment (a closed one is never reopened by the filer: it is listed
 is opened, naming any issue of the same case that describes another failure. Filing the same run twice adds
 nothing. ERROR results are harness gaps: each is filed the same way in this
 repository with the label `qa-harness` (`plan.qaRepo`), never in the product's.
+A new product issue gets the labels `bug` and QA's first guess at its severity
+(`severity: critical`/`high`/`medium`/`low` for S1–S4; the case's `severity` in the
+catalog, else the rule in `harness/run/common.mjs`, `guessSeverity`). Development may
+change it during root-cause analysis, with the product owner; a comment never changes
+an issue's labels. QA writes no root cause.
 Issues are filed only as the QA bot, with its token in `QA_BOT_TOKEN` (Issues
 read and write on the product and QA repositories only); never with a person's
 sign-in. Without the token, or when GitHub refuses it, the run ends with exit
 code 4 and `issue-actions.json` holds what to file.
+
+Credentials: this repository holds none. Whoever runs it sets them on their own
+machine as environment variables, never in a file in this repository:
+
+```
+export QA_BOT_TOKEN=<the QA bot's token>                  # filing issues
+export JOUZU_QA_SHISA_KEY=<paid QA account's key>          # IMG-001
+export JOUZU_QA_SHISA_FREE_KEY=<free QA account's key>     # IMG-002
+export JOUZU_QA_CHATGPT_AUTH='<ChatGPT QA account entry, JSON>'   # IMG-001
+```
+
+In CI they are secrets of the `qa` environment, with the same names.
 `--no-issues` turns it off. To file a run recorded elsewhere:
 `node harness/run/file-issues.mjs --out <folder with results.jsonl and run.json>`.
 

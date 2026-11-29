@@ -47,13 +47,13 @@ node harness/run/run-suite.mjs --version <version under test> --baseline <earlie
 node harness/run/record.mjs --plan <plan.json> --show <item id>
 node harness/run/record.mjs --plan ... --out R\out\<role> --role <role> --id <item id> --result PASS --actual "..." --evidence accept\<file>
 
-# Report again after acceptance records or a triage file (<out>/triage.json: {"<lang>\t<case>" or "<item id>": {"issue": 123, "severity": "S2"}}):
+# Report again after acceptance records or after filing (<out>/filed.json, written by file-issues.mjs: {"<lang>\t<case>": {"issue": "#123", "severity": "S2"}}):
 node harness/run/report.mjs --out R\out\<role>
 ```
 
 Without `--plan` every automated case runs with the defaults (10 min per case, 3 re-runs,
 2000 MB run folder, 5000 MB free). A round's plan is `release-checks/<version>/plan.json`
-(docs/QA.md 9.3), read by default when `--plan` is not given.
+(docs/QA.md 9.2, step 3), read by default when `--plan` is not given.
 
 The runner and the plan are frozen for a test round: the round names one commit of this
 repository, and a fix to the runner or a case waits until the round is over.

@@ -1,0 +1,96 @@
+name: macos-run
+
+# A release test run on a GitHub-hosted macOS runner (role macos-clean, Apple silicon): the
+# version under test is downloaded from the product's release and checked against
+# SHA256SUMS.txt, the app is copied out of its .dmg as a person installs it, every automated
+# macOS case runs, the run folder is published as a workflow artifact (#24), and FAILs and
+# ERRORs are filed as issues with the QA bot's token (#23, #30). The runner account of a
+# GitHub-hosted runner is a normal user (not root) with no Jouzu Desktop of its own.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version under test (the product release tag without "v", for example 2.0.0-rc.1)
+        required: true
+      baseline:
+        description: Earlier version to compare with (release-checks/baselines/<version>/); empty = none
+        required: false
+      langs:
+        description: Interface languages
+        required: false
+        default: en,ja
+      file_issues:
+        description: File FAILs and ERRORs as issues
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  PRODUCT_REPO: shisa-ai/jouzu-desktop
+
+jobs:
+  run:
+    runs-on: macos-latest
+    environment: qa
+    timeout-minutes: 600
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ env.PRODUCT_REPO }}
+          ref: v${{ inputs.version }}
+          path: product
+          sparse-checkout: packaging/desktop/extensions
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tools
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install chromium
+      - name: The package under test
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          pkg="$RUNNER_TEMP/package"
+          mkdir -p "$pkg/app"
+          gh release download "v$VERSION" -R "$PRODUCT_REPO" -p '*_aarch64.dmg' -p SHA256SUMS.txt -D "$pkg"
+          dmg=$(ls "$pkg"/*_aarch64.dmg)
+          (cd "$pkg" && grep " $(basename "$dmg")\$" SHA256SUMS.txt | shasum -a 256 -c -)
+          mount="$pkg/mount"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$dmg"
+          cp -R "$mount/Jouzu Desktop.app" "$pkg/app/"
+          hdiutil detach "$mount"
+          app="$pkg/app/Jouzu Desktop.app"
+          echo "ABN_INSTALL=$app/Contents/Resources" >> "$GITHUB_ENV"
+          echo "ABN_APP=$app/Contents/MacOS/jouzu-desktop" >> "$GITHUB_ENV"
+          echo "ABN_EXTENSIONS=$GITHUB_WORKSPACE/product/packaging/desktop/extensions" >> "$GITHUB_ENV"
+      - name: Run the suite
+        env:
+          QA_BOT_TOKEN: ${{ secrets.QA_BOT_TOKEN }}
+          JOUZU_QA_SHISA_KEY: ${{ secrets.JOUZU_QA_SHISA_KEY }}
+          JOUZU_QA_SHISA_FREE_KEY: ${{ secrets.JOUZU_QA_SHISA_FREE_KEY }}
+          JOUZU_QA_CHATGPT_AUTH: ${{ secrets.JOUZU_QA_CHATGPT_AUTH }}
+          VERSION: ${{ inputs.version }}
+          BASELINE: ${{ inputs.baseline }}
+          LANGS: ${{ inputs.langs }}
+          FILE_ISSUES: ${{ inputs.file_issues }}
+        run: |
+          set -- --version "$VERSION" --out "runs/$VERSION/macos-clean" --role macos-clean --langs "$LANGS"
+          if [ -n "$BASELINE" ]; then set -- "$@" --baseline "$BASELINE"; fi
+          if [ "$FILE_ISSUES" != "true" ]; then set -- "$@" --no-issues; fi
+          node harness/run/run-suite.mjs "$@"
+      - name: Publish the evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-${{ inputs.version }}-macos-clean
+          path: |
+            runs/${{ inputs.version }}/macos-clean
+            !runs/${{ inputs.version }}/macos-clean/seed
+            !runs/${{ inputs.version }}/macos-clean/registry-backup
+          if-no-files-found: warn
+          retention-days: 90

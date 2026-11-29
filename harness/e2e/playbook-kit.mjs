@@ -170,8 +170,9 @@ function caseRecorder(name, why) {
   return {
     record,
     fail(text) { record.ok = false; record.problems.push(text); },
-    /** No verdict: this machine cannot give the case what it needs (the runner records ERROR unless the plan declares the skip). */
-    skip(text) { record.skipped = true; record.notes.push(text); },
+    /** No verdict: this machine cannot give the case what it needs (a missing input, credential or tool). The
+     *  runner records ERROR, never SKIP, unless the plan declares a skip for this platform (docs/QA.md 5.4). */
+    noVerdict(text) { record.skipped = true; record.notes.push(text); },
     note(text) { record.notes.push(text); },
     metric(key, value) { record.metrics[key] = Math.round(value); },
   };
