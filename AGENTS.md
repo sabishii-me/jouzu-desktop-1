@@ -45,19 +45,6 @@ people. Read this before changing anything.
   in the flow they belong to.
 - Record with `tools/atlas-build.mjs`; never edit `atlas/` by hand.
 
-## Open work (first audit of the develop UI)
+## Open work
 
-1. Run the tour against the current build and fix the tour's steps where the
-   UI moved, so every state it knows is reached again. Report states that can
-   no longer be reached and why.
-2. Record the atlas for that build: en and ja, dark, desktop window 1280 wide.
-3. Add devices: web in a desktop browser (1440x900), iPad (portrait and
-   landscape, touch), phone (390x844, touch). Use the installed package's host
-   and UI in a test browser for these.
-4. Add states the tour does not reach yet, starting with the Assistant pane,
-   tasks, Settings tabs, remote access and every error a person can meet.
-5. Audit every state against: the error shows where it belongs and only once;
-   plain, translated words with no raw technical text; a working way to
-   recover; no endless spinner; no layout jump; no contradiction between
-   parts of the screen; monochrome line icons only; nothing cut off or in the
-   wrong language. List each problem with its state id and screenshot.
+Open work is tracked in this repository's issues, one issue per item; this file holds only rules.

@@ -20,8 +20,10 @@ import { listPlaybook, loadCatalog, matchCode, selected } from './catalog.mjs';
 // below. A plan of one test round is kept with that round's results, not in this repository.
 //
 // The app under test is given exactly as for abnormal-exam.mjs (ABN_HOST + ABN_DIST +
-// ABN_RUNTIME_APP [+ ABN_UNIX_LAYOUT], or ABN_INSTALL + ABN_MANAGED, or ABN_SHELL); those
-// variables are passed through unchanged.
+// ABN_RUNTIME_APP [+ ABN_UNIX_LAYOUT], or ABN_INSTALL, or ABN_SHELL, and ABN_APP on macOS/Linux);
+// those variables are passed through unchanged. For an installed package the runner builds the
+// seed itself, once per run (<out>/seed: the package installed as a first run does), and gives
+// it to the cases as ABN_MANAGED and ABN_APP_SEED; values given for those are not used.
 //
 // Rules it keeps:
 //   - One case = one fresh world. A case that crashes or hangs the app cannot touch the next.
@@ -102,8 +104,8 @@ const declaredSkip = (item) => (plan.declaredSkips ?? []).find(skip => (skip.cas
 writeFileSync(join(out, 'run.json'), `${JSON.stringify({
   plan: args.plan ? resolve(args.plan) : null, version, baseline: baselineVersion, baselines: args.baselines ? resolve(args.baselines) : null, role, platform, languages, ci: ciRun(),
   // Only the last part of each path: run.json is published with the evidence (#24), a person's folders never are.
-  app: Object.fromEntries(['ABN_HOST', 'ABN_DIST', 'ABN_RUNTIME_APP', 'ABN_UNIX_LAYOUT', 'ABN_INSTALL', 'ABN_MANAGED', 'ABN_SHELL', 'ABN_EXTENSIONS'].filter(name => process.env[name]).map(name => [name, String(process.env[name]).split(/[\\/]/).filter(Boolean).pop() ?? ''])),
-  harness: harnessCommit(), select: plan.select ?? 'all', cases: queue.length, notCovered, startedAt: new Date().toISOString(),
+  app: Object.fromEntries(['ABN_HOST', 'ABN_DIST', 'ABN_RUNTIME_APP', 'ABN_UNIX_LAYOUT', 'ABN_INSTALL', 'ABN_SHELL', 'ABN_APP', 'ABN_EXTENSIONS'].filter(name => process.env[name]).map(name => [name, String(process.env[name]).split(/[\\/]/).filter(Boolean).pop() ?? ''])),
+  harness: harnessCommit(), ownInstallation: existsSync(ownJouzu()), select: plan.select ?? 'all', cases: queue.length, notCovered, startedAt: new Date().toISOString(),
 }, null, 2)}\n`);
 
 function harnessCommit() {
@@ -184,6 +186,9 @@ async function runOnce(item, phase, attempt) {
   await sleep(timedOut ? 1_000 : 5_000);
   const left = processesUnder(temp);
   killList(left);
+  // The update world saves the installer's registry entries outside the world; a case that timed out
+  // or crashed has not put them back. Put back before the world (and the installation they name) is deleted.
+  const restored = process.platform === 'win32' && item.world === 'installed-app' ? restoreRegistry() : null;
   const notDeleted = await keepAndDelete(temp, folder);
 
   const record = {
@@ -193,6 +198,7 @@ async function runOnce(item, phase, attempt) {
     leftProcesses: left.map(row => row.name), at: new Date().toISOString(),
   };
   if (notDeleted) record.notes.push(`harness: ${notDeleted}`);
+  if (restored) record.notes.push(`harness: ${restored}`);
   let report = null;
   try { report = JSON.parse(readFileSync(join(folder, 'abnormal-exam.json'), 'utf8')); } catch { /* none written */ }
   const run = report?.runs?.find(entry => entry.language === item.language) ?? report?.runs?.[0];
@@ -217,6 +223,14 @@ async function runOnce(item, phase, attempt) {
   appendFileSync(resultsFile, `${JSON.stringify(record)}\n`);
   console.log(`${record.status} [${item.language}] ${item.name}${phase === 'rerun' ? ` (re-run ${attempt})` : ''}${record.problems.length ? `: ${record.problems.join('; ')}` : ''}`);
   return record;
+}
+
+/** Put back registry entries the update world left pending (update-world.mjs --restore-pending). Answers what was done, or null. */
+function restoreRegistry() {
+  try {
+    const text = execFileSync(process.execPath, [join(here, '..', 'e2e-runtime', 'update-world.mjs'), '--restore-pending'], { encoding: 'utf8', timeout: 10 * 60_000 }).trim();
+    return text ? `the case left registry entries saved; the runner put them back (${text.split('\n').length})` : null;
+  } catch (error) { return `the registry entries the case saved could not be put back: ${String(error.message).split('\n')[0]}`; }
 }
 
 // ---- Disk: each world is deleted when its case ends; a cap stops the run loudly. ----
@@ -281,6 +295,49 @@ function checkDisk() {
   writeFileSync(join(out, 'run.json'), `${JSON.stringify(meta, null, 2)}\n`);
   console.error(`\n*** RUN STOPPED: ${problem}. No more cases are started; the report lists the cases not run. ***\n`);
   return false;
+}
+
+// ---- The seed: the package under test installed once, as a first run does (#26). ----
+// Cases that are not about the first run link its runtime/, app/ and bin/ in (ABN_MANAGED, ABN_APP_SEED),
+// so every case runs on the version under test and none on what was last installed on this machine.
+// The account's own Jouzu Desktop folder is never read; whether one exists is recorded as a fact.
+const packaged = Boolean(process.env.ABN_SHELL || process.env.ABN_INSTALL || process.env.ABN_APP);
+function ownJouzu() {
+  if (process.platform === 'win32') return join(process.env.LOCALAPPDATA ?? '', 'Shisa.ai', 'JouzuDesktop', 'data');
+  if (process.platform === 'darwin') return join(process.env.HOME ?? '', 'Library', 'Application Support', 'Shisa.ai', 'JouzuDesktop');
+  return join(process.env.XDG_DATA_HOME ?? join(process.env.HOME ?? '', '.local', 'share'), 'Shisa.ai', 'JouzuDesktop');
+}
+async function buildSeed() {
+  const seed = join(out, 'seed');
+  if (existsSync(join(seed, 'seed.json'))) return { seed, note: 'kept from the earlier start of this run' };
+  const folder = join(out, 'seed-build');
+  const temp = caseTemp(folder);
+  port += 2;
+  const env = { ...process.env, ABN_SEED_BUILD: seed, ABN_WORLD: 'new-user', ABN_OUT: folder, ABN_PORT: String(port), TEMP: temp, TMP: temp, TMPDIR: temp };
+  delete env.ABN_MANAGED; delete env.ABN_APP_SEED;
+  const child = spawn(process.execPath, [exam], { env, cwd: resolve(here, '..', '..'), stdio: ['ignore', 'pipe', 'pipe'], detached: process.platform !== 'win32', windowsHide: true });
+  let text = '';
+  child.stdout.on('data', chunk => { text += chunk; });
+  child.stderr.on('data', chunk => { text += chunk; });
+  const code = await new Promise(resolveCode => {
+    const timer = setTimeout(() => killTree(child), timeoutMs + 15 * 60_000);
+    child.on('error', error => { text += `\n${error.stack}`; clearTimeout(timer); resolveCode(null); });
+    child.on('exit', exitCode => { clearTimeout(timer); resolveCode(exitCode); });
+  });
+  writeFileSync(join(folder, 'exam.log'), text);
+  killList(processesUnder(temp));
+  await keepAndDelete(temp, folder);
+  if (code !== 0 || !existsSync(join(seed, 'seed.json'))) return { seed: null, note: `the seed could not be built (exit ${code}): ${text.trim().split('\n').pop() ?? ''}` };
+  return { seed, note: text.trim().split('\n').pop() };
+}
+if (packaged && queue.some(item => item.world !== 'new-user')) {
+  const built = await buildSeed();
+  console.log(`seed: ${built.note}`);
+  if (built.seed) { process.env.ABN_MANAGED = built.seed; process.env.ABN_APP_SEED = built.seed; }
+  else { delete process.env.ABN_MANAGED; delete process.env.ABN_APP_SEED; }
+  const meta = JSON.parse(readFileSync(join(out, 'run.json'), 'utf8'));
+  meta.seed = { built: Boolean(built.seed), note: built.note };
+  writeFileSync(join(out, 'run.json'), `${JSON.stringify(meta, null, 2)}\n`);
 }
 
 // ---- First pass: every case once, whatever happens. ----

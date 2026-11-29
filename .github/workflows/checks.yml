@@ -1,0 +1,44 @@
+name: checks
+
+# Every pull request: the public-repository scan on the files it changes (#32), the case
+# catalog against the code, and the runner's self-test.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Scan the changed files for keys, personal folders and private names
+        env:
+          # The private words (machine and user names) are a repository secret, so the list is never published.
+          QA_PRIVATE_WORDS: ${{ secrets.QA_PRIVATE_WORDS }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -z "$QA_PRIVATE_WORDS" ]; then
+            echo "::error::The repository secret QA_PRIVATE_WORDS is not available to this run, so private names cannot be checked."
+            exit 1
+          fi
+          git diff --name-only --diff-filter=ACMR "$BASE"...HEAD > changed.txt
+          if [ ! -s changed.txt ]; then echo "no changed files"; exit 0; fi
+          tr '\n' '\0' < changed.txt | xargs -0 node tools/scan-public.mjs
+
+  catalog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm run catalog:check
+      - run: npm run selftest

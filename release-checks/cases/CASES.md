@@ -1025,7 +1025,7 @@ After sign-in the New session model list has the account's models without a rest
 
 With a valid key the image tool makes an image in each language and with each provider; otherwise it gives a clear message.
 
-Before: A dedicated QA test account for the Shisa.AI image service (decided by the product owner 2026-11-27); its key in a secret store, never in the repository.
+Before: A dedicated QA test account for the Shisa.AI image service; its key in the QA secret store, never in the repository.
 
 Data: Runner secrets JOUZU_QA_SHISA_KEY (paid Shisa.AI QA account) and JOUZU_QA_CHATGPT_AUTH (the runtime's openai-codex sign-in entry of a ChatGPT QA account, JSON). The fixture model calls generate_image (prompt IMAGE:provider); the image itself is made by the real service.
 
@@ -1036,7 +1036,7 @@ Data: Runner secrets JOUZU_QA_SHISA_KEY (paid Shisa.AI QA account) and JOUZU_QA_
 | 3 | Use a key that is not valid. | A clear message says what is wrong, and the tool's row shows it failed. |
 | 4 | With the paid account, switch off Enable image generation in Settings > Tools and ask for an image. | The image tool is not called. |
 
-Limit: QA account credentials: harness gap: no QA credential store yet; the valid-key and ChatGPT steps need a dedicated QA environment in CI with its own QA accounts (proposed QA CI design, awaiting the product owner) (set by harness)
+Limit: QA account credentials: harness gap: the valid-key and ChatGPT steps need the QA accounts' credentials from the QA secret store (#1, #20) (set by harness)
 
 ### IMG-002 The image tool with a free Shisa.AI account
 
@@ -1051,7 +1051,7 @@ Data: Runner secret JOUZU_QA_SHISA_FREE_KEY (the free Shisa.AI QA account).
 | 1 | Open Settings > Tools. | Shisa.AI is the provider and the plan's limit is said. |
 | 2 | Ask for an image. | A clear message about the plan. |
 
-Limit: QA account credentials: harness gap: no free-tier QA account credential in a QA credential store yet (proposed QA CI design, awaiting the product owner) (set by harness)
+Limit: QA account credentials: harness gap: needs the free QA account's credential from the QA secret store (#1, #20) (set by harness)
 
 ### SEC-001 The host token is in no file
 

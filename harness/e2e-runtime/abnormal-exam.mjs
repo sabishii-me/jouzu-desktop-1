@@ -7,7 +7,7 @@ import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { startFixtureServer } from './fixture-server.mjs';
 import { endGroup, quitApp, startApp } from './app-window.mjs';
-import { appProcesses, endAppProcesses, installedVersion, installInto, restoreKeys, saveKeys, startInstalled, uninstallFrom, updatePaths } from './update-world.mjs';
+import { appProcesses, endAppProcesses, installedVersion, installInto, restoreKeys, restorePending, saveKeys, startInstalled, uninstallFrom, updatePaths } from './update-world.mjs';
 
 // The abnormal-path exam: e2e/abnormal-playbook.mjs on a throwaway home, with a world the
 // playbook can break and repair (provider faults, runtime kills, a slow runtime start, a
@@ -29,8 +29,9 @@ import { appProcesses, endAppProcesses, installedVersion, installInto, restoreKe
 //     ABN_MANAGED  as below
 //   Installed package's host and UI in a test browser (no app window):
 //     ABN_INSTALL  the installed app folder (holds jouzu-host.exe or resources\host\)
-//     ABN_MANAGED  the installation's managed folder (%LOCALAPPDATA%\Shisa.ai\JouzuDesktop);
-//                  only its runtime/, app/ and bin/ are used, linked read-only
+//     ABN_MANAGED  a seed folder: runtime/, app/ and bin/ that the package under test installed
+//                  (the suite runner builds it once per run, ABN_SEED_BUILD below); linked read-only.
+//                  Never the account's own %LOCALAPPDATA%\Shisa.ai\JouzuDesktop: the exam refuses it
 //   Source build (development):
 //     ABN_HOST     a built jouzu-host
 //     ABN_DIST     the built UI
@@ -41,8 +42,10 @@ import { appProcesses, endAppProcesses, installedVersion, installInto, restoreKe
 //   ABN_APP      macOS/Linux: the installed app's executable (/usr/bin/jouzu-desktop, the AppImage,
 //                or ".../Jouzu Desktop.app/Contents/MacOS/Jouzu Desktop"). Cases of the installed-package
 //                world start it on throwaway homes of their own through /app/* (app-window.mjs).
-//   ABN_APP_SEED a managed folder whose runtime/ and app/ that same app installed earlier; cases that
-//                are not about the first run link them in so the app starts without downloading
+//   ABN_APP_SEED a seed folder of that same app (as ABN_MANAGED); cases that are not about the
+//                first run link it in so the app starts without downloading
+//   ABN_SEED_BUILD=<folder>  build a seed: start the package on an empty home (ABN_WORLD=new-user for
+//                ABN_SHELL/ABN_INSTALL), wait for its first-run installation, keep runtime/, app/, bin/
 //   ABN_EXTENSIONS the desktop extensions folder to install into the throwaway home (source build or unpacked package)
 //   ABN_LANGS    interface languages to run, comma separated (default en,ja)
 //   ABN_ONLY     run only the cases whose names contain this text (several: separate with |)
@@ -66,15 +69,35 @@ const children = new Set();
 const appGroups = new Set();
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
+/** The account's own Jouzu Desktop folder (a person's installation, when there is one). Never used by a case. */
+function ownJouzu() {
+  if (windows) return join(process.env.LOCALAPPDATA ?? '', 'Shisa.ai', 'JouzuDesktop');
+  if (process.platform === 'darwin') return join(process.env.HOME ?? '', 'Library', 'Application Support', 'Shisa.ai', 'JouzuDesktop');
+  return join(process.env.XDG_DATA_HOME ?? join(process.env.HOME ?? '', '.local', 'share'), 'Shisa.ai', 'JouzuDesktop');
+}
+/** A seed folder (runtime/, app/, bin/ installed by the package under test), never the account's own installation.
+ *  Not needed in the new-user world, which installs its own; the suite runner builds one per run (ABN_SEED_BUILD). */
+function seedFolder(name) {
+  const value = process.env[name];
+  if (!value) {
+    if (newUser || process.env.ABN_SEED_BUILD) return null;
+    throw new Error(`${name} is not set: give the seed folder the suite runner builds for the package under test (it is never the machine's own installation)`);
+  }
+  const folder = resolve(value);
+  const own = resolve(ownJouzu());
+  if (folder.toLowerCase() === own.toLowerCase() || folder.toLowerCase().startsWith(`${own.toLowerCase()}${windows ? '\\' : '/'}`)) throw new Error(`${name} is the account's own Jouzu Desktop folder (${own}); the exam never uses it. Give the seed the suite runner builds.`);
+  return folder;
+}
+
 function installed() {
   if (process.env.ABN_SHELL) {
-    const managed = process.env.ABN_MANAGED ?? join(process.env.LOCALAPPDATA ?? '', 'Shisa.ai', 'JouzuDesktop');
+    const managed = seedFolder('ABN_MANAGED');
     if (!existsSync(process.env.ABN_SHELL)) throw new Error(`No app at ${process.env.ABN_SHELL}`);
     return { shell: process.env.ABN_SHELL, managed };
   }
   const install = process.env.ABN_INSTALL;
   if (!install) return null;
-  const managed = process.env.ABN_MANAGED ?? join(process.env.LOCALAPPDATA ?? '', 'Shisa.ai', 'JouzuDesktop');
+  const managed = seedFolder('ABN_MANAGED');
   const host = [join(install, 'jouzu-host.exe'), join(install, 'resources', 'host', 'jouzu-host.exe'), join(install, 'host', 'jouzu-host.exe')].find(existsSync);
   const dist = [join(install, 'dist'), join(install, 'resources', 'dist'), join(install, '_up_', 'dist')].find(path => existsSync(join(path, 'index.html')));
   if (!host || !dist) throw new Error(`No host or UI found in ${install}`);
@@ -526,7 +549,7 @@ function worldServer(stack) {
             const installer = { release: process.env.ABN_UPDATE_FROM_RELEASE, rc: process.env.ABN_UPDATE_FROM_RC }[input.from ?? 'release'];
             if (!installer || !existsSync(installer)) throw new Error(`no installer for "${input.from}" (ABN_UPDATE_FROM_${String(input.from ?? 'release').toUpperCase()})`);
             for (const dir of [paths.localappdata, paths.appdata, paths.profile, join(paths.profile, 'AppData', 'Local'), join(paths.profile, 'AppData', 'Roaming')]) mkdirSync(dir, { recursive: true });
-            stack.keys ??= saveKeys(join(stack.paths.root, 'saved-keys'));
+            stack.keys ??= saveKeys(paths.install);
             stack.update = paths;
             const exe = await installInto(installer, paths, appEnv());
             makeRoot(fixturePortNow, { shell: exe }, { root: stack.paths.root, home: paths.managed });
@@ -579,7 +602,7 @@ function worldServer(stack) {
           };
           if (url.pathname === '/app/start') {
             if (started) endGroup(started.group);
-            const app = await startApp({ executable: process.env.ABN_APP, root: stack.paths.root, env: cleanEnv(stack.paths.root, {}), name, seed: input.seed ? process.env.ABN_APP_SEED : null });
+            const app = await startApp({ executable: process.env.ABN_APP, root: stack.paths.root, env: cleanEnv(stack.paths.root, {}), name, seed: input.seed ? seedFolder('ABN_APP_SEED') : null });
             stack.apps.set(name, app);
             appGroups.add(app.group);
             return reply({ managed: app.managed, window: app.window });
@@ -638,8 +661,50 @@ function runPlaybook(env) {
   });
 }
 
-const report = { startedAt: new Date().toISOString(), mode: null, runs: [] };
 const pkg = installed();
+if (process.env.ABN_SEED_BUILD) await buildSeed(resolve(process.env.ABN_SEED_BUILD));
+
+/**
+ * ABN_SEED_BUILD=<folder>: install the package under test once, as a person's first run does, and keep
+ * what it installed (runtime/, app/, bin/) in <folder>. Cases that are not about the first run link it in
+ * (ABN_MANAGED, ABN_APP_SEED), so they start without downloading and on the version under test, never on
+ * whatever was last installed on the machine. Ready = the app started its warm runtime, which the host
+ * does only once its installation is ready.
+ */
+async function buildSeed(target) {
+  const started = Date.now();
+  const limit = Number(process.env.ABN_SEED_MINUTES ?? 15) * 60_000;
+  const root = mkdtempSync(join(tmpdir(), windows ? 's' : 'jouzu-seed-'));
+  let home = null, pids = () => [], stop = () => {};
+  if (process.env.ABN_APP) {
+    const app = await startApp({ executable: process.env.ABN_APP, root, env: cleanEnv(root, {}), name: 'seed' });
+    home = app.managed;
+    pids = () => descendants(app.group).filter(row => /^jouzu$/.test(row.name) || (/node/i.test(row.name) && /\brpc\b/.test(row.args)));
+    stop = () => endGroup(app.group);
+  } else if (pkg) {
+    if (!newUser) throw new Error('ABN_SEED_BUILD runs in the new-user world (ABN_WORLD=new-user)');
+    const stack = { pkg, paths: makeRoot(0, pkg, null) };
+    if (pkg.shell) { startShell(stack, Number(process.env.ABN_PORT ?? 9240)); await shellHost(stack); } else startHost(stack);
+    home = stack.paths.home;
+    pids = () => (stack.host ? runtimes(stack.host.pid) : []);
+    stop = () => { if (stack.host) kill(stack.host.pid); if (stack.shell) kill(stack.shell.pid); for (const child of children) kill(child.pid); };
+  } else throw new Error('ABN_SEED_BUILD needs an installed package (ABN_APP, ABN_SHELL or ABN_INSTALL)');
+  let seen = 0;
+  while (Date.now() - started < limit && seen < 3) { seen = pids().length ? seen + 1 : 0; await sleep(2_000); }
+  stop();
+  await sleep(2_000);
+  if (seen < 3) { console.error(`the package did not finish its first-run installation within ${limit / 60_000} min (no runtime started)`); process.exit(1); }
+  rmSync(target, { recursive: true, force: true });
+  mkdirSync(target, { recursive: true });
+  const parts = ['runtime', 'app', 'bin'].filter(part => existsSync(join(home, part)));
+  for (const part of parts) cpSync(join(home, part), join(target, part), { recursive: true, verbatimSymlinks: true });
+  writeFileSync(join(target, 'seed.json'), `${JSON.stringify({ builtAt: new Date().toISOString(), ms: Date.now() - started, parts }, null, 2)}\n`);
+  try { rmSync(root, { recursive: true, force: true, maxRetries: 3 }); } catch { /* the runner deletes its temp folder */ }
+  console.log(`seed ready: ${parts.join(', ')} in ${Math.round((Date.now() - started) / 1000)} s`);
+  process.exit(0);
+}
+
+const report = { startedAt: new Date().toISOString(), mode: null, runs: [] };
 report.mode = updateWorld ? 'update world (throwaway install folder)' : pkg?.shell ? `installed app ${pkg.shell}` : pkg ? `installed package's host and UI in a test browser ${pkg.install}` : `source build ${process.env.ABN_HOST}`;
 if (!pkg && !updateWorld) for (const name of ['ABN_HOST', 'ABN_DIST', 'ABN_RUNTIME_APP']) if (!process.env[name]) { console.error(`${name} is not set`); process.exit(2); }
 const languages = (process.env.ABN_LANGS ?? 'en,ja').split(',').map(item => item.trim()).filter(Boolean);
@@ -683,6 +748,8 @@ try {
 } finally {
   for (const child of children) kill(child.pid);
   for (const group of appGroups) endGroup(group);
+  // Registry entries saved by the update world and not yet put back (the case threw before its own clean-up).
+  if (updateWorld) { try { await restorePending(); } catch (error) { report.runs.push({ error: `could not put the registry entries back: ${error.message}` }); } }
 }
 report.finishedAt = new Date().toISOString();
 report.pass = report.runs.length > 0 && report.runs.every(run => run.result?.pass);

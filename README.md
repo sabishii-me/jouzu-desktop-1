@@ -81,12 +81,18 @@ is optional: a test round's choices (selected cases, time limits, re-runs, decla
 skips, acceptance items checked by hand). A round's plan, results and notes belong to
 that round and are kept with its results, not in this repository.
 
+For an installed package (`ABN_SHELL`, `ABN_INSTALL`, `ABN_APP`) the runner first
+installs the package under test once, as a person's first run does, into `<out>/seed`,
+and links that seed's runtime into every case that is not about the first run. No case
+uses the machine's own Jouzu Desktop installation; the exam refuses a seed that is the
+account's own Jouzu Desktop folder. `run.json` records whether the account has one.
+
 What each world needs besides the app under test:
 
 | Cases | Platforms | Needs |
 |---|---|---|
-| INST-002/003/004 (world installed-package) | Linux, macOS | `ABN_APP` = the installed app's executable; `ABN_APP_SEED` = a managed folder an earlier run of that app installed its runtime into. Linux also needs `xvfb`, `dbus` and `webkit2gtk-driver` (WebKitWebDriver). |
-| UPD-* (world installed-app) | Windows | `ABN_UPDATE_FROM_RELEASE` and `ABN_UPDATE_FROM_RC` = the earlier installers, `ABN_UPDATE_TO` = the version under test. |
+| INST-002/003/004 (world installed-package) | Linux, macOS | `ABN_APP` = the installed app's executable. Linux also needs `xvfb`, `dbus` and `webkit2gtk-driver` (WebKitWebDriver). |
+| UPD-* (world installed-app) | Windows | `ABN_UPDATE_FROM_RELEASE` and `ABN_UPDATE_FROM_RC` = the earlier installers, `ABN_UPDATE_TO` = the version under test. The installer's per-user registry entries are saved outside the world (`QA_REGISTRY_BACKUP`, default `%LOCALAPPDATA%\jouzu-qa\registry`) and put back when the case ends; after a time-out or crash the runner puts them back before it deletes the world (`node harness/e2e-runtime/update-world.mjs --restore-pending` does the same by hand). |
 | IMG-001/002 | all | The QA accounts' credentials `JOUZU_QA_SHISA_KEY`, `JOUZU_QA_SHISA_FREE_KEY`, `JOUZU_QA_CHATGPT_AUTH`. Until a QA credential store exists these steps are a harness gap and record ERROR. |
 
 Disk: each case's world lives under `<out>/cases/<lang>/<case>/tmp` (on Windows a short
@@ -136,7 +142,7 @@ node tools\atlas-build.mjs --version <version> --run runs\<version> --device des
 ```
 
 `abnormal-exam.mjs` also runs the installed package's host and UI in a test
-browser (`ABN_INSTALL`, `ABN_MANAGED`) or a source build (`ABN_HOST`,
+browser (`ABN_INSTALL`, with `ABN_MANAGED` = a seed built by `ABN_SEED_BUILD`) or a source build (`ABN_HOST`,
 `ABN_DIST`, `ABN_RUNTIME_APP`); see the top of the file.
 
 ## Compare two versions
@@ -154,11 +160,3 @@ marking is done by QA, not by whoever wrote the change.
 Open `viewer/index.html` from disk. Pick a version, optionally a version to
 compare with, and the language, device and theme. "Only changed" shows the
 states that differ, older image first.
-
-## State of the atlas
-
-No version has been recorded into `atlas/` yet. The state tour has 148 states (en/ja,
-desktop 1280 wide); it was written against an earlier UI and some states may need
-their steps updated for the current one. Devices other than the desktop
-window (web on desktop, iPad, phone), themes other than the default, and
-states the tour does not reach yet are still to be added. See `AGENTS.md`.
