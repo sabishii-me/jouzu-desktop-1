@@ -12,7 +12,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { codeOf, coded } from "./providers/errors.mjs";
+import { codeOf } from "./providers/errors.mjs";
 
 export const SCHEMA = 1;
 export const DEFAULT_SIZE = "1K";
@@ -74,37 +74,21 @@ function unusable(provider, error, extra = {}) {
   };
 }
 
-/** Whether the runtime holds a credential for the provider, usable or not. */
-function saved(registry, id) {
-  try {
-    return registry.getProviderAuthStatus?.(id)?.configured === true;
-  } catch {
-    return false;
-  }
-}
-
 /**
- * Check every provider. A provider nobody added is left out. One that was added
- * but whose credential the runtime does not hand out (a key the provider does
- * not take, a local sign-out) is listed as unusable, so Tools names that
- * instead of "no provider added" (#289). A lasting refusal written back for the
- * same credential stays until `recheck`, so the extension does not keep asking
- * a service that already said no.
+ * Check every provider. A provider without a credential is left out. A lasting
+ * refusal written back for the same credential stays until `recheck`, so the
+ * extension does not keep asking a service that already said no.
  */
 export async function computeReport(registry, providers, { generation, previous, recheck = false } = {}) {
   const entries = await Promise.all(providers.map(async provider => {
     let credential;
-    let failure;
     try {
       credential = await provider.credential(registry);
-    } catch (error) {
+    } catch {
+      // A credential the runtime refuses to hand out (a local sign-out) is no credential.
       credential = undefined;
-      failure = error;
     }
-    if (!credential) {
-      if (!saved(registry, provider.id)) return null;
-      return unusable(provider, coded("credential-unusable", `The saved credential for ${provider.label} cannot be used.`, failure?.message));
-    }
+    if (!credential) return null;
     const mark = fingerprint(credential);
     const earlier = previous?.providers?.find(entry => entry.id === provider.id);
     if (!recheck && earlier?.refusedWith === mark && !earlier.usable) return { ...earlier, label: provider.label };

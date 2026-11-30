@@ -113,22 +113,6 @@ describe("the report", () => {
     }
   });
 
-  it("lists an added provider whose credential the runtime does not hand out as unusable, not as missing (#289)", async () => {
-    agent();
-    // A Shisa.AI api_key entry: stored, but the runtime's Shisa provider takes only its sign-in.
-    const stored = { ...registry(), getProviderAuthStatus: id => ({ configured: id === "shisa" }) };
-    let report = await refresh(stored, { generation: "g-1" });
-    expect(report.providers).toHaveLength(1);
-    expect(report.providers[0]).toMatchObject({ id: "shisa", usable: false, code: "credential-unusable", models: [] });
-    expect(report.usable).toBe(false);
-    // A lookup that throws (a local sign-out) is the same: added, but unusable.
-    const throwing = { ...stored, getProviderAuth: async () => { throw new Error("Signed out. Sign in to Shisa again."); } };
-    report = await refresh(throwing, { generation: "g-2" });
-    expect(report.providers[0]).toMatchObject({ id: "shisa", code: "credential-unusable", detail: "Signed out. Sign in to Shisa again." });
-    // Nothing stored and nothing handed out: still not listed.
-    expect((await refresh(registry(), { generation: "g-3" })).providers).toEqual([]);
-  });
-
   it("leaves out a runtime provider the registry lists but nobody added", async () => {
     agent();
     expect((await refresh(registry())).providers).toEqual([]);
