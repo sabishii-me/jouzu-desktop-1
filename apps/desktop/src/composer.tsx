@@ -5,7 +5,7 @@ import type { ChatModel, ModelState } from "./chat-types";
 import type { TextGuardMode } from "./session-notices";
 import { Button } from "./components/ui/button";
 import { Input } from "./components/ui/input";
-import { providerLabel } from "./provider-label";
+import { useProviderLabel } from "./provider-label";
 import { ResultMark, DetailsPopover, type ControlResult, type SessionControl } from "./control-result";
 import { fill, useChatText, type ChatText } from "./chat-text";
 
@@ -42,6 +42,7 @@ function ModelMenu({ open, onOpenChange, models, model, state, onSelect, thinkin
   result?: ControlResult;
 }) {
   const t = useChatText();
+  const providerLabel = useProviderLabel();
   const [query, setQuery] = useState("");
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -53,7 +54,7 @@ function ModelMenu({ open, onOpenChange, models, model, state, onSelect, thinkin
     return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", escape); };
   }, [open, onOpenChange]);
   // Exactly the session runtime's list: what it offers can be chosen.
-  const visible = models.filter(item => `${item.provider} ${item.name} ${item.id}`.toLowerCase().includes(query.toLowerCase()));
+  const visible = models.filter(item => `${item.provider} ${providerLabel(item.provider)} ${item.name} ${item.id}`.toLowerCase().includes(query.toLowerCase()));
   const providers = [...new Set(visible.map(item => item.provider))];
   return <div ref={root} className="relative flex items-center">
     {/* The button is the model: the session's, or while its runtime has not answered the

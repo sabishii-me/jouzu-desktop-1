@@ -2,7 +2,7 @@ import {test,expect,type Page} from '@playwright/test';
 import { UI_BASE, stubHost, type HostStub, type Workspace } from './host-control';
 
 // Drives the real onboarding surface through a stateful configuration backend behind the host API.
-async function openSetup(page:Page, initial:{profile?:string|null;modelReady?:boolean;recent?:Workspace[]}={}) {
+async function openSetup(page:Page, initial:{profile?:string|null;modelReady?:boolean;recent?:Workspace[];credentials?:{providerId:string;type:string}[]}={}) {
  await page.addInitScript(()=>{
   localStorage.setItem('jouzu.ui.language','en');
   (window as any).isTauri=true;
@@ -18,7 +18,7 @@ async function openSetup(page:Page, initial:{profile?:string|null;modelReady?:bo
   };
  });
  const s={profile:initial.profile ?? null,modelReady:initial.modelReady ?? false,signedIn:initial.modelReady ?? false};
- const snapshot=()=>({schemaVersion:1,modelReady:s.modelReady,profile:s.profile,account:{signedIn:s.signedIn},credentials:[],customProviders:[],providers:[{id:'openai',name:'OpenAI'},{id:'openai-codex',name:'Codex',oauth:true,oauthName:'OpenAI (ChatGPT Plus/Pro)',apiKey:false}],models:[]});
+ const snapshot=()=>({schemaVersion:1,modelReady:s.modelReady,profile:s.profile,account:{signedIn:s.signedIn},credentials:initial.credentials ?? [],customProviders:[],providers:[{id:'anthropic',name:'Anthropic',oauth:true,oauthName:'Anthropic (Claude Pro/Max)',apiKey:true},{id:'openai',name:'OpenAI',oauth:true,oauthName:'OpenAI (ChatGPT subscription)',apiKey:true},{id:'openai-codex',name:'OpenAI Codex (legacy)',oauth:true,oauthName:'OpenAI (ChatGPT Plus/Pro)',apiKey:false}],models:[]});
  // A device sign-in shows its code and blocks until it settles or is cancelled, like the real backend.
  const deviceSignIn=(host:HostStub, device:Record<string,unknown>, done:()=>void)=>new Promise((resolve,reject)=>{
   host.device(device);
@@ -31,7 +31,7 @@ async function openSetup(page:Page, initial:{profile?:string|null;modelReady?:bo
   if(action==='shisa-logout'){s.signedIn=false;s.modelReady=false;}
   if(action==='custom-provider')s.modelReady=true;
   if(action==='shisa-login')return deviceSignIn(host,{url:'https://platform.shisa.ai/connect',code:'DEMO-1234'},()=>{s.signedIn=true;});
-  if(action==='provider-oauth')return deviceSignIn(host,{provider:'openai-codex',url:'https://auth.openai.com/codex/device',code:'DEMO-CODE'},()=>{});
+  if(action==='provider-oauth')return deviceSignIn(host,{provider:String(body.provider),url:'https://auth.openai.com/api/accounts/authorize?client_id=dynamic_agent_client',code:''},()=>{});
   return snapshot();
  }});
  await page.goto(UI_BASE);
@@ -58,16 +58,41 @@ test('Shisa.AI authorization keeps its actions together and cancels cleanly', as
  await expect(page.getByRole('button',{name:'Sign in to Shisa.AI',exact:true})).toBeVisible();
 });
 
-test('Codex OAuth is an Add Provider entry and cancels cleanly', async ({page}) => {
+test('Sign in with ChatGPT is the OpenAI provider\'s sign-in and cancels cleanly', async ({page}) => {
  await openSetup(page,{modelReady:false});
  await page.getByRole('combobox',{name:'Service',exact:true}).click();
- await page.getByRole('option',{name:'Codex',exact:true}).click();
- await expect(page.getByText('OpenAI (ChatGPT Plus/Pro)',{exact:true})).toBeVisible();
+ await page.getByRole('option',{name:'OpenAI',exact:true}).click();
+ await expect(page.getByText('OpenAI (ChatGPT subscription)',{exact:true})).toBeVisible();
+ // The same provider still takes an API key.
+ await expect(page.getByLabel('API key',{exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Sign in with ChatGPT',exact:true}).click();
- await expect(page.getByLabel('Sign-in URL',{exact:true})).toHaveValue('https://auth.openai.com/codex/device');
- await expect(page.getByLabel('Device code',{exact:true})).toHaveValue('DEMO-CODE');
+ await expect(page.getByLabel('Sign-in URL',{exact:true})).toHaveValue(/^https:\/\/auth\.openai\.com\/api\/accounts\/authorize/);
+ await expect(page.getByLabel('Device code',{exact:true})).toHaveCount(0);
  await page.getByRole('button',{name:'Cancel',exact:true}).click();
  await expect(page.getByRole('button',{name:'Sign in with ChatGPT',exact:true})).toBeVisible();
+});
+
+test('the legacy OpenAI Codex provider offers no sign-in', async ({page}) => {
+ await openSetup(page,{modelReady:false});
+ await page.getByRole('combobox',{name:'Service',exact:true}).click();
+ await expect(page.getByRole('option',{name:'Codex',exact:true})).toHaveCount(0);
+ await page.getByRole('option',{name:'OpenAI Codex (legacy)',exact:true}).click();
+ await expect(page.getByRole('button',{name:'Sign in with ChatGPT',exact:true})).toHaveCount(0);
+});
+
+test('Model providers labels a sign-in as signed in and a key as saved', async ({page}) => {
+ await openSetup(page,{modelReady:true,recent:[{id:'w1',path:'C:/Projects/Jouzu',environment:{kind:'windows'}}],credentials:[{providerId:'openai',type:'oauth'},{providerId:'anthropic',type:'api_key'}]});
+ await page.getByRole('button',{name:'Settings',exact:true}).click();
+ const dialog=page.getByRole('dialog');
+ await dialog.getByRole('tab',{name:'Model providers',exact:true}).click();
+ const openai=dialog.getByRole('button',{name:/^OpenAI/});
+ await expect(openai).toHaveText('OpenAISigned in');
+ await expect(dialog.getByRole('button',{name:/^Anthropic/})).toHaveText('AnthropicKey saved');
+ // Opened, the sign-in is shown once, with one way to remove it and no key to remove.
+ await openai.click();
+ await expect(dialog.getByText('Signed in.',{exact:true})).toBeVisible();
+ await expect(dialog.getByRole('button',{name:'Sign out',exact:true})).toHaveCount(1);
+ await expect(dialog.getByRole('button',{name:'Remove saved key',exact:true})).toHaveCount(0);
 });
 
 test('a configured model opens the workspace', async ({page}) => {

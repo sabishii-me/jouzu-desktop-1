@@ -4,7 +4,8 @@ export interface ControlState {
   account: { signedIn: boolean; revocation?: "confirmed" | "unconfirmed" | "not-linked"; /** The runtime providers this sign-in authenticates. */ providers?: string[] };
   customProviders: { id: string; url: string; model: string; editable: boolean; imageInput?: boolean; contextWindow?: number; maxTokens?: number }[];
   providers: { id: string; name: string; oauth?: boolean; oauthName?: string; apiKey?: boolean; }[];
-  credentials: { providerId: string }[];
+  /** Stored credentials: `api_key` for a saved key, `oauth` for a sign-in. */
+  credentials: { providerId: string; type?: string }[];
   defaultProvider?: string;
   defaultModel?: string;
   /** Jouzu's own language settings (localization.json), as a new runtime resolves them. */
@@ -77,6 +78,7 @@ export function parseControlState(value: unknown): ControlState {
     if (row.apiKey !== undefined && typeof row.apiKey !== "boolean") return fail();
     for (const key of ["oauthName"]) if (row[key] !== undefined && typeof row[key] !== "string") return fail();
   }
+  for (const row of value.credentials as Record<string, unknown>[]) if (row.type !== undefined && typeof row.type !== "string") return fail();
   for (const key of ["defaultProvider", "defaultModel"]) if (value[key] !== undefined && typeof value[key] !== "string") return fail();
   if (value.connectionCheck !== undefined && (!record(value.connectionCheck) || typeof value.connectionCheck.provider !== "string" || typeof value.connectionCheck.status !== "string")) return fail();
   if (value.language !== undefined) {

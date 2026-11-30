@@ -15,6 +15,11 @@ describe("configuration response boundary", () => {
    expect(parseControlState({...valid,providers:[{id:"openai",name:"OpenAI"}]}).providers[0].oauth).toBeUndefined();
    expect(()=>parseControlState({...state,providers:[{id:"x",name:"X",oauth:"yes"}]})).toThrow();
  });
+ it("carries the type of a stored credential", () => {
+   const state = parseControlState({...valid,credentials:[{providerId:"openai",type:"oauth"},{providerId:"anthropic",type:"api_key"},{providerId:"old"}]});
+   expect(state.credentials.map(c => c.type)).toEqual(["oauth","api_key",undefined]);
+   expect(()=>parseControlState({...valid,credentials:[{providerId:"openai",type:1}]})).toThrow();
+ });
  it("rejects the old response that crashed connection rendering", () => {
    const {customProviders, ...old} = valid;
    expect(() => parseControlState(old)).toThrow("incompatible");

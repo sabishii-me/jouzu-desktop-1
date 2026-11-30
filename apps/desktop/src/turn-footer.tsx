@@ -4,7 +4,7 @@ import { Check, Copy, Database, GitFork } from "lucide-react";
 import { Button } from "./components/ui/button";
 import { StatCard, StatPopover, StatRow } from "./components/stat-popover";
 import type { ChatMessage } from "./chat-projection";
-import { providerLabel } from "./provider-label";
+import { useProviderLabel } from "./provider-label";
 import { copyText } from "./secure-context";
 import { fill, useChatText } from "./chat-text";
 
@@ -29,6 +29,7 @@ function messageText(message: ChatMessage) {
 /** End-of-turn actions: copy, fork and the turn's own usage. Feedback is intentionally omitted. */
 export function TurnFooter({ message, usage, startedAt, onFork, forkDisabled = false, forkResult }: { message: ChatMessage; usage?: ChatMessage["usage"]; startedAt?: number; onFork?: () => void; forkDisabled?: boolean; forkResult?: ControlResult }) {
   const t = useChatText();
+  const providerLabel = useProviderLabel();
   const [copied, setCopied] = useState(false);
   const text = messageText(message);
   const turnUsage = usage ?? message.usage;
