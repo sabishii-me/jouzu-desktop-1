@@ -7,7 +7,7 @@ import { UI_BASE, emptyControlState, stubHost } from "./host-control";
 const WORKSPACE = "C:/Projects/Example";
 const SESSION_ID = "prompt-width";
 
-const handle = {
+const handleWith = (approval: Record<string, unknown>) => ({
   sessionId: SESSION_ID,
   workspacePath: WORKSPACE,
   sessionPath: "C:/sessions/prompt-width.jsonl",
@@ -18,10 +18,35 @@ const handle = {
   archived: false,
   cursor: 0,
   model: { provider: "fixture", id: "model", name: "Fixture model", state: "ready" },
-  pendingApprovals: [{ approvalId: "a-1", tool: "bash", args: { title: "Run a command?", message: "npm run build -- --some-long-flag-to-take-room" }, options: ["Approve", "Deny"] }],
-};
+  pendingApprovals: [approval],
+});
 
-test("a pending prompt's card stays inside the conversation column with the sidebar open (#287)", async ({ page }) => {
+
+// The generic prompt card, and the tool review card the issue shows: the image
+// tool asks with a "Review tool call" title and a JSON body (ToolReviewDialog).
+const cases = [
+  {
+    name: "a generic prompt card",
+    dialog: "Run a command?",
+    approval: { approvalId: "a-1", tool: "bash", args: { title: "Run a command?", message: "npm run build -- --some-long-flag-to-take-room" }, options: ["Approve", "Deny"] },
+  },
+  {
+    name: "the tool review card",
+    dialog: "Review tool call",
+    approval: {
+      approvalId: "a-2",
+      tool: "generate_image",
+      args: {
+        title: `Review tool call\n${JSON.stringify({ tool: "generate_image", images: 1, prompt: "A watercolor of a lighthouse on a rocky coast at dawn, with long soft shadows", provider: "Shisa.AI", model: "gemini-3.1-flash-image", size: "1K" })}`,
+        message: "",
+      },
+      options: ["Approve", "Deny"],
+    },
+  },
+];
+
+for (const { name, dialog, approval } of cases) test(`${name} stays inside the conversation column with the sidebar open (#287)`, async ({ page }) => {
+  const handle = handleWith(approval);
   await page.setViewportSize({ width: 800, height: 600 });
   await page.addInitScript(() => {
     localStorage.setItem("jouzu.ui.language", "en");
@@ -65,7 +90,7 @@ test("a pending prompt's card stays inside the conversation column with the side
   await expect(page.getByRole("button", { name: "Hide workspaces" })).toBeVisible();
   const deny = page.getByRole("button", { name: "Deny", exact: true });
   await expect(deny).toBeVisible();
-  const card = page.getByRole("dialog", { name: "Run a command?" });
+  const card = page.getByRole("dialog", { name: dialog });
   const column = await composer.locator("xpath=ancestor::div[contains(@class,'relative')][1]").boundingBox();
   const cardBox = await card.boundingBox();
   const denyBox = await deny.boundingBox();
