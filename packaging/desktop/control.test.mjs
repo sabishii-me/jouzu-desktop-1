@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -28,14 +28,17 @@ const runtimeModules = {
   'jouzu/dist/paths.js': `import { join } from 'node:path';
 export const resolveJouzuPaths = ({ homeOverride }) => ({ home: homeOverride, agentDir: join(homeOverride, 'agent'), configDir: homeOverride, stateDir: join(homeOverride, 'state') });`,
   'jouzu/dist/profile-choice.js': `export const readProfileChoice = () => null; export const writeProfileChoice = () => {};`,
-  '@earendil-works/pi-coding-agent/dist/core/auth-storage.js': `import { readFileSync } from 'node:fs';
+  '@earendil-works/pi-coding-agent/dist/core/auth-storage.js': `import { readFileSync, writeFileSync } from 'node:fs';
 export class AuthStorage {
-  static create(file) { try { readFileSync(file); } catch (error) { if (error.code !== 'ENOENT') throw error; } return new AuthStorage(); }
+  static create(file) { try { readFileSync(file); } catch (error) { if (error.code !== 'ENOENT') throw error; } return new AuthStorage(file); }
+  constructor(file) { this.file = file; }
+  async modify(provider, change) { writeFileSync(this.file + '.saved', JSON.stringify({ [provider]: await change() })); }
 }`,
   '@earendil-works/pi-coding-agent/dist/core/model-runtime.js': `export class ModelRuntime {
   static async create() { return new ModelRuntime(); }
   getModel(provider, model) { return provider === 'fixture-provider' && model === 'fixture-model' ? { id: model } : undefined; }
   getProviders() { return []; }
+  getProvider(id) { return { 'signed-in-only': { id, auth: { oauth: { name: 'Sign in' } } }, keyed: { id, auth: { apiKey: { name: 'API key' } } } }[id]; }
 }`,
   '@earendil-works/pi-coding-agent/dist/core/settings-manager.js': `import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -100,6 +103,21 @@ test('control program keeps the generic sentence before a local cause for other 
     mkdirSync(join(home, 'agent', 'auth.json'));
     const { error } = run(app, home, { action: 'status' });
     assert.match(error, /^Could not read Jouzu configuration\. No settings were changed\.\n(.*auth\.json: )?(EISDIR|EPERM|EACCES) \(read\)$/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('control program refuses a key for a provider that takes none, as the runtime would ignore it (#289)', () => {
+  const { root, app, home } = fixture();
+  const saved = join(home, 'agent', 'auth.json.saved');
+  try {
+    assert.deepEqual(run(app, home, { action: 'provider-key', provider: 'signed-in-only', token: 'k' }), { error: 'Could not save the provider key. Check the provider selection and retry.' });
+    assert.equal(existsSync(saved), false);
+    // A provider that takes a key still gets it (the stand-in runtime then
+    // stops before the status answer, which does not matter here).
+    run(app, home, { action: 'provider-key', provider: 'keyed', token: 'k' });
+    assert.deepEqual(JSON.parse(readFileSync(saved, 'utf8')), { keyed: { type: 'api_key', key: 'k' } });
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

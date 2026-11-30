@@ -243,7 +243,12 @@ try {
     }
     if ((await auth.list()).some(credential => credential.providerId === request.provider)) await auth.delete(request.provider);
   } else if (request.action === 'provider-key') {
-    if (!runtime.getProvider(request.provider)) throw new Error('Unknown provider');
+    // The runtime hands a stored key only to a provider that takes one
+    // (`auth.apiKey`); for a sign-in-only provider such as Shisa.AI it ignores
+    // the key, so saving it would only record a provider that cannot be used (#289).
+    const target = runtime.getProvider(request.provider);
+    if (!target) throw new Error('Unknown provider');
+    if (!target.auth?.apiKey) throw new Error('Provider takes no key');
     if (typeof request.token !== 'string' || !request.token.trim() || /^[!$]/.test(request.token.trim()) || request.token.length > 8192 || [...request.token].some(c => c.charCodeAt(0) < 32)) throw new Error('Invalid key');
     await auth.modify(request.provider, async () => ({ type: 'api_key', key: request.token.trim() }));
   } else if (request.action === 'provider-remove') {
