@@ -42,7 +42,21 @@ let catalog = null;
 const catalogOutcome = result => {
   if (!result) return { status: 'unconfigured', sources: [], held: null };
   const results = result.results ?? [];
-  const sources = results.map(({ source, result: each }) => ({ sourceId: source?.id ?? '', status: each?.status ?? 'unknown' }));
+  // What each source answered, as the runtime reports it: its status, and for a
+  // failure the runtime's code and (already redacted) sentence; for an active
+  // catalog its revision and how many offerings it lists.
+  const sources = results.map(({ source, result: each }) => {
+    const known = each?.catalogStatus ?? {};
+    return {
+      sourceId: source?.id ?? '',
+      ...(typeof known.label === 'string' ? { label: known.label } : {}),
+      status: each?.status ?? 'unknown',
+      ...(typeof each?.code === 'string' ? { code: each.code } : {}),
+      ...(typeof each?.message === 'string' ? { message: each.message } : {}),
+      ...(typeof known.revision === 'string' ? { revision: known.revision } : {}),
+      ...(typeof known.offeringCount === 'number' ? { offeringCount: known.offeringCount } : {}),
+    };
+  });
   const held = results.find(({ result: each }) => each?.status === 'quarantined');
   return {
     status: held ? 'quarantined' : (result.status ?? 'unknown'),
@@ -314,7 +328,7 @@ try {
     'custom-provider-remove': 'Could not remove the connection. Only a custom connection that is not the default can be removed.',
     'shisa-login': 'Shisa.AI sign-in did not complete. Refresh its state before retrying.',
     'provider-oauth': 'Provider sign-in did not complete. Refresh its state before retrying.',
-    'refresh-catalogs': 'Models could not be refreshed. Sign in to Shisa.AI again or add a provider key.',
+    'refresh-catalogs': 'Models could not be refreshed.',
     'catalog-accept': 'The held catalog could not be applied. Refresh the model list and retry.',
     'catalog-reject': 'The held catalog could not be discarded. Refresh the model list and retry.',
     language: 'Could not save the language settings. The Jouzu language file may be unreadable or changed elsewhere; nothing was overwritten.',
@@ -322,7 +336,8 @@ try {
   };
   const message = messages[action] ?? 'Unsupported configuration operation.';
   const cause = localCause(error);
-  console.log(JSON.stringify({ error: cause ? (causeOnly.has(action) ? cause : `${message}\n${cause}`) : message }));
+  // A refresh that failed still reports what each source answered.
+  console.log(JSON.stringify({ error: cause ? (causeOnly.has(action) ? cause : `${message}\n${cause}`) : message, ...(action === 'refresh-catalogs' && catalog ? { catalog } : {}) }));
   process.exitCode = 1;
 }
 

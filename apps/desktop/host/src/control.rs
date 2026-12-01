@@ -246,11 +246,14 @@ struct Outcome {
     ok: bool,
     code: Option<&'static str>,
     text: Option<String>,
+    /// What the control program reported about the operation even though it
+    /// failed (a catalog refresh's per-source outcome): the result's `params`.
+    params: Option<Value>,
 }
 
 impl Outcome {
     fn ok() -> Self {
-        Self { ok: true, code: None, text: None }
+        Self { ok: true, code: None, text: None, params: None }
     }
 
     fn render(&self, operation_id: &str, params: Value, provider: Option<&str>) -> Value {
@@ -287,8 +290,9 @@ struct Done {
 }
 
 impl Done {
-    fn failed(outcome: Outcome) -> Self {
-        Self { changed: false, settings: None, params: json!({}), outcome, read_failure: None }
+    fn failed(mut outcome: Outcome) -> Self {
+        let params = outcome.params.take().unwrap_or_else(|| json!({}));
+        Self { changed: false, settings: None, params, outcome, read_failure: None }
     }
 }
 
@@ -586,7 +590,7 @@ impl ControlManager {
             return false;
         };
         let operation = queue.queued.remove(index).expect("index is in range");
-        let result = Outcome { ok: false, code: Some("config-cancelled"), text: None }.render(&operation.id, json!({}), operation.provider.as_deref());
+        let result = Outcome { ok: false, code: Some("config-cancelled"), text: None, params: None }.render(&operation.id, json!({}), operation.provider.as_deref());
         queue.last.insert(operation.kind.name, result);
         self.publish(&mut queue);
         true
@@ -623,6 +627,7 @@ impl ControlManager {
                     ok: false,
                     code: Some("config-failed"),
                     text: Some("The configuration operation stopped unexpectedly".into()),
+                    params: None,
                 }),
             };
             // A new runtime must see the change before anyone reads the result.
@@ -681,7 +686,7 @@ impl ControlManager {
                         // A settings file that could not be written does not stop
                         // runtimes; the result says why, where the settings are shown.
                         let reason = answer.pointer("/settings/reason").and_then(Value::as_str).map(str::to_string);
-                        let outcome = Outcome { ok: true, code: reason.as_ref().map(|_| "prepare-settings-unwritten"), text: reason };
+                        let outcome = Outcome { ok: true, code: reason.as_ref().map(|_| "prepare-settings-unwritten"), text: reason, params: None };
                         Done { changed: false, settings: None, params: answer, outcome, read_failure: None }
                     }
                     Err(outcome) => Done::failed(outcome),
@@ -689,7 +694,7 @@ impl ControlManager {
             }
             Payload::Environment(entries) => {
                 if let Err(message) = crate::environment::save(&self.context.home, entries) {
-                    return Done::failed(Outcome { ok: false, code: Some("config-failed"), text: Some(message) });
+                    return Done::failed(Outcome { ok: false, code: Some("config-failed"), text: Some(message), params: None });
                 }
                 // Saved: that is this operation's result. The settings as the
                 // control program now sees them are a read of their own; if it
@@ -731,7 +736,7 @@ impl ControlManager {
         script: &str,
         app: Option<&std::path::PathBuf>,
     ) -> Result<Value, Outcome> {
-        let unavailable = |text: String| Outcome { ok: false, code: Some("config-unavailable"), text: Some(text) };
+        let unavailable = |text: String| Outcome { ok: false, code: Some("config-unavailable"), text: Some(text), params: None };
         let spec = self.launch_spec_for(script, app).map_err(unavailable)?;
         let mut command = tokio::process::Command::new(&spec.program);
         command
@@ -837,12 +842,13 @@ impl ControlManager {
                     task.abort();
                 }
                 return Err(if matches!(stop, Stop::Cancelled) {
-                    Outcome { ok: false, code: Some("config-cancelled"), text: None }
+                    Outcome { ok: false, code: Some("config-cancelled"), text: None, params: None }
                 } else {
                     Outcome {
                         ok: false,
                         code: Some("config-timeout"),
                         text: Some("The configuration operation timed out".into()),
+                        params: None,
                     }
                 });
             }
@@ -858,7 +864,7 @@ impl ControlManager {
             Some(task) => task.await.unwrap_or_default(),
             None => Vec::new(),
         };
-        let failed = |text: &str| Outcome { ok: false, code: Some("config-failed"), text: Some(text.into()) };
+        let failed = |text: &str| Outcome { ok: false, code: Some("config-failed"), text: Some(text.into()), params: None };
         let status = status.map_err(|_| failed("Cannot check the configuration service"))?;
         let value: Value =
             serde_json::from_slice(&stdout).map_err(|_| failed("Invalid configuration service response"))?;
@@ -867,7 +873,10 @@ impl ControlManager {
                 .get("error")
                 .and_then(Value::as_str)
                 .unwrap_or("Configuration operation failed");
-            return Err(failed(text));
+            // A failed catalog refresh still says what each source answered.
+            let (_, params) = split_answer(value.clone());
+            let params = (params != json!({})).then_some(params);
+            return Err(Outcome { params, ..failed(text) });
         }
         Ok(value)
     }

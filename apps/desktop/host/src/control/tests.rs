@@ -106,17 +106,23 @@ fn node() -> Option<std::path::PathBuf> {
 /// A manager running a stand-in with the control program's stdin/stdout
 /// contract: one JSON request in, the settings (or `{error}` and exit code 1)
 /// out. It logs each action it ran. A token `sleep:N` waits N ms; `fail` fails;
-/// `shisa-login` reports a device code and waits to be cancelled.
+/// `shisa-login` reports a device code and waits to be cancelled. While a file
+/// `refresh-fails` exists, `refresh-catalogs` fails and still reports its sources.
 fn fake_service(root: &Path) -> Option<Arc<ControlManager>> {
     let node = node()?;
     let log = root.join("actions.log");
+    let refresh_fails = root.join("refresh-fails");
     let script = format!(
-        r#"import {{ readFileSync, appendFileSync }} from 'node:fs';
+        r#"import {{ readFileSync, appendFileSync, existsSync }} from 'node:fs';
 const request = JSON.parse(readFileSync(0, 'utf8'));
 const token = request.token ?? '';
 appendFileSync({log:?}, request.action + ':' + token + '\n');
 if (token.startsWith('sleep:')) await new Promise(resolve => setTimeout(resolve, Number(token.slice(6))));
 if (token === 'fail') {{ console.log(JSON.stringify({{ error: 'Could not save the provider key.' }})); process.exit(1); }}
+if (request.action === 'refresh-catalogs' && existsSync({refresh_fails:?})) {{
+  console.log(JSON.stringify({{ error: 'Models could not be refreshed.', catalog: {{ status: 'failed', sources: [{{ sourceId: 'shisa', status: 'error', code: 'dns_error' }}], held: null }} }}));
+  process.exit(1);
+}}
 if (request.action === 'shisa-login') {{
   process.stderr.write(JSON.stringify({{ type: 'device', url: 'https://platform.shisa.ai/connect', code: 'ABCD' }}) + '\n');
   await new Promise(() => setInterval(() => {{}}, 1000));
@@ -371,4 +377,21 @@ console.log(JSON.stringify({{ schemaVersion: 1, settings: {{ status: 'failed', r
     assert_eq!(changes.load(Ordering::SeqCst), 1);
     let error = control.prepare(root.path().join("app"), Some(std::path::PathBuf::from("fail"))).await.unwrap_err();
     assert_eq!(error, "Jouzu could not prepare its settings.");
+}
+
+/// A refresh that failed still reports what each source answered, so the
+/// window can say why nothing was updated (#46).
+#[tokio::test]
+async fn a_failed_refresh_keeps_its_sources() {
+    let root = tempfile::tempdir().unwrap();
+    let Some(control) = fake_service(root.path()) else { return };
+    std::fs::write(root.path().join("refresh-fails"), "").unwrap();
+    control.enqueue("refresh-catalogs", &json!({})).unwrap();
+    let view = settled(&control).await;
+    let result = &view["config"]["lastResult"]["refresh-catalogs"];
+    assert_eq!(result["ok"], false, "{view}");
+    assert_eq!(result["code"], "config-failed");
+    assert_eq!(result["text"], "Models could not be refreshed.");
+    assert_eq!(result["params"]["catalog"]["status"], "failed");
+    assert_eq!(result["params"]["catalog"]["sources"][0]["code"], "dns_error");
 }
