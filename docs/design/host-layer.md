@@ -247,7 +247,7 @@ Each error is written to the slot that matches what it interrupted.
 | A reply (run) | The reply's record (`stopReason: error`, the provider's text, and `errorCode`: `auth`, `quota`, `rate-limit`, `model-unavailable`, `image`, `unavailable` or `other`, read from that text in one place, `provider_error.rs`, until the runtime gives codes, G6). While the runtime retries, the step's `retry` carries the same code | Never; history |
 | A command in a session (stop, compact, export, model change) | The command's response code. Commands the host sends without a caller waiting keep the runtime's words for their control: Stop's abort as `activeTurn.stopError` (the run goes on), the model list as `modelListError` | Next command of that kind; a list that arrives |
 | The session ended | `failure`, `lifecycle = failed`, entered only through `Session::fail` | Recovery succeeds |
-| A settings operation | `AppView.config.lastResult[kind]` | Next operation of that kind |
+| A settings operation | `AppView.config.lastResult[kind]`. Its `params` keep what the control program reported about it, also when it failed (a catalog refresh's per-source status, runtime code and sentence). Clients word a result against the current state ([ui-layer](ui-layer.md) §6); the host does not decide when a result stops describing it | Next operation of that kind |
 | App startup | `AppView.startup` | Cause gone |
 | Extension / MCP status | The feature's own state, deduplicated per session. Until the runtime gives it structure, an extension failure is a runtime notice (`session.notice` with `source: extension`) | Resolved |
 

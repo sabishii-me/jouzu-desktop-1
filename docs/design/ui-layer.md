@@ -98,8 +98,17 @@ ever appears in the composer's place, and only one at a time.
 
 ## 6. Settings
 
-- **A settings action fails** (key rejected, sign-in failed): that card shows a
-  short reason under the action that failed. Other cards keep working.
+- **Each card says where it stands** in one status line under its title. The
+  result of an action is part of the state it changed and is worded against
+  that state, with its time: Shisa.AI signed out shows the last sign-in that
+  did not complete, until the next attempt; signed in, it shows the account's
+  models (how many, when they were updated) or why the last update applied
+  nothing (network, sign-in refused, held for review). A result that no longer
+  describes the state is not shown: a refresh made under an earlier sign-in, or
+  any while signed out. Other cards show their own newest failure, with its
+  time, until a later success. Nothing is laid over a card and nothing needs
+  dismissing; the line always takes its place, so it never covers or moves an
+  action. Other cards keep working.
 - **Several actions in a row**: each button shows its own progress while it waits
   its turn; nothing fails because another action is running.
 
