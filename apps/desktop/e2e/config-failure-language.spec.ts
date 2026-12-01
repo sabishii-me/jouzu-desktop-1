@@ -11,7 +11,7 @@ const runtimeText = 'getaddrinfo ENOTFOUND api.shisa.ai';
 // The runtime said why (a source it could not reach): the line says that, not
 // "sign in again" (#46, #274).
 for (const [locale, expected] of [
-  ['en', 'Models were not updated: Shisa.AI could not be reached.'],
+  ['en', 'Models not updated: could not reach Shisa.AI.'],
   ['ja', 'モデルは更新されませんでした：Shisa.AI に接続できませんでした。'],
   ['zh-Hans', '模型没有更新：连不上 Shisa.AI。'],
 ] as const) {

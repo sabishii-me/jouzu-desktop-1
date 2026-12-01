@@ -85,12 +85,12 @@ test('#274: a refresh that failed while signed in is gone once the person signs 
   const dialog = await settings(page);
   // The launch's own refresh failed: said at the account's models.
   const line = dialog.locator('[data-card-status]').first();
-  await expect(line).toContainText('Models were not updated: Shisa.AI could not be reached');
+  await expect(line).toContainText('Models not updated: could not reach Shisa.AI');
   await page.screenshot({ path: 'test-results/status-274-signed-in-refresh-failed.png' });
   await dialog.getByRole('button', { name: 'Sign out', exact: true }).click();
   await expect(dialog.getByRole('button', { name: 'Sign in to Shisa.AI', exact: true })).toBeVisible();
   await expect(line).toHaveAttribute('data-card-status', 'none');
-  await expect(dialog.getByText('Models were not updated')).toHaveCount(0);
+  await expect(dialog.getByText('Models not updated')).toHaveCount(0);
   await expect(dialog.getByText('Sign in to Shisa.AI again')).toHaveCount(0);
   await page.screenshot({ path: 'test-results/status-274-signed-out.png' });
 });
