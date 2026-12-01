@@ -109,7 +109,9 @@ export async function stubHost(
         result = { operationId, ok: true, code: null, params: catalog ? { catalog } : {}, text: null };
       } catch (error) {
         const text = String((error as Error)?.message ?? error);
-        result = { operationId, ok: false, code: text === "cancelled" ? "config-cancelled" : "config-failed", params: {}, text };
+        // A failed refresh still says what each source answered, as the host keeps it.
+        const catalog = (error as { catalog?: unknown })?.catalog;
+        result = { operationId, ok: false, code: text === "cancelled" ? "config-cancelled" : "config-failed", params: catalog ? { catalog } : {}, text };
       }
       // A configuration change: a new generation, nothing answered for it yet.
       const changed = kind !== "status" && result.ok;

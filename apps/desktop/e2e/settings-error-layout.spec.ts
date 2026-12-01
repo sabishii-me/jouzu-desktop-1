@@ -47,10 +47,13 @@ test('a failed action on a card does not move that card or the cards below', asy
   const add = dialog.getByRole('button', { name: 'Add provider', exact: true });
   const before = [await top(signIn), await top(add)];
   await signIn.click();
-  const alert = dialog.getByRole('alert').filter({ hasText: 'Sign-in to Shisa.AI did not complete.' });
-  await expect(alert).toBeVisible();
+  // The result is the card's status line, which always takes its line: nothing moves, nothing covers the button (#283).
+  const line = dialog.locator('[data-card-status="error"]').filter({ hasText: 'The last sign-in did not complete' });
+  await expect(line).toBeVisible();
   expect([await top(signIn), await top(add)]).toEqual(before);
-  await alert.getByRole('button', { name: 'Dismiss', exact: true }).click();
-  await expect(alert).toHaveCount(0);
+  await line.getByRole('button', { name: 'Details', exact: true }).click();
   expect([await top(signIn), await top(add)]).toEqual(before);
+  const box = (await signIn.boundingBox())!;
+  const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('button')?.textContent ?? null, [box.x + box.width / 2, box.y + box.height / 2]);
+  expect(hit).toBe('Sign in to Shisa.AI');
 });

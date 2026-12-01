@@ -1,12 +1,12 @@
 import { test, expect, type Page } from '@playwright/test';
 import { UI_BASE, stubHostControl, emptyControlState } from './host-control';
 
-// ui-layer §8: an error is shown at the scope of what failed. A settings
-// operation for one provider (its key, sign-in, removal or default model) is
-// that provider's: the shared connection form shows it only while it shows that
-// provider. The host keeps the result until the next operation of its kind
-// (host-layer §6.1), so after a reload it is still that provider's, and only
-// that provider's.
+// ui-layer §6: a settings action's result is in the status line of what it
+// changed. An operation for one provider (its key, sign-in, removal or default
+// model) is that provider's: the shared connection form's line shows it only
+// while the form shows that provider. The host keeps the result until the next
+// operation of its kind (host-layer §6.1), so after a reload the line still
+// says it, with its time, and still only for that provider.
 
 const state = {
   ...emptyControlState,
@@ -38,7 +38,7 @@ test('a default model that was not saved is shown on its provider only', async (
   await choose(page, 'Fixture');
   await dialog.getByRole('combobox', { name: 'Default model', exact: true }).click();
   await page.getByRole('option', { name: 'Fixture model', exact: true }).click();
-  const alert = dialog.getByRole('alert').filter({ hasText: 'The default model was not saved.' });
+  const alert = dialog.locator('[data-card-status="error"]').filter({ hasText: 'The default model was not saved.' });
   await expect(alert).toBeVisible();
 
   await choose(page, 'OpenAI');
@@ -50,9 +50,9 @@ test('a default model that was not saved is shown on its provider only', async (
   await page.reload();
   const again = await openForm(page);
   await choose(page, 'OpenAI');
-  await expect(again.getByRole('alert')).toHaveCount(0);
+  await expect(again.locator('[data-card-status="error"]')).toHaveCount(0);
   await choose(page, 'Fixture');
-  const kept = again.getByRole('alert').filter({ hasText: 'The default model was not saved.' });
+  const kept = again.locator('[data-card-status="error"]').filter({ hasText: 'The default model was not saved.' });
   await expect(kept).toBeVisible();
   await kept.getByRole('button', { name: 'Details', exact: true }).click();
   await expect(kept.getByText(writeError)).toBeVisible();
@@ -66,7 +66,7 @@ test('a key that was not saved is shown on its provider only', async ({ page }) 
   await choose(page, 'OpenAI');
   await dialog.getByRole('textbox', { name: 'API key', exact: true }).fill('sk-test');
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
-  const alert = dialog.getByRole('alert').filter({ hasText: 'The provider key was not saved.' });
+  const alert = dialog.locator('[data-card-status="error"]').filter({ hasText: 'The provider key was not saved.' });
   await expect(alert).toBeVisible();
   await choose(page, 'Fixture');
   await expect(alert).toHaveCount(0);
