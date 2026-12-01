@@ -16,7 +16,7 @@ const tone = {
  * whole sentence is its title and the original text is behind Details.
  */
 export function StatusLine({ status, className = "" }: { status: CardStatus | null; className?: string }) {
-  return <div role="status" aria-live="polite" data-card-status={status?.tone ?? "none"} className={`flex h-6 w-full min-w-0 items-center gap-1 overflow-hidden text-sm [contain:inline-size] ${status ? tone[status.tone] : ""} ${className}`}>
+  return <div role="status" aria-live="polite" data-card-status={status?.tone ?? "none"} className={`flex h-6 w-full min-w-0 items-center gap-1 text-sm [contain:inline-size] ${status ? tone[status.tone] : ""} ${className}`}>
     {status && <>
       {status.tone === "busy" && <LoaderCircle className="size-3.5 shrink-0 animate-spin" aria-hidden="true" />}
       <span className="min-w-0 truncate" title={status.text}>{status.text}</span>
