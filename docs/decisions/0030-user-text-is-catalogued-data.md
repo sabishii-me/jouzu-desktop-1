@@ -21,11 +21,10 @@ replaced without a new build.
 ## Decision
 
 - Every text the user can see has an entry in one catalog, under a stable id. The
-  catalog records when the text appears, where, what it means and what the user can
-  do. Code refers to texts only by id; no layer passes a sentence to be shown.
-- Messages (errors, notices, progress, questions) follow one writing standard and are
-  reviewed before code that shows them is merged. Labels are catalogued without that
-  review.
+  catalog records which codes lead to a message and which button comes with it. Code
+  refers to texts only by id; no layer passes a sentence to be shown.
+- Messages (errors, notices, progress, questions) follow one writing standard. A new
+  or changed message is a reviewed change to the catalog.
 - Translations are language packs: data files outside the code, one per language,
   keyed by catalog id. The languages shipped with the app are packs of the same
   format. A pack can be added or replaced without a new build.
