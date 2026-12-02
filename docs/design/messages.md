@@ -55,14 +55,17 @@ Where an error is shown stays in [host-layer.md](host-layer.md) §6 and
 
 ### 3.2 Entry
 
-The catalog is one file, `messages/catalog.json`. A label entry is its id and English
-text. A message entry adds:
+The catalog is one file, `messages/catalog.json`: an object keyed by id. A label entry
+has its English text (`en`). A message entry adds:
 
 | Field | Meaning |
 |---|---|
 | `kind` | `error`, `notice`, `progress` or `question` |
-| `codes` | The codes that lead to it, if any |
+| `codes` | The codes that lead to it, written `<scope>:<code>`, since one code can mean different things in different scopes (`request:model-unavailable` and `reply:model-unavailable`); `<scope>:*` marks the general message of a scope |
 | `action` | The label id of its button, if any |
+
+While code still holds its own text, each entry also has `was`: where that text is
+today. It is removed once code reads the catalog (§8).
 
 The English text in the catalog is the reference for every pack. Adding or changing a
 message is a reviewed change to this file; merging it is the approval.
@@ -135,9 +138,10 @@ CI fails when:
 
 Each step is its own pull request and keeps the app working.
 
-1. This document and [0030](../decisions/0030-user-text-is-catalogued-data.md).
-2. The catalog: every current text from the inventory, duplicates merged and messages
-   rewritten to §2, for review.
+1. This document, [0030](../decisions/0030-user-text-is-catalogued-data.md), and the
+   catalog with every current text as it is today (`kind` is a first pass).
+2. Catalog review: duplicates merged, messages rewritten to §2, `kind`, `codes` and
+   `action` corrected, texts no user sees retired.
 3. Packs: the four shipped languages moved into packs; the TypeScript tables removed;
    the checks in §7.
 4. UI: every literal and every error-to-text function replaced by catalog lookups.
