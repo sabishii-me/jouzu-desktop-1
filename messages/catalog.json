@@ -13,7 +13,6 @@
   },
   "account.credential-refused": {
     "en": "Key refused",
-    "kind": "error",
     "was": [
       "apps/desktop/src/i18n.ts#messages.credentialRefused"
     ]
@@ -27,7 +26,8 @@
   "account.credential-signed-in": {
     "en": "Signed in",
     "was": [
-      "apps/desktop/src/i18n.ts#messages.credentialSignedIn"
+      "apps/desktop/src/i18n.ts#messages.credentialSignedIn",
+      "apps/desktop/src/i18n.ts#messages.oauthConnected"
     ]
   },
   "account.device-code": {
@@ -37,7 +37,7 @@
     ]
   },
   "account.login-hint": {
-    "en": "Open this URL in your browser and enter the code. Waiting up to 3 minutes.",
+    "en": "Open this address in your browser and enter the code. The code works for 3 minutes.",
     "was": [
       "apps/desktop/src/i18n.ts#messages.loginHint"
     ]
@@ -48,29 +48,17 @@
       "apps/desktop/src/i18n.ts#messages.loginUrl"
     ]
   },
-  "account.oauth-connected": {
-    "en": "Signed in.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.oauthConnected"
-    ]
-  },
   "account.oauth-hint": {
     "en": "Sign in with the provider account.",
     "was": [
       "apps/desktop/src/i18n.ts#messages.oauthHint"
     ]
   },
-  "account.oauth-sign-in": {
-    "en": "Sign in",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.oauthSignIn"
-    ]
-  },
   "account.open-browser": {
     "en": "Open in browser",
     "was": [
-      "apps/desktop/src/i18n.ts#messages.openBrowser"
+      "apps/desktop/src/i18n.ts#messages.openBrowser",
+      "apps/desktop/src/web-access-text.ts#webAccessText.open"
     ]
   },
   "account.refresh-models": {
@@ -93,16 +81,26 @@
     ]
   },
   "account.shisa-hint": {
-    "en": "Connect Shisa.AI to use its coding models. Authorize this device in your browser.",
+    "en": "Sign in to Shisa.AI to use its models.",
     "was": [
       "apps/desktop/src/i18n.ts#messages.shisaHint"
     ]
   },
   "account.shisa-refused": {
-    "en": "Shisa.AI refused the saved sign-in. Sign in again.",
+    "en": "{provider} did not accept the sign-in.",
     "kind": "error",
+    "codes": [
+      "image-provider:sign-in-refused"
+    ],
+    "action": "common.sign-in",
     "was": [
-      "apps/desktop/src/i18n.ts#messages.shisaRefused"
+      "apps/desktop/src/i18n.ts#messages.shisaRefused",
+      "apps/desktop/src/chat-text.ts#chatTexts.imageWhySignInRefused",
+      "packaging/desktop/extensions/jouzu-image/providers/codex.mjs:113",
+      "packaging/desktop/extensions/jouzu-image/providers/codex.mjs:69",
+      "packaging/desktop/extensions/jouzu-image/providers/codex.mjs:74",
+      "packaging/desktop/extensions/jouzu-image/providers/shisa.mjs:32",
+      "packaging/desktop/extensions/jouzu-image/report.mjs:146"
     ]
   },
   "account.sign-in": {
@@ -118,59 +116,17 @@
     ]
   },
   "account.sign-out-unconfirmed": {
-    "en": "Signed out on this device. The remote session could not be confirmed closed; check the Shisa.AI dashboard.",
-    "kind": "question",
+    "en": "Signed out on this device. Shisa.AI did not confirm it.",
+    "kind": "notice",
     "was": [
       "apps/desktop/src/i18n.ts#messages.signOutUnconfirmed"
     ]
   },
   "account.waiting-authorization": {
-    "en": "Waiting for browser authorization",
+    "en": "Waiting for sign-in in the browser…",
     "kind": "progress",
     "was": [
       "apps/desktop/src/i18n.ts#messages.waitingAuthorization"
-    ]
-  },
-  "app.app-snapshot-not-configured": {
-    "en": "The app snapshot is not configured.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src/app-view.ts:278"
-    ]
-  },
-  "app.cannot-find-installation-directory": {
-    "en": "Cannot find the installation directory",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/bin/console.rs:92"
-    ]
-  },
-  "app.cannot-read-history": {
-    "en": "Cannot read history: {e}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/main.rs:143"
-    ]
-  },
-  "app.configuration-service-response-incompatible-restart": {
-    "en": "Configuration service response is incompatible. Restart the development build and retry.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/control-state.ts:63"
-    ]
-  },
-  "app.could-not-open-link": {
-    "en": "Could not open link.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/main.rs:91"
-    ]
-  },
-  "app.could-not-start": {
-    "en": "Could not start {}: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/bin/console.rs:157"
     ]
   },
   "app.hide-tray": {
@@ -179,78 +135,16 @@
       "apps/desktop/src/App.tsx:700"
     ]
   },
-  "app.host-sent-incompatible-app-snapshot": {
-    "en": "The host sent an incompatible app snapshot.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/app-view.ts:181"
-    ]
-  },
-  "app.installation-did-not-finish": {
-    "en": "The installation did not finish.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/app-view.ts:332"
-    ]
-  },
-  "app.invalid-host-url": {
-    "en": "Invalid host URL: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/main.rs:385"
-    ]
-  },
   "app.jouzu-desktop": {
     "en": "Jouzu Desktop",
     "was": [
-      "apps/desktop/src/App.tsx:507"
-    ]
-  },
-  "app.link-cannot-opened-externally": {
-    "en": "This link cannot be opened externally.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/main.rs:101",
-      "apps/desktop/src-tauri/src/main.rs:95"
-    ]
-  },
-  "app.missing-application-directory": {
-    "en": "Missing application directory",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/bin/console.rs:74"
-    ]
-  },
-  "app.missing-application-icon": {
-    "en": "Missing application icon",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/main.rs:431"
-    ]
-  },
-  "app.missing-managed-directory": {
-    "en": "Missing managed directory",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/bin/console.rs:176"
-    ]
-  },
-  "app.missing-window-configuration": {
-    "en": "Missing window configuration",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/main.rs:402"
-    ]
-  },
-  "app.new-session": {
-    "en": "New Session",
-    "was": [
-      "apps/desktop/src-tauri/src/main.rs:425"
+      "apps/desktop/src/App.tsx:507",
+      "apps/desktop/src/update-preview.tsx#labels.desktop"
     ]
   },
   "app.only-existing-folders-can-added": {
-    "en": "Only existing folders can be added",
-    "kind": "notice",
+    "en": "Only folders can be added.",
+    "kind": "error",
     "was": [
       "apps/desktop/src-tauri/src/main.rs:215"
     ]
@@ -262,7 +156,7 @@
     ]
   },
   "app.revision-has-model-use-now": {
-    "en": "This revision has ${candidateCount} model${candidateCount === 1 ? \"\" : \"s\"}; ${activeCount} in use now.",
+    "en": "Models in the update: {count}. In use now: {active}.",
     "kind": "notice",
     "was": [
       "apps/desktop/src/control-state.ts:57"
@@ -275,24 +169,10 @@
     ]
   },
   "app.too-many-folders-one-operation": {
-    "en": "Too many folders in one operation",
-    "kind": "notice",
+    "en": "Too many folders at once.",
+    "kind": "error",
     "was": [
       "apps/desktop/src-tauri/src/main.rs:210"
-    ]
-  },
-  "app.unknown-target": {
-    "en": "Unknown target",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/main.rs:277"
-    ]
-  },
-  "app.user-profile-unavailable": {
-    "en": "The user profile is unavailable",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/main.rs:127"
     ]
   },
   "appearance.appearance": {
@@ -331,42 +211,6 @@
       "apps/desktop/src/chat-text.ts#chatTexts.artifactCount"
     ]
   },
-  "artifact.artifact-file-missing": {
-    "en": "That artifact file is missing.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/artifacts.rs:117",
-      "apps/desktop/src-tauri/src/artifacts.rs:120"
-    ]
-  },
-  "artifact.artifact-id-not-valid": {
-    "en": "That artifact id is not valid.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/host/src/artifacts.rs:103",
-      "apps/desktop/host/src/artifacts.rs:129",
-      "apps/desktop/src-tauri/src/artifacts.rs:110",
-      "apps/desktop/src-tauri/src/artifacts.rs:224"
-    ]
-  },
-  "artifact.artifact-record-could-not-removed": {
-    "en": "The artifact record could not be removed.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/artifacts.rs:144",
-      "apps/desktop/src-tauri/src/artifacts.rs:236"
-    ]
-  },
-  "artifact.artifact-was-not-found": {
-    "en": "That artifact was not found.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/artifacts.rs:124",
-      "apps/desktop/host/src/artifacts.rs:147",
-      "apps/desktop/src-tauri/src/artifacts.rs:127",
-      "apps/desktop/src-tauri/src/artifacts.rs:239"
-    ]
-  },
   "artifact.artifacts": {
     "en": "Artifacts",
     "was": [
@@ -374,10 +218,12 @@
     ]
   },
   "artifact.artifacts-action-failed": {
-    "en": "This artifacts action did not complete.",
+    "en": "The artifact was not changed.",
     "kind": "error",
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.artifactsActionFailed"
+      "apps/desktop/src/chat-text.ts#chatTexts.artifactsActionFailed",
+      "apps/desktop/host/src/artifacts.rs:144",
+      "apps/desktop/src-tauri/src/artifacts.rs:236"
     ]
   },
   "artifact.artifacts-panel": {
@@ -393,39 +239,10 @@
     ]
   },
   "artifact.delete-artifact-file-removed-from": {
-    "en": "Delete this artifact? The file is removed from disk.",
-    "kind": "notice",
+    "en": "Delete this artifact? Its file is deleted too.",
+    "kind": "question",
     "was": [
       "apps/desktop/src/artifacts-panel.tsx:137"
-    ]
-  },
-  "artifact.file-could-not-read": {
-    "en": "That file could not be read.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/artifacts.rs:167",
-      "apps/desktop/src-tauri/src/artifacts.rs:171"
-    ]
-  },
-  "artifact.file-larger-than-10-mb": {
-    "en": "That file is larger than 10 MB.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src-tauri/src/artifacts.rs:169"
-    ]
-  },
-  "artifact.file-no-longer-exists": {
-    "en": "That file no longer exists.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src-tauri/src/artifacts.rs:160"
-    ]
-  },
-  "artifact.file-outside-workspace": {
-    "en": "That file is outside the workspace.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/artifacts.rs:162"
     ]
   },
   "artifact.loading-artifacts": {
@@ -443,32 +260,18 @@
     ]
   },
   "artifact.no-artifacts": {
-    "en": "No AI outputs in this session yet.",
+    "en": "No artifacts in this session yet.",
     "kind": "notice",
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.noArtifacts"
-    ]
-  },
-  "artifact.no-artifacts-yet": {
-    "en": "No artifacts yet.",
-    "kind": "notice",
-    "was": [
+      "apps/desktop/src/chat-text.ts#chatTexts.noArtifacts",
       "apps/desktop/host/src/artifacts.rs:107",
       "apps/desktop/host/src/artifacts.rs:133",
       "apps/desktop/src-tauri/src/artifacts.rs:113",
       "apps/desktop/src-tauri/src/artifacts.rs:227"
     ]
   },
-  "artifact.path-not-file": {
-    "en": "That path is not a file.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src-tauri/src/artifacts.rs:165"
-    ]
-  },
   "artifact.saved-artifacts-newest-first": {
     "en": "Saved artifacts, newest first.",
-    "kind": "notice",
     "was": [
       "apps/desktop/src/artifacts-panel.tsx:150"
     ]
@@ -497,31 +300,10 @@
       "apps/desktop/src/chat-text.ts#chatTexts.viewInArtifacts"
     ]
   },
-  "artifact.workspace-folder-unavailable": {
-    "en": "The workspace folder is unavailable.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/artifacts.rs:157"
-    ]
-  },
   "attachment.add-video-url": {
     "en": "Add video URL",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.addVideoUrl"
-    ]
-  },
-  "attachment.artifact-no-longer-exists": {
-    "en": "That artifact no longer exists.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src-tauri/src/attachments.rs:311"
-    ]
-  },
-  "attachment.attach-at-most-4-images": {
-    "en": "Attach at most 4 images.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src/chat-attachments.ts:22"
     ]
   },
   "attachment.attach-failed": {
@@ -555,111 +337,11 @@
       "apps/desktop/src/chat-text.ts#chatTexts.chooseImages"
     ]
   },
-  "attachment.choose-png-jpeg-webp-gif": {
-    "en": "Choose PNG, JPEG, WebP, or GIF images only.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src/chat-attachments.ts:24"
-    ]
-  },
-  "attachment.client-no-images": {
-    "en": "This client cannot read message images.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.clientNoImages"
-    ]
-  },
-  "attachment.dropped-file-not-supported-image": {
-    "en": "Dropped file is not a supported image.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src-tauri/src/attachments.rs:216"
-    ]
-  },
-  "attachment.dropped-image-could-not-read": {
-    "en": "Dropped image could not be read.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/attachments.rs:218"
-    ]
-  },
-  "attachment.dropped-image-must-between-1": {
-    "en": "Dropped image must be between 1 byte and 10 MB.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/attachments.rs:209"
-    ]
-  },
-  "attachment.dropped-image-unavailable": {
-    "en": "Dropped image is unavailable.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/attachments.rs:204"
-    ]
-  },
-  "attachment.dropped-item-not-file": {
-    "en": "Dropped item is not a file.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src-tauri/src/attachments.rs:206"
-    ]
-  },
-  "attachment.enter-full-https-video-url": {
-    "en": "Enter a full https video URL.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src/video-url.ts:9"
-    ]
-  },
-  "attachment.file-could-not-read": {
-    "en": "That file could not be read.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/attachments.rs:182"
-    ]
-  },
   "attachment.file-could-not-saved": {
-    "en": "The file could not be saved.",
+    "en": "The file was not saved.",
     "kind": "error",
     "was": [
       "apps/desktop/src-tauri/src/attachments.rs:313"
-    ]
-  },
-  "attachment.file-no-longer-exists": {
-    "en": "That file no longer exists.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src-tauri/src/attachments.rs:158",
-      "apps/desktop/src-tauri/src/attachments.rs:173"
-    ]
-  },
-  "attachment.file-outside-workspace": {
-    "en": "That file is outside the workspace.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/attachments.rs:160"
-    ]
-  },
-  "attachment.folder-could-not-read": {
-    "en": "The folder could not be read.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/attachments.rs:231"
-    ]
-  },
-  "attachment.folder-not-available": {
-    "en": "That folder is not available.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/attachments.rs:229",
-      "apps/desktop/src-tauri/src/attachments.rs:265"
-    ]
-  },
-  "attachment.gif-too-large-send-use": {
-    "en": "This GIF is too large to send. Use a smaller GIF or a still image.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/chat-attachments.ts:120"
     ]
   },
   "attachment.image": {
@@ -668,78 +350,30 @@
       "apps/desktop/src/chat-text.ts#chatTexts.image"
     ]
   },
-  "attachment.image-bytes-limit-10-mb": {
-    "en": "The image is {bytes} bytes; the limit is 10 MB.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src-tauri/src/attachments.rs:36"
-    ]
-  },
-  "attachment.image-contents-do-not-match": {
-    "en": "Image contents do not match a supported image type or exceed 10 MB.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src/chat-attachments.ts:41"
-    ]
-  },
-  "attachment.image-could-not-read": {
-    "en": "The image could not be read.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/attachments.rs:68",
-      "apps/desktop/src-tauri/src/attachments.rs:74",
-      "apps/desktop/src-tauri/src/attachments.rs:83"
-    ]
-  },
-  "attachment.image-could-not-read-2": {
+  "attachment.image-unreadable": {
     "en": "This image could not be read.",
     "kind": "error",
-    "was": [
-      "apps/desktop/src/chat-attachments.ts:127"
-    ]
-  },
-  "attachment.image-outside-workspace": {
-    "en": "The image is outside the workspace.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/attachments.rs:71"
-    ]
-  },
-  "attachment.image-size-changed-while-reading": {
-    "en": "Image size changed while reading.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src/chat-attachments.ts:146"
-    ]
-  },
-  "attachment.image-too-large-send-crop": {
-    "en": "This image is too large to send. Crop it or choose a smaller one.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/chat-attachments.ts:140"
-    ]
-  },
-  "attachment.image-u00d7px-every-side-must": {
-    "en": "This image is ${size.width}\\u00d7${size.height}px. Every side must be at least ${MIN_IMAGE_SIDE}px for the model to accept it.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/chat-attachments.ts:90"
-    ]
-  },
-  "attachment.image-unreadable": {
-    "en": "The image could not be read.",
-    "kind": "error",
     "codes": [
-      "input:image-unreadable"
+      "input:image-unreadable",
+      "input:image-invalid"
     ],
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.imageUnreadable"
+      "apps/desktop/src/chat-text.ts#chatTexts.imageUnreadable",
+      "apps/desktop/src-tauri/src/attachments.rs:218",
+      "apps/desktop/src-tauri/src/attachments.rs:68",
+      "apps/desktop/src-tauri/src/attachments.rs:74",
+      "apps/desktop/src-tauri/src/attachments.rs:83",
+      "apps/desktop/src/chat-attachments.ts:127",
+      "apps/desktop/src-tauri/src/attachments.rs:204",
+      "apps/desktop/src/chat-attachments.ts:41",
+      "apps/desktop/src/chat-text.ts#chatTexts.inputImageInvalid"
     ]
   },
   "attachment.images": {
     "en": "{n} image(s)",
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.images"
+      "apps/desktop/src/chat-text.ts#chatTexts.images",
+      "apps/desktop/src/chat-text.ts#chatTexts.imageCount"
     ]
   },
   "attachment.images-failed": {
@@ -749,95 +383,74 @@
       "apps/desktop/src/chat-text.ts#chatTexts.imagesFailed"
     ]
   },
-  "attachment.images-must-not-empty": {
-    "en": "Images must not be empty.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/chat-attachments.ts:25"
-    ]
-  },
-  "attachment.images-must-total-20-mb": {
-    "en": "Images must total 20 MB or less.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/chat-attachments.ts:28"
-    ]
-  },
-  "attachment.images-too-large": {
-    "en": "These images are too large to send together. Send fewer, or smaller ones.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.imagesTooLarge"
-    ]
-  },
   "attachment.input-gif-too-large": {
-    "en": "This GIF is too large to send. Use a smaller GIF or a still image.",
+    "en": "This GIF is too large to send.",
     "kind": "error",
     "codes": [
       "input:gif-too-large"
     ],
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.inputGifTooLarge"
+      "apps/desktop/src/chat-text.ts#chatTexts.inputGifTooLarge",
+      "apps/desktop/src/chat-attachments.ts:120"
     ]
   },
   "attachment.input-image-changed": {
-    "en": "Image size changed while reading.",
+    "en": "This image changed while it was being attached.",
     "kind": "error",
     "codes": [
       "input:image-changed"
     ],
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.inputImageChanged"
+      "apps/desktop/src/chat-text.ts#chatTexts.inputImageChanged",
+      "apps/desktop/src/chat-attachments.ts:146"
     ]
   },
   "attachment.input-image-count": {
-    "en": "Attach at most {n} images.",
+    "en": "Attach up to {n} images.",
     "kind": "error",
     "codes": [
       "request:image-count"
     ],
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.inputImageCount"
+      "apps/desktop/src/chat-text.ts#chatTexts.inputImageCount",
+      "apps/desktop/src/chat-attachments.ts:22",
+      "apps/desktop/host/src/session.rs:4321"
     ]
   },
   "attachment.input-image-empty": {
-    "en": "Images must not be empty.",
+    "en": "This image is empty.",
     "kind": "error",
     "codes": [
       "input:image-empty"
     ],
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.inputImageEmpty"
-    ]
-  },
-  "attachment.input-image-invalid": {
-    "en": "Image contents do not match a supported image type or exceed 10 MB.",
-    "kind": "error",
-    "codes": [
-      "input:image-invalid"
-    ],
-    "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.inputImageInvalid"
+      "apps/desktop/src/chat-text.ts#chatTexts.inputImageEmpty",
+      "apps/desktop/src/chat-attachments.ts:25",
+      "apps/desktop/host/src/session.rs:4250"
     ]
   },
   "attachment.input-image-too-large": {
-    "en": "This image is too large to send. Crop it or choose a smaller one.",
+    "en": "Images must be 10 MB or less.",
     "kind": "error",
     "codes": [
       "input:image-too-large"
     ],
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.inputImageTooLarge"
+      "apps/desktop/src/chat-text.ts#chatTexts.inputImageTooLarge",
+      "apps/desktop/src-tauri/src/attachments.rs:209",
+      "apps/desktop/src-tauri/src/attachments.rs:36",
+      "apps/desktop/src/chat-attachments.ts:140"
     ]
   },
   "attachment.input-image-too-small": {
-    "en": "This image is {width}×{height}px. Every side must be at least {min}px for the model to accept it.",
+    "en": "Images must be at least {min} px on each side.",
     "kind": "error",
     "codes": [
       "input:image-too-small"
     ],
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.inputImageTooSmall"
+      "apps/desktop/src/chat-text.ts#chatTexts.inputImageTooSmall",
+      "apps/desktop/src/chat-attachments.ts:90"
     ]
   },
   "attachment.input-image-total": {
@@ -847,17 +460,23 @@
       "input:image-total"
     ],
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.inputImageTotal"
+      "apps/desktop/src/chat-text.ts#chatTexts.inputImageTotal",
+      "apps/desktop/src/chat-attachments.ts:28",
+      "apps/desktop/host/src/session.rs:4325",
+      "apps/desktop/src/chat-text.ts#chatTexts.imagesTooLarge"
     ]
   },
   "attachment.input-image-type": {
-    "en": "Choose PNG, JPEG, WebP, or GIF images only.",
+    "en": "Only PNG, JPEG, WebP and GIF images can be attached.",
     "kind": "error",
     "codes": [
       "input:image-type"
     ],
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.inputImageType"
+      "apps/desktop/src/chat-text.ts#chatTexts.inputImageType",
+      "apps/desktop/src/chat-attachments.ts:24",
+      "apps/desktop/src-tauri/src/attachments.rs:216",
+      "apps/desktop/src-tauri/src/attachments.rs:206"
     ]
   },
   "attachment.input-video-credentials": {
@@ -867,17 +486,20 @@
       "input:video-url-credentials"
     ],
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.inputVideoCredentials"
+      "apps/desktop/src/chat-text.ts#chatTexts.inputVideoCredentials",
+      "apps/desktop/src/video-url.ts:11"
     ]
   },
   "attachment.input-video-host": {
-    "en": "Video URLs must use a public host.",
+    "en": "Video URLs must point to a public site.",
     "kind": "error",
     "codes": [
       "input:video-url-host"
     ],
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.inputVideoHost"
+      "apps/desktop/src/chat-text.ts#chatTexts.inputVideoHost",
+      "apps/desktop/src/video-url.ts:13",
+      "apps/desktop/src/video-url.ts:14"
     ]
   },
   "attachment.input-video-https": {
@@ -887,7 +509,8 @@
       "input:video-url-https"
     ],
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.inputVideoHttps"
+      "apps/desktop/src/chat-text.ts#chatTexts.inputVideoHttps",
+      "apps/desktop/src/video-url.ts:10"
     ]
   },
   "attachment.input-video-invalid": {
@@ -897,7 +520,8 @@
       "input:video-url-invalid"
     ],
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.inputVideoInvalid"
+      "apps/desktop/src/chat-text.ts#chatTexts.inputVideoInvalid",
+      "apps/desktop/src/video-url.ts:9"
     ]
   },
   "attachment.loading-image": {
@@ -912,14 +536,6 @@
     "kind": "notice",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.noImages"
-    ]
-  },
-  "attachment.path-not-file": {
-    "en": "That path is not a file.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src-tauri/src/attachments.rs:163",
-      "apps/desktop/src-tauri/src/attachments.rs:76"
     ]
   },
   "attachment.reading-images": {
@@ -954,44 +570,6 @@
       "apps/desktop/src/chat-text.ts#chatTexts.videoUrl"
     ]
   },
-  "attachment.video-urls-cannot-contain-credentials": {
-    "en": "Video URLs cannot contain credentials.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/video-url.ts:11"
-    ]
-  },
-  "attachment.video-urls-must-use-https": {
-    "en": "Video URLs must use https.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/video-url.ts:10"
-    ]
-  },
-  "attachment.video-urls-must-use-public": {
-    "en": "Video URLs must use a public host.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/video-url.ts:13",
-      "apps/desktop/src/video-url.ts:14"
-    ]
-  },
-  "attachment.workspace-folder-could-not-read": {
-    "en": "The workspace folder could not be read.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/attachments.rs:56"
-    ]
-  },
-  "attachment.workspace-folder-unavailable": {
-    "en": "The workspace folder is unavailable.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/attachments.rs:155",
-      "apps/desktop/src-tauri/src/attachments.rs:52",
-      "apps/desktop/src-tauri/src/attachments.rs:55"
-    ]
-  },
   "catalog-review.accept": {
     "en": "Use this update",
     "was": [
@@ -999,7 +577,7 @@
     ]
   },
   "catalog-review.hint": {
-    "en": "Jouzu is holding this update because it would remove every model. Review it before deciding.",
+    "en": "This update would remove every model, so it was not applied.",
     "kind": "notice",
     "was": [
       "apps/desktop/src/i18n.ts#catalogReview.hint"
@@ -1012,7 +590,7 @@
     ]
   },
   "catalog-review.title": {
-    "en": "A catalog update is waiting",
+    "en": "A model list update is waiting",
     "was": [
       "apps/desktop/src/i18n.ts#catalogReview.title"
     ]
@@ -1043,7 +621,6 @@
   },
   "commit-mark.commit-mark": {
     "en": "Mark commits made by the agent",
-    "kind": "notice",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.commitMark"
     ]
@@ -1085,50 +662,18 @@
       "apps/desktop/src/chat-text.ts#chatTexts.commitPreviewYou"
     ]
   },
-  "commit-mark.generated-jouzu-desktop": {
-    "en": "Generated with Jouzu Desktop (${name})",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/extensions/jouzu-attribution/index.js:140"
-    ]
-  },
-  "commit-mark.generated-jouzu-desktop-2": {
-    "en": "Generated with Jouzu Desktop",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/extensions/jouzu-attribution/index.js:140",
-      "packaging/desktop/extensions/jouzu-attribution/index.js:163"
-    ]
-  },
-  "commit-mark.jouzu-desktop": {
-    "en": "Jouzu Desktop",
-    "was": [
-      "packaging/desktop/extensions/jouzu-attribution/hook.sh:39",
-      "packaging/desktop/extensions/jouzu-attribution/index.js:46"
-    ]
-  },
-  "commit-mark.jouzu-desktop-2": {
-    "en": "Jouzu Desktop ($model)",
-    "was": [
-      "packaging/desktop/extensions/jouzu-attribution/hook.sh:40"
-    ]
-  },
   "common.add-folder": {
     "en": "Add folder",
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.addFolder"
-    ]
-  },
-  "common.artifacts-tab": {
-    "en": "Artifacts",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.artifactsTab"
+      "apps/desktop/src/chat-text.ts#chatTexts.addFolder",
+      "apps/desktop/src/i18n.ts#messages.addFolder"
     ]
   },
   "common.available": {
     "en": "Available",
     "was": [
-      "apps/desktop/src/i18n.ts#messages.available"
+      "apps/desktop/src/i18n.ts#messages.available",
+      "apps/desktop/src/update-preview.tsx#labels.available"
     ]
   },
   "common.back": {
@@ -1141,7 +686,17 @@
     "en": "Cancel",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.cancel",
-      "apps/desktop/src/i18n.ts#messages.cancel"
+      "apps/desktop/src/i18n.ts#messages.cancel",
+      "apps/desktop/src/update-preview.tsx#labels.cancel",
+      "apps/desktop/src/web-access-text.ts#webAccessText.cancel"
+    ]
+  },
+  "common.checking": {
+    "en": "Checking…",
+    "kind": "progress",
+    "was": [
+      "apps/desktop/src/i18n.ts#messages.checking",
+      "apps/desktop/src/update-preview.tsx#labels.checking"
     ]
   },
   "common.clear": {
@@ -1199,14 +754,16 @@
   "common.continue": {
     "en": "Continue",
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.continue"
+      "apps/desktop/src/chat-text.ts#chatTexts.continue",
+      "apps/desktop/src/i18n.ts#messages.setupContinue"
     ]
   },
   "common.copied": {
     "en": "Copied",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.copied",
-      "apps/desktop/src/i18n.ts#messages.copied"
+      "apps/desktop/src/i18n.ts#messages.copied",
+      "apps/desktop/src/web-access-text.ts#webAccessText.copied"
     ]
   },
   "common.copy": {
@@ -1237,12 +794,7 @@
   "common.details": {
     "en": "Technical details",
     "was": [
-      "apps/desktop/src/i18n.ts#messages.details"
-    ]
-  },
-  "common.details-2": {
-    "en": "Details",
-    "was": [
+      "apps/desktop/src/i18n.ts#messages.details",
       "apps/desktop/src/chat-text.ts#chatTexts.details"
     ]
   },
@@ -1268,27 +820,23 @@
   "common.edit": {
     "en": "Edit",
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.edit"
-    ]
-  },
-  "common.edit-value": {
-    "en": "Edit",
-    "was": [
+      "apps/desktop/src/chat-text.ts#chatTexts.edit",
       "apps/desktop/src/i18n.ts#messages.editValue"
     ]
   },
   "common.error": {
-    "en": "Something went wrong",
-    "kind": "progress",
+    "en": "Something went wrong.",
+    "kind": "error",
     "was": [
-      "apps/desktop/src/i18n.ts#messages.error"
+      "apps/desktop/src/i18n.ts#messages.error",
+      "apps/desktop/src/runtime-errors.ts:45"
     ]
   },
   "common.failed": {
     "en": "Failed",
-    "kind": "error",
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.failed"
+      "apps/desktop/src/chat-text.ts#chatTexts.failed",
+      "apps/desktop/src/chat-text.ts#chatTexts.sessionFailed"
     ]
   },
   "common.general": {
@@ -1303,12 +851,6 @@
       "apps/desktop/src/chat-text.ts#chatTexts.hideDetails"
     ]
   },
-  "common.image-count": {
-    "en": "{n} image(s)",
-    "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.imageCount"
-    ]
-  },
   "common.in-progress": {
     "en": "In progress",
     "was": [
@@ -1320,12 +862,6 @@
     "kind": "progress",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.loading"
-    ]
-  },
-  "common.maximize": {
-    "en": "Maximize or restore",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.maximize"
     ]
   },
   "common.minimize": {
@@ -1348,17 +884,18 @@
       "apps/desktop/src/chat-text.ts#chatTexts.noTextOutput"
     ]
   },
-  "common.not-available": {
-    "en": "Not available.",
-    "kind": "error",
+  "common.not-installed": {
+    "en": "Not installed",
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.notAvailable"
+      "apps/desktop/src/i18n.ts#messages.gitBashMissing",
+      "apps/desktop/src/i18n.ts#messages.terminalMissing"
     ]
   },
   "common.off": {
     "en": "Off",
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.off"
+      "apps/desktop/src/chat-text.ts#chatTexts.off",
+      "apps/desktop/src/web-access-text.ts#webAccessText.off"
     ]
   },
   "common.open": {
@@ -1389,7 +926,6 @@
   },
   "common.preferences": {
     "en": "Make Jouzu work for you.",
-    "kind": "notice",
     "was": [
       "apps/desktop/src/i18n.ts#messages.preferences"
     ]
@@ -1426,7 +962,6 @@
   },
   "common.remove": {
     "en": "Remove from recents — files are kept",
-    "kind": "notice",
     "was": [
       "apps/desktop/src/i18n.ts#messages.remove"
     ]
@@ -1434,7 +969,8 @@
   "common.remove-2": {
     "en": "Remove",
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.remove"
+      "apps/desktop/src/chat-text.ts#chatTexts.remove",
+      "apps/desktop/src/web-access-text.ts#webAccessText.remove"
     ]
   },
   "common.remove-named": {
@@ -1451,7 +987,7 @@
     ]
   },
   "common.requested": {
-    "en": "Launch requested. Jouzu opens in a separate terminal.",
+    "en": "Jouzu is opening in a terminal window.",
     "kind": "notice",
     "was": [
       "apps/desktop/src/i18n.ts#messages.requested"
@@ -1467,12 +1003,12 @@
     "en": "Retry",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.retry",
-      "apps/desktop/src/i18n.ts#messages.retry"
+      "apps/desktop/src/i18n.ts#messages.retry",
+      "apps/desktop/src/update-preview.tsx#labels.retry"
     ]
   },
   "common.runtime": {
     "en": "Runtime",
-    "kind": "notice",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.runtime"
     ]
@@ -1480,7 +1016,8 @@
   "common.save": {
     "en": "Save",
     "was": [
-      "apps/desktop/src/i18n.ts#messages.save"
+      "apps/desktop/src/i18n.ts#messages.save",
+      "apps/desktop/src/web-access-text.ts#webAccessText.save"
     ]
   },
   "common.saving": {
@@ -1493,13 +1030,15 @@
   "common.settings": {
     "en": "Settings",
     "was": [
-      "apps/desktop/src/i18n.ts#messages.settings"
+      "apps/desktop/src/i18n.ts#messages.settings",
+      "apps/desktop/src/chat-text.ts#chatTexts.settings"
     ]
   },
   "common.sign-in": {
     "en": "Sign in",
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.signIn"
+      "apps/desktop/src/chat-text.ts#chatTexts.signIn",
+      "apps/desktop/src/i18n.ts#messages.oauthSignIn"
     ]
   },
   "common.soon": {
@@ -1516,7 +1055,6 @@
   },
   "common.status": {
     "en": "Status",
-    "kind": "notice",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.status"
     ]
@@ -1535,7 +1073,6 @@
   },
   "common.unavailable": {
     "en": "Unavailable",
-    "kind": "error",
     "was": [
       "apps/desktop/src/i18n.ts#messages.unavailable"
     ]
@@ -1555,7 +1092,6 @@
   },
   "common.warning": {
     "en": "Warning",
-    "kind": "progress",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.warning"
     ]
@@ -1605,7 +1141,7 @@
     ]
   },
   "composer.compacting-context": {
-    "en": "Compacting context",
+    "en": "Compacting the conversation…",
     "kind": "progress",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.compactingContext"
@@ -1625,14 +1161,12 @@
   },
   "composer.enter-to-send": {
     "en": "Enter to send · Shift+Enter for newline",
-    "kind": "notice",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.enterToSend"
     ]
   },
   "composer.enter-to-steer": {
     "en": "Enter to steer: Jouzu reads it at its next step",
-    "kind": "notice",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.enterToSteer"
     ]
@@ -1689,14 +1223,12 @@
   },
   "composer.message-placeholder": {
     "en": "Message Jouzu…",
-    "kind": "progress",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.messagePlaceholder"
     ]
   },
   "composer.not-sent": {
     "en": "Not sent",
-    "kind": "notice",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.notSent"
     ]
@@ -1747,17 +1279,26 @@
     ]
   },
   "composer.send-no-model": {
-    "en": "This session has no model. Your message is still here.",
-    "kind": "notice",
+    "en": "This session has no model.",
+    "kind": "error",
+    "codes": [
+      "request:no-model"
+    ],
+    "action": "model.select-model",
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.sendNoModel"
+      "apps/desktop/src/chat-text.ts#chatTexts.sendNoModel",
+      "apps/desktop/src/chat-text.ts#chatTexts.codeNoModel",
+      "apps/desktop/host/src/session.rs:4608",
+      "apps/desktop/host/src/session.rs:6018"
     ]
   },
   "composer.send-opening": {
-    "en": "The session is still opening. Your message is still here.",
+    "en": "The session is still opening.",
     "kind": "notice",
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.sendOpening"
+      "apps/desktop/src/chat-text.ts#chatTexts.sendOpening",
+      "apps/desktop/src/chat-text.ts#chatTexts.waitForLoading",
+      "apps/desktop/host/src/session.rs:4835"
     ]
   },
   "composer.sending": {
@@ -1780,7 +1321,7 @@
     ]
   },
   "composer.stop-failed": {
-    "en": "Stop did not take effect.",
+    "en": "The reply was not stopped.",
     "kind": "error",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.stopFailed"
@@ -1818,15 +1359,8 @@
       "apps/desktop/src/chat-text.ts#chatTexts.branchFailed"
     ]
   },
-  "conversation.browser-did-not-allow-copying": {
-    "en": "The browser did not allow copying",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/secure-context.ts:33"
-    ]
-  },
   "conversation.component-action-failed": {
-    "en": "This component action did not complete.",
+    "en": "This action did not complete.",
     "kind": "error",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.componentActionFailed"
@@ -1845,7 +1379,7 @@
     ]
   },
   "conversation.conversation-turns": {
-    "en": "Conversation turns",
+    "en": "Messages",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.conversationTurns"
     ]
@@ -1857,10 +1391,12 @@
     ]
   },
   "conversation.copy-failed": {
-    "en": "Copy failed",
+    "en": "Copy failed.",
     "kind": "error",
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.copyFailed"
+      "apps/desktop/src/chat-text.ts#chatTexts.copyFailed",
+      "apps/desktop/src/secure-context.ts:33",
+      "apps/desktop/src/chat-text.ts#chatTexts.copyIdFailed"
     ]
   },
   "conversation.copy-response": {
@@ -1876,7 +1412,7 @@
     ]
   },
   "conversation.jump-to-turn": {
-    "en": "Jump to turn {n}: {prompt}",
+    "en": "Jump to message {n}: {prompt}",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.jumpToTurn"
     ]
@@ -1888,10 +1424,12 @@
     ]
   },
   "conversation.link-not-external": {
-    "en": "This link cannot be opened externally.",
+    "en": "This link cannot be opened outside Jouzu.",
     "kind": "error",
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.linkNotExternal"
+      "apps/desktop/src/chat-text.ts#chatTexts.linkNotExternal",
+      "apps/desktop/src-tauri/src/main.rs:101",
+      "apps/desktop/src-tauri/src/main.rs:95"
     ]
   },
   "conversation.load-earlier": {
@@ -1908,10 +1446,11 @@
     ]
   },
   "conversation.open-link-failed": {
-    "en": "Could not open link.",
+    "en": "The link could not be opened.",
     "kind": "error",
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.openLinkFailed"
+      "apps/desktop/src/chat-text.ts#chatTexts.openLinkFailed",
+      "apps/desktop/src-tauri/src/main.rs:91"
     ]
   },
   "conversation.reasoning": {
@@ -1922,39 +1461,39 @@
     ]
   },
   "conversation.report-failed": {
-    "en": "Could not create the report.",
+    "en": "The report was not created.",
     "kind": "error",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.reportFailed"
     ]
   },
   "conversation.retrying-model": {
-    "en": "Model request failed, retrying",
-    "kind": "error",
+    "en": "The model did not answer. Trying again…",
+    "kind": "progress",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.retryingModel"
     ]
   },
   "conversation.turn": {
-    "en": "Turn",
+    "en": "Message",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.turn"
     ]
   },
   "conversation.turn-actions": {
-    "en": "Turn actions",
+    "en": "Message actions",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.turnActions"
     ]
   },
   "conversation.turn-n": {
-    "en": "Turn {n}",
+    "en": "Message {n}",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.turnN"
     ]
   },
   "conversation.turn-summary": {
-    "en": "Turn summary",
+    "en": "Summary",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.turnSummary"
     ]
@@ -1967,31 +1506,24 @@
       "apps/desktop/src/chat-conversation.tsx:274"
     ]
   },
-  "conversation.wait-for-loading": {
-    "en": "Wait for the session to finish loading",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.waitForLoading"
-    ]
-  },
   "conversation.waiting-model": {
-    "en": "Waiting for model",
+    "en": "Waiting for the model",
     "kind": "progress",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.waitingModel"
     ]
   },
   "conversation.work-on-hint": {
-    "en": "Ask Jouzu to explore your workspace, explain code, or make a change.",
+    "en": "Ask Jouzu to explore this folder, explain code, or make a change.",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.workOnHint"
     ]
   },
   "conversation.work-on-title": {
     "en": "What would you like to work on?",
-    "kind": "question",
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.workOnTitle"
+      "apps/desktop/src/chat-text.ts#chatTexts.workOnTitle",
+      "apps/desktop/src/chat-text.ts#chatTexts.heroTitle"
     ]
   },
   "conversation.working": {
@@ -2020,48 +1552,6 @@
       "apps/desktop/src/i18n.ts#messages.addEntry"
     ]
   },
-  "environment.cannot-create-settings-directory": {
-    "en": "Cannot create settings directory",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/environment.rs:149"
-    ]
-  },
-  "environment.cannot-encode-environment-settings": {
-    "en": "Cannot encode environment settings",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/environment.rs:150"
-    ]
-  },
-  "environment.cannot-prepare-settings-file": {
-    "en": "Cannot prepare settings file",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/environment.rs:154"
-    ]
-  },
-  "environment.cannot-read-environment-settings": {
-    "en": "Cannot read environment settings",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/environment.rs:127"
-    ]
-  },
-  "environment.cannot-replace-environment-settings": {
-    "en": "Cannot replace environment settings",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/environment.rs:158"
-    ]
-  },
-  "environment.cannot-save-environment-settings": {
-    "en": "Cannot save environment settings",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/environment.rs:156"
-    ]
-  },
   "environment.delete-entry": {
     "en": "Remove entry",
     "was": [
@@ -2069,7 +1559,7 @@
     ]
   },
   "environment.duplicate-variable-name": {
-    "en": "Duplicate variable name",
+    "en": "Two variables have the same name.",
     "kind": "error",
     "was": [
       "apps/desktop/host/src/environment.rs:34"
@@ -2094,35 +1584,21 @@
     ]
   },
   "environment.environment-data-too-large": {
-    "en": "Environment data too large",
+    "en": "The variables are too large to save.",
     "kind": "error",
     "was": [
       "apps/desktop/host/src/environment.rs:76"
     ]
   },
   "environment.invalid-environment-entry": {
-    "en": "Invalid environment entry",
+    "en": "A variable name or value is not valid.",
     "kind": "error",
     "was": [
       "apps/desktop/host/src/environment.rs:25"
     ]
   },
-  "environment.invalid-environment-settings": {
-    "en": "Invalid environment settings",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/environment.rs:130"
-    ]
-  },
-  "environment.secure-environment-storage-not-available": {
-    "en": "Secure environment storage is not available on this platform",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/environment.rs:116"
-    ]
-  },
   "environment.variable-managed-by-jouzu-desktop": {
-    "en": "This variable is managed by Jouzu Desktop",
+    "en": "Jouzu Desktop sets this variable, so it cannot be changed here.",
     "kind": "notice",
     "was": [
       "apps/desktop/host/src/environment.rs:31"
@@ -2140,24 +1616,10 @@
       "apps/desktop/src/i18n.ts#messages.variableValue"
     ]
   },
-  "environment.windows-credential-protection-failed": {
-    "en": "Windows credential protection failed",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/environment.rs:106"
-    ]
-  },
   "file.copy-path": {
     "en": "Copy path",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.copyPath"
-    ]
-  },
-  "file.could-not-reveal": {
-    "en": "Could not reveal",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/file-actions.ts:18"
     ]
   },
   "file.edited-files": {
@@ -2167,30 +1629,37 @@
     ]
   },
   "file.file-cannot-read": {
-    "en": "That file cannot be read.",
+    "en": "This file could not be read.",
     "kind": "error",
     "was": [
-      "apps/desktop/host/src/files.rs:75"
-    ]
-  },
-  "file.file-not-available": {
-    "en": "That file is not available.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/files.rs:72",
-      "apps/desktop/host/src/files.rs:73",
-      "apps/desktop/host/src/files.rs:77"
+      "apps/desktop/host/src/files.rs:75",
+      "apps/desktop/src-tauri/src/artifacts.rs:167",
+      "apps/desktop/src-tauri/src/artifacts.rs:171",
+      "apps/desktop/src-tauri/src/attachments.rs:182"
     ]
   },
   "file.file-not-found": {
-    "en": "File not found",
+    "en": "This file was not found.",
     "kind": "error",
     "codes": [
       "input:reveal-not-found"
     ],
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.fileNotFound",
-      "apps/desktop/src/file-actions.ts:15"
+      "apps/desktop/src/file-actions.ts:15",
+      "apps/desktop/host/src/files.rs:72",
+      "apps/desktop/host/src/files.rs:73",
+      "apps/desktop/host/src/files.rs:77",
+      "apps/desktop/host/src/artifacts.rs:117",
+      "apps/desktop/src-tauri/src/artifacts.rs:120",
+      "apps/desktop/host/src/artifacts.rs:124",
+      "apps/desktop/host/src/artifacts.rs:147",
+      "apps/desktop/src-tauri/src/artifacts.rs:127",
+      "apps/desktop/src-tauri/src/artifacts.rs:239",
+      "apps/desktop/src-tauri/src/artifacts.rs:160",
+      "apps/desktop/src-tauri/src/attachments.rs:311",
+      "apps/desktop/src-tauri/src/attachments.rs:158",
+      "apps/desktop/src-tauri/src/attachments.rs:173"
     ]
   },
   "file.files": {
@@ -2200,10 +1669,14 @@
     ]
   },
   "file.folder-could-not-read": {
-    "en": "The folder could not be read.",
+    "en": "This folder could not be read.",
     "kind": "error",
+    "action": "common.retry",
     "was": [
-      "apps/desktop/host/src/files.rs:97"
+      "apps/desktop/host/src/files.rs:97",
+      "apps/desktop/src-tauri/src/attachments.rs:231",
+      "apps/desktop/src-tauri/src/attachments.rs:56",
+      "apps/desktop/src/chat-text.ts#chatTexts.listFolderFailed"
     ]
   },
   "file.folder-empty": {
@@ -2214,20 +1687,22 @@
     ]
   },
   "file.folder-not-available": {
-    "en": "That folder is not available.",
+    "en": "This folder is not available.",
     "kind": "error",
     "was": [
       "apps/desktop/host/src/files.rs:17",
       "apps/desktop/host/src/files.rs:19",
       "apps/desktop/host/src/files.rs:92",
-      "apps/desktop/host/src/files.rs:94"
-    ]
-  },
-  "file.list-folder-failed": {
-    "en": "Could not list this folder.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.listFolderFailed"
+      "apps/desktop/host/src/files.rs:94",
+      "apps/desktop/src-tauri/src/artifacts.rs:157",
+      "apps/desktop/src-tauri/src/attachments.rs:155",
+      "apps/desktop/src-tauri/src/attachments.rs:52",
+      "apps/desktop/src-tauri/src/attachments.rs:55",
+      "apps/desktop/src-tauri/src/attachments.rs:229",
+      "apps/desktop/src-tauri/src/attachments.rs:265",
+      "apps/desktop/src/chat-text.ts#chatTexts.workspaceFolderUnavailable",
+      "apps/desktop/src/chat-text.ts#chatTexts.workspaceUnavailable",
+      "apps/desktop/src-tauri/src/runtime.rs:73"
     ]
   },
   "file.no-branch-file": {
@@ -2238,24 +1713,23 @@
     ]
   },
   "file.not-afile": {
-    "en": "Not a file",
-    "kind": "notice",
+    "en": "This is not a file.",
+    "kind": "error",
     "codes": [
       "input:reveal-not-a-file"
     ],
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.notAFile"
-    ]
-  },
-  "file.not-file": {
-    "en": "Not a file",
-    "was": [
-      "apps/desktop/src/file-actions.ts:16"
+      "apps/desktop/src/chat-text.ts#chatTexts.notAFile",
+      "apps/desktop/src/file-actions.ts:16",
+      "apps/desktop/src-tauri/src/artifacts.rs:165",
+      "apps/desktop/src-tauri/src/attachments.rs:163",
+      "apps/desktop/src-tauri/src/attachments.rs:76"
     ]
   },
   "file.not-text": {
-    "en": "This file is not text. Use Reveal to open it in its own application.",
+    "en": "This file cannot be shown here.",
     "kind": "notice",
+    "action": "file.reveal",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.notText"
     ]
@@ -2268,34 +1742,30 @@
     ]
   },
   "file.open-file-failed": {
-    "en": "Could not open this file.",
+    "en": "This file could not be opened.",
     "kind": "error",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.openFileFailed"
     ]
   },
   "file.outside-workspace": {
-    "en": "Outside the workspace",
+    "en": "This file is outside the session's folder.",
     "kind": "error",
     "codes": [
       "input:reveal-outside-workspace"
     ],
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.outsideWorkspace",
-      "apps/desktop/src/file-actions.ts:17"
+      "apps/desktop/src/file-actions.ts:17",
+      "apps/desktop/src-tauri/src/artifacts.rs:162",
+      "apps/desktop/src-tauri/src/attachments.rs:160",
+      "apps/desktop/src-tauri/src/attachments.rs:71"
     ]
   },
   "file.path-copied": {
     "en": "Path copied",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.pathCopied"
-    ]
-  },
-  "file.path-relative-has-no-workspace": {
-    "en": "That path is relative and has no workspace.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src/file-actions.ts:14"
     ]
   },
   "file.preview-unsupported": {
@@ -2317,13 +1787,14 @@
     ]
   },
   "file.reveal-failed": {
-    "en": "Could not show the file in its folder.",
+    "en": "The file could not be shown in its folder.",
     "kind": "error",
     "codes": [
       "input:reveal-failed"
     ],
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.revealFailed"
+      "apps/desktop/src/chat-text.ts#chatTexts.revealFailed",
+      "apps/desktop/src/file-actions.ts:18"
     ]
   },
   "file.reveal-named": {
@@ -2333,13 +1804,14 @@
     ]
   },
   "file.reveal-not-absolute": {
-    "en": "That path is relative and has no workspace.",
-    "kind": "notice",
+    "en": "This path is not complete, so the file cannot be found.",
+    "kind": "error",
     "codes": [
       "input:reveal-not-absolute"
     ],
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.revealNotAbsolute"
+      "apps/desktop/src/chat-text.ts#chatTexts.revealNotAbsolute",
+      "apps/desktop/src/file-actions.ts:14"
     ]
   },
   "file.show-file": {
@@ -2355,10 +1827,11 @@
     ]
   },
   "file.too-large-to-show": {
-    "en": "Too large to show",
-    "kind": "error",
+    "en": "This file is too large to show here.",
+    "kind": "notice",
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.tooLargeToShow"
+      "apps/desktop/src/chat-text.ts#chatTexts.tooLargeToShow",
+      "apps/desktop/src-tauri/src/artifacts.rs:169"
     ]
   },
   "file.up-one-folder": {
@@ -2375,7 +1848,6 @@
   },
   "flow.confirm-reset": {
     "en": "Confirm reset",
-    "kind": "question",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.confirmReset"
     ]
@@ -2412,20 +1884,26 @@
     ]
   },
   "flow.flow-holding": {
-    "en": "Flow is holding the last message.",
+    "en": "Flow is holding this message.",
     "kind": "notice",
+    "codes": [
+      "request:message-held"
+    ],
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.flowHolding"
+      "apps/desktop/src/chat-text.ts#chatTexts.flowHolding",
+      "apps/desktop/src/chat-text.ts#chatTexts.codeMessageHeld",
+      "apps/desktop/host/src/session.rs:4572",
+      "apps/desktop/src/session-notices.ts:59"
     ]
   },
   "flow.flow-needs-recovery": {
-    "en": "Flow state needs recovery",
+    "en": "Flow needs to be reset",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.flowNeedsRecovery"
     ]
   },
   "flow.flow-reset-hint": {
-    "en": "Reset flow state after the current turn is idle.",
+    "en": "Resets Flow after the current reply finishes.",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.flowResetHint"
     ]
@@ -2492,287 +1970,15 @@
       "apps/desktop/src/chat-text.ts#chatTexts.turnOffFlow"
     ]
   },
-  "host.another-jouzu-host-already-running": {
-    "en": "Another jouzu-host is already running (pid {}, port {}). Stop it before starting a new one.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/host/src/lib.rs:213"
-    ]
-  },
-  "host.another-jouzu-host-already-starting": {
-    "en": "Another jouzu-host is already starting. Stop it before starting a new one.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/host/src/lib.rs:217"
-    ]
-  },
-  "host.cannot-create-host-home": {
-    "en": "Cannot create host home: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/lib.rs:130",
-      "apps/desktop/host/src/lib.rs:228"
-    ]
-  },
-  "host.cannot-lock": {
-    "en": "Cannot lock {}: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/lib.rs:144",
-      "apps/desktop/host/src/lib.rs:154",
-      "apps/desktop/host/src/lib.rs:158"
-    ]
-  },
-  "host.cannot-write-host-json": {
-    "en": "Cannot write host.json: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/lib.rs:239"
-    ]
-  },
-  "host.client-lacks-prompts-capability": {
-    "en": "Client lacks the prompts capability",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/lib.rs:1008",
-      "apps/desktop/host/src/lib.rs:1030"
-    ]
-  },
-  "host.could-not-create-agent-folder": {
-    "en": "Could not create the agent folder: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/lib.rs:1660"
-    ]
-  },
-  "host.could-not-create-tools-folder": {
-    "en": "Could not create the tools folder: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/lib.rs:1757"
-    ]
-  },
-  "host.could-not-save-setting": {
-    "en": "Could not save the setting: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/lib.rs:1665"
-    ]
-  },
-  "host.could-not-save-tools": {
-    "en": "Could not save tools: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/lib.rs:1762"
-    ]
-  },
-  "host.device-not-network-jouzu-allows": {
-    "en": "This device is not on a network Jouzu allows",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/host/src/lib.rs:2226",
-      "apps/desktop/host/src/lib.rs:2388"
-    ]
-  },
-  "host.device-not-paired": {
-    "en": "This device is not paired",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/host/src/lib.rs:1894",
-      "apps/desktop/host/src/lib.rs:2245"
-    ]
-  },
-  "host.folder-outside-allowed-workspaces": {
-    "en": "That folder is outside the allowed workspaces",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/lib.rs:509"
-    ]
-  },
-  "host.host-runs-runtime-was-given": {
-    "en": "This host runs a runtime it was given; it has no installation to change.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/host/src/lib.rs:1453"
-    ]
-  },
-  "host.invalid-token": {
-    "en": "Invalid token",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/lib.rs:1375",
-      "apps/desktop/host/src/lib.rs:1378"
-    ]
-  },
-  "host.no-such-configuration-operation-waiting": {
-    "en": "No such configuration operation is waiting or running",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/lib.rs:1166"
-    ]
-  },
-  "host.no-such-device": {
-    "en": "No such device",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/lib.rs:2358"
-    ]
-  },
-  "host.no-such-session": {
-    "en": "No such session",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/lib.rs:1346"
-    ]
-  },
-  "host.not-found": {
-    "en": "Not found",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/lib.rs:2084",
-      "apps/desktop/host/src/lib.rs:2100"
-    ]
-  },
-  "host.pairing-failed": {
-    "en": "Pairing failed",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/lib.rs:2414"
-    ]
-  },
-  "host.request-body-not-json": {
-    "en": "The request body is not JSON",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/host/src/lib.rs:1150"
-    ]
-  },
-  "host.runtime-not-ready-yet": {
-    "en": "The runtime is not ready yet",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/lib.rs:1524"
-    ]
-  },
-  "host.session-has-no-saved-file": {
-    "en": "This session has no saved file yet",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/host/src/lib.rs:913"
-    ]
-  },
-  "host.unknown-host-origin": {
-    "en": "Unknown Host or Origin",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/lib.rs:1943",
-      "apps/desktop/host/src/lib.rs:2235"
-    ]
-  },
-  "host.unknown-runtime-operation": {
-    "en": "Unknown runtime operation",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/lib.rs:1448"
-    ]
-  },
-  "host.unknown-target": {
-    "en": "Unknown target",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/lib.rs:1794"
-    ]
-  },
-  "host.unknown-timing-mark": {
-    "en": "Unknown timing mark",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/lib.rs:1404"
-    ]
-  },
-  "host.web-access-managed-only-jouzu": {
-    "en": "Web access is managed only in Jouzu Desktop",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/host/src/lib.rs:2272"
-    ]
-  },
-  "image-generation.account-cannot-use-image-generation": {
-    "en": "This account cannot use image generation.",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/extensions/jouzu-image/providers/codex.mjs:114",
-      "packaging/desktop/extensions/jouzu-image/providers/shisa.mjs:34"
-    ]
-  },
-  "image-generation.account-has-reached-image-limit": {
-    "en": "This account has reached its image limit.",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/extensions/jouzu-image/providers/codex.mjs:111"
-    ]
-  },
-  "image-generation.account-out-credit-image-generation": {
-    "en": "This account is out of credit for image generation.",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/extensions/jouzu-image/providers/shisa.mjs:31",
-      "packaging/desktop/extensions/jouzu-image/providers/shisa.mjs:33"
-    ]
-  },
-  "image-generation.account-s-plan-does-not": {
-    "en": "This account's plan does not include image generation.",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/extensions/jouzu-image/providers/shisa.mjs:30",
-      "packaging/desktop/extensions/jouzu-image/providers/shisa.mjs:72"
-    ]
-  },
-  "image-generation.answer-contained-no-image": {
-    "en": "The answer contained no image.",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/extensions/jouzu-image/providers/runtime.mjs:42",
-      "packaging/desktop/extensions/jouzu-image/providers/shisa.mjs:91"
-    ]
-  },
   "image-generation.approve-session": {
     "en": "Approve for this session",
-    "kind": "notice",
     "was": [
       "packaging/desktop/extensions/jouzu-image/index.js:250",
       "packaging/desktop/extensions/jouzu-image/index.js:252"
     ]
   },
-  "image-generation.artifact-has-no-data": {
-    "en": "The artifact has no data.",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/extensions/jouzu-image/artifacts.mjs:49"
-    ]
-  },
-  "image-generation.artifact-larger-than-64-mb": {
-    "en": "The artifact is larger than the 64 MB limit.",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/extensions/jouzu-image/artifacts.mjs:50"
-    ]
-  },
-  "image-generation.ask-1-image-per-call": {
-    "en": "Ask for 1 to ${image.maxImages} image${image.maxImages === 1 ? \"\" : \"s\"} per call (Settings → Tools).",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/extensions/jouzu-image/index.js:106"
-    ]
-  },
-  "image-generation.choose-image-provider": {
-    "en": "Choose a provider",
-    "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.chooseImageProvider"
-    ]
-  },
   "image-generation.generate-image": {
-    "en": "Generate Image",
+    "en": "Generate image",
     "was": [
       "packaging/desktop/extensions/jouzu-image/index.js:258"
     ]
@@ -2791,10 +1997,12 @@
     ]
   },
   "image-generation.generation-failed": {
-    "en": "The generation failed.",
+    "en": "Image generation failed.",
     "kind": "error",
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.generationFailed"
+      "apps/desktop/src/chat-text.ts#chatTexts.generationFailed",
+      "packaging/desktop/extensions/jouzu-image/providers/runtime.mjs:38",
+      "packaging/desktop/extensions/jouzu-image/providers/runtime.mjs:40"
     ]
   },
   "image-generation.image-check-again": {
@@ -2803,40 +2011,10 @@
       "apps/desktop/src/chat-text.ts#chatTexts.imageCheckAgain"
     ]
   },
-  "image-generation.image-checking": {
-    "en": "Checking image providers…",
-    "kind": "progress",
-    "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.imageChecking"
-    ]
-  },
   "image-generation.image-generation": {
     "en": "Image generation",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.imageGeneration"
-    ]
-  },
-  "image-generation.image-generation-busy-try-again": {
-    "en": "Image generation is busy. Try again in a moment.",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/extensions/jouzu-image/providers/codex.mjs:115",
-      "packaging/desktop/extensions/jouzu-image/providers/shisa.mjs:37"
-    ]
-  },
-  "image-generation.image-generation-failed": {
-    "en": "Image generation failed.",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/extensions/jouzu-image/providers/runtime.mjs:38",
-      "packaging/desktop/extensions/jouzu-image/providers/runtime.mjs:40"
-    ]
-  },
-  "image-generation.image-generation-failed-http": {
-    "en": "Image generation failed (HTTP ${response.status}).",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/extensions/jouzu-image/providers/shisa.mjs:38"
     ]
   },
   "image-generation.image-generation-hint": {
@@ -2845,93 +2023,11 @@
       "apps/desktop/src/chat-text.ts#chatTexts.imageGenerationHint"
     ]
   },
-  "image-generation.image-generation-off-settings-tools": {
-    "en": "Image generation is off in Settings → Tools.",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/extensions/jouzu-image/index.js:88"
-    ]
-  },
-  "image-generation.image-model": {
-    "en": "Model",
-    "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.imageModel"
-    ]
-  },
-  "image-generation.image-model-list-empty": {
-    "en": "The image model list is empty.",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/extensions/jouzu-image/providers/shisa.mjs:72"
-    ]
-  },
   "image-generation.image-none-usable": {
-    "en": "None of the added image providers can make images now.",
+    "en": "None of the added providers can make images right now.",
     "kind": "notice",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.imageNoneUsable"
-    ]
-  },
-  "image-generation.image-provider": {
-    "en": "Provider",
-    "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.imageProvider"
-    ]
-  },
-  "image-generation.image-providers-are-not-known": {
-    "en": "Image providers are not known yet.",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/extensions/jouzu-image/index.js:90"
-    ]
-  },
-  "image-generation.image-request-was-blocked-by": {
-    "en": "The image request was blocked by the provider's safety checks.",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/extensions/jouzu-image/providers/codex.mjs:112"
-    ]
-  },
-  "image-generation.image-service-answered-too-much": {
-    "en": "The image service answered with too much data.",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/extensions/jouzu-image/providers/codex.mjs:49"
-    ]
-  },
-  "image-generation.image-service-could-not-reached": {
-    "en": "The image service could not be reached.",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/extensions/jouzu-image/providers/codex.mjs:93"
-    ]
-  },
-  "image-generation.image-service-did-not-answer": {
-    "en": "The image service did not answer as expected (HTTP ${response.status}).",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/extensions/jouzu-image/providers/codex.mjs:117"
-    ]
-  },
-  "image-generation.image-service-gave-answer-could": {
-    "en": "The image service gave an answer that could not be read.",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/extensions/jouzu-image/providers/codex.mjs:101"
-    ]
-  },
-  "image-generation.image-service-rejected-request": {
-    "en": "The image service rejected the request.",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/extensions/jouzu-image/providers/codex.mjs:116"
-    ]
-  },
-  "image-generation.image-service-returned-no-image": {
-    "en": "The image service returned no image.",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/extensions/jouzu-image/providers/codex.mjs:104"
     ]
   },
   "image-generation.image-size": {
@@ -2941,13 +2037,16 @@
     ]
   },
   "image-generation.image-why-busy": {
-    "en": "Busy right now. Try again in a moment.",
+    "en": "Busy right now.",
     "kind": "error",
     "codes": [
       "image-provider:busy"
     ],
+    "action": "image-generation.image-check-again",
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.imageWhyBusy"
+      "apps/desktop/src/chat-text.ts#chatTexts.imageWhyBusy",
+      "packaging/desktop/extensions/jouzu-image/providers/codex.mjs:115",
+      "packaging/desktop/extensions/jouzu-image/providers/shisa.mjs:37"
     ]
   },
   "image-generation.image-why-no-credit": {
@@ -2957,7 +2056,10 @@
       "image-provider:no-credit"
     ],
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.imageWhyNoCredit"
+      "apps/desktop/src/chat-text.ts#chatTexts.imageWhyNoCredit",
+      "packaging/desktop/extensions/jouzu-image/providers/shisa.mjs:31",
+      "packaging/desktop/extensions/jouzu-image/providers/shisa.mjs:33",
+      "packaging/desktop/extensions/jouzu-image/providers/codex.mjs:111"
     ]
   },
   "image-generation.image-why-not-allowed": {
@@ -2967,11 +2069,16 @@
       "image-provider:not-allowed"
     ],
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.imageWhyNotAllowed"
+      "apps/desktop/src/chat-text.ts#chatTexts.imageWhyNotAllowed",
+      "packaging/desktop/extensions/jouzu-image/providers/codex.mjs:114",
+      "packaging/desktop/extensions/jouzu-image/providers/shisa.mjs:34",
+      "packaging/desktop/extensions/jouzu-image/providers/shisa.mjs:30",
+      "packaging/desktop/extensions/jouzu-image/providers/shisa.mjs:72",
+      "packaging/desktop/extensions/jouzu-image/providers/codex.mjs:110"
     ]
   },
   "image-generation.image-why-other": {
-    "en": "Cannot make images now.",
+    "en": "Cannot make images right now.",
     "kind": "error",
     "codes": [
       "image-provider:*"
@@ -2980,24 +2087,18 @@
       "apps/desktop/src/chat-text.ts#chatTexts.imageWhyOther"
     ]
   },
-  "image-generation.image-why-sign-in-refused": {
-    "en": "The sign-in was refused. Sign in again.",
-    "kind": "error",
-    "codes": [
-      "image-provider:sign-in-refused"
-    ],
-    "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.imageWhySignInRefused"
-    ]
-  },
   "image-generation.image-why-unreachable": {
-    "en": "Could not be reached.",
+    "en": "Not reachable right now.",
     "kind": "error",
     "codes": [
       "image-provider:unreachable"
     ],
+    "action": "image-generation.image-check-again",
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.imageWhyUnreachable"
+      "apps/desktop/src/chat-text.ts#chatTexts.imageWhyUnreachable",
+      "packaging/desktop/extensions/jouzu-image/providers/shisa.mjs:62",
+      "packaging/desktop/extensions/jouzu-image/providers/shisa.mjs:84",
+      "packaging/desktop/extensions/jouzu-image/providers/codex.mjs:93"
     ]
   },
   "image-generation.images-per-call": {
@@ -3006,40 +2107,12 @@
       "apps/desktop/src/chat-text.ts#chatTexts.imagesPerCall"
     ]
   },
-  "image-generation.model-image-size-was-rejected": {
-    "en": "The model or image size was rejected.",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/extensions/jouzu-image/providers/shisa.mjs:35"
-    ]
-  },
-  "image-generation.no-image-models-are-offered": {
-    "en": "No image models are offered.",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/extensions/jouzu-image/providers/runtime.mjs:28",
-      "packaging/desktop/extensions/jouzu-image/report.mjs:157"
-    ]
-  },
   "image-generation.no-image-provider": {
-    "en": "No image provider added. Image generation uses one added under Model providers.",
+    "en": "No provider can make images yet.",
     "kind": "notice",
+    "action": "image-generation.open-model-providers",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.noImageProvider"
-    ]
-  },
-  "image-generation.no-image-provider-chosen-settings": {
-    "en": "No image provider is chosen in Settings → Tools.",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/extensions/jouzu-image/index.js:93"
-    ]
-  },
-  "image-generation.no-response-tool-call-was": {
-    "en": "No response; the tool call was declined.",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/extensions/jouzu-image/index.js:253"
     ]
   },
   "image-generation.open-model-providers": {
@@ -3048,91 +2121,12 @@
       "apps/desktop/src/chat-text.ts#chatTexts.openModelProviders"
     ]
   },
-  "image-generation.plan-does-not-include-image": {
-    "en": "This plan does not include image generation.",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/extensions/jouzu-image/providers/codex.mjs:110"
-    ]
-  },
-  "image-generation.prompt-too-large": {
-    "en": "The prompt is too large.",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/extensions/jouzu-image/providers/shisa.mjs:36"
-    ]
-  },
   "image-generation.providers-unavailable": {
-    "en": "Provider details are unavailable: the runtime started without reporting them.",
+    "en": "Provider details are not available.",
     "kind": "error",
+    "action": "image-generation.image-check-again",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.providersUnavailable"
-    ]
-  },
-  "image-generation.review-tool-call-n": {
-    "en": "Review tool call\\n${text}",
-    "was": [
-      "packaging/desktop/extensions/jouzu-image/index.js:250"
-    ]
-  },
-  "image-generation.runtime-did-not-set-pi": {
-    "en": "The runtime did not set PI_CODING_AGENT_DIR.",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/extensions/jouzu-image/index.js:45"
-    ]
-  },
-  "image-generation.saved-sign-key-not-accepted": {
-    "en": "The saved sign-in or key is not accepted. Sign in again or replace it.",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/extensions/jouzu-image/report.mjs:146"
-    ]
-  },
-  "image-generation.service-could-not-reached": {
-    "en": "The service could not be reached.",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/extensions/jouzu-image/providers/shisa.mjs:62",
-      "packaging/desktop/extensions/jouzu-image/providers/shisa.mjs:84"
-    ]
-  },
-  "image-generation.sign-again-generate-images": {
-    "en": "Sign in again to generate images.",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/extensions/jouzu-image/providers/codex.mjs:113",
-      "packaging/desktop/extensions/jouzu-image/providers/codex.mjs:69",
-      "packaging/desktop/extensions/jouzu-image/providers/codex.mjs:74",
-      "packaging/desktop/extensions/jouzu-image/providers/shisa.mjs:32"
-    ]
-  },
-  "image-generation.sign-carries-no-chatgpt-account": {
-    "en": "The sign-in carries no ChatGPT account.",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/extensions/jouzu-image/providers/codex.mjs:69"
-    ]
-  },
-  "image-generation.there-no-image-model": {
-    "en": "There is no image model ${model}.",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/extensions/jouzu-image/providers/runtime.mjs:33"
-    ]
-  },
-  "image-generation.unsupported-artifact-type": {
-    "en": "Unsupported artifact type: ${mimeType}",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/extensions/jouzu-image/artifacts.mjs:12"
-    ]
-  },
-  "image-generation.user-declined-tool-call": {
-    "en": "The user declined this tool call.",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/extensions/jouzu-image/index.js:253"
     ]
   },
   "image-view.image-viewer": {
@@ -3149,7 +2143,6 @@
   },
   "image-view.no-image-source": {
     "en": "No image source",
-    "kind": "notice",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.noImageSource"
     ]
@@ -3184,337 +2177,30 @@
       "apps/desktop/src/chat-text.ts#chatTexts.zoomOut"
     ]
   },
-  "install.cannot-run-desktop-helper": {
-    "en": "Cannot run a desktop helper",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/installation/tools.rs:71"
-    ]
-  },
-  "install.could-not-clear-previous-attempt": {
-    "en": "Could not clear the previous attempt: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/installation/runtime.rs:435"
-    ]
-  },
-  "install.could-not-create-extension": {
-    "en": "Could not create the {name} extension: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/installation/extensions.rs:43"
-    ]
-  },
-  "install.could-not-download": {
-    "en": "Could not download {url}: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/installation/runtime.rs:49",
-      "apps/desktop/host/src/installation/runtime.rs:73"
-    ]
-  },
-  "install.could-not-install-node": {
-    "en": "Could not install Node: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/installation/runtime.rs:205"
-    ]
-  },
-  "install.could-not-lay-out-runtime": {
-    "en": "Could not lay out the runtime packages: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/installation/runtime.rs:340"
-    ]
-  },
-  "install.could-not-prepare-package-installer": {
-    "en": "Could not prepare the package installer environment: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/installation/runtime.rs:224"
-    ]
-  },
-  "install.could-not-read": {
-    "en": "Could not read {url}: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/installation/runtime.rs:57",
-      "apps/desktop/host/src/installation/runtime.rs:86"
-    ]
-  },
-  "install.could-not-remove-installed-packages": {
-    "en": "Could not remove the installed packages: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/installation/mod.rs:148"
-    ]
-  },
-  "install.could-not-replace-old-node": {
-    "en": "Could not replace the old Node runtime: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/installation/runtime.rs:180"
-    ]
-  },
-  "install.could-not-start-download": {
-    "en": "Could not start the download: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/installation/runtime.rs:45",
-      "apps/desktop/host/src/installation/runtime.rs:69"
-    ]
-  },
-  "install.could-not-start-extractor": {
-    "en": "Could not start the extractor: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/installation/runtime.rs:156"
-    ]
-  },
-  "install.could-not-start-package-installation": {
-    "en": "Could not start the package installation.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/installation/runtime.rs:274"
-    ]
-  },
-  "install.could-not-update-runtime-s": {
-    "en": "Could not update the runtime's entry script: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/installation/runtime.rs:468"
-    ]
-  },
-  "install.could-not-write-extension": {
-    "en": "Could not write the {name} extension: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/installation/extensions.rs:46"
-    ]
-  },
-  "install.download-failed-http": {
-    "en": "Download failed with HTTP {} for {url}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/installation/runtime.rs:51",
-      "apps/desktop/host/src/installation/runtime.rs:75"
-    ]
-  },
-  "install.downloaded-archive-could-not-extracted": {
-    "en": "The downloaded archive could not be extracted.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/installation/runtime.rs:158"
-    ]
-  },
   "install.git-bash-installation-failed": {
-    "en": "Git Bash installation failed",
+    "en": "Git Bash could not be installed.",
     "kind": "error",
+    "action": "common.retry",
     "was": [
-      "apps/desktop/host/src/installation/tools.rs:107"
-    ]
-  },
-  "install.git-bash-needs-file-path": {
-    "en": "Git Bash needs a file path",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/host/src/installation/room.rs:65"
-    ]
-  },
-  "install.installation-finished-but-not-usable": {
-    "en": "The installation finished but is not usable ({version}, {found:?}).",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/installation/mod.rs:463"
-    ]
-  },
-  "install.installation-folder-s-path-too": {
-    "en": "The installation folder's path is too long: {what} of {needed} characters there, and Windows allows {limit}. Use an installation folder with a shorter path. Folder: {}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/installation/room.rs:72"
-    ]
-  },
-  "install.installation-stopped-unexpectedly": {
-    "en": "The installation stopped unexpectedly.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/host/src/installation/mod.rs:452"
-    ]
-  },
-  "install.installed-package-has-no-version": {
-    "en": "The installed package has no version.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/host/src/installation/runtime.rs:356"
-    ]
-  },
-  "install.installed-package-metadata-invalid": {
-    "en": "The installed package metadata is invalid.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/installation/runtime.rs:351"
-    ]
-  },
-  "install.installed-package-missing-metadata": {
-    "en": "The installed package is missing its metadata.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/installation/runtime.rs:350"
-    ]
-  },
-  "install.installed-runtime-cannot-read-configuration": {
-    "en": "The installed runtime cannot read its configuration: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/installation/runtime.rs:422"
-    ]
-  },
-  "install.installed-runtime-did-not-answer": {
-    "en": "The installed runtime did not answer the setup service.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/installation/runtime.rs:406",
-      "apps/desktop/host/src/installation/runtime.rs:417"
-    ]
-  },
-  "install.installed-runtime-did-not-start": {
-    "en": "The installed runtime did not start.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/installation/runtime.rs:373",
-      "apps/desktop/host/src/installation/runtime.rs:378"
-    ]
-  },
-  "install.installed-runtime-did-not-start-2": {
-    "en": "The installed runtime did not start: {detail}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/installation/runtime.rs:380"
+      "apps/desktop/host/src/installation/tools.rs:107",
+      "packaging/desktop/git-environment.ps1:143",
+      "packaging/desktop/git-environment.ps1:145",
+      "packaging/desktop/git-environment.ps1:160",
+      "packaging/desktop/git-environment.ps1:162",
+      "packaging/desktop/extract-portable-git.ps1:39",
+      "packaging/desktop/git-environment.ps1:149"
     ]
   },
   "install.jouzu-running-terminal-close-then": {
-    "en": "Jouzu is running in a terminal. Close it, then try again.",
-    "kind": "notice",
+    "en": "Jouzu is running in a terminal. Close it to continue.",
+    "kind": "error",
+    "action": "common.retry",
     "was": [
       "apps/desktop/host/src/installation/mod.rs:167"
     ]
   },
-  "install.jouzu-s-runtime-not-installed": {
-    "en": "Jouzu's runtime is not installed yet.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/installation/mod.rs:595"
-    ]
-  },
-  "install.node-archive-did-not-contain": {
-    "en": "The Node archive did not contain a runtime folder.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/installation/runtime.rs:203"
-    ]
-  },
-  "install.node-checksum-file-does-not": {
-    "en": "The Node checksum file does not list this build.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/host/src/installation/runtime.rs:185"
-    ]
-  },
-  "install.node-checksum-file-not-text": {
-    "en": "The Node checksum file is not text.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/host/src/installation/runtime.rs:184"
-    ]
-  },
-  "install.node-download-does-not-match": {
-    "en": "The Node download does not match its published checksum.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/host/src/installation/runtime.rs:188"
-    ]
-  },
-  "install.node-executable-has-no-directory": {
-    "en": "The Node executable has no directory.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/host/src/installation/runtime.rs:215"
-    ]
-  },
-  "install.node-package-does-not-carry": {
-    "en": "The Node package does not carry npm.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/host/src/installation/runtime.rs:252"
-    ]
-  },
-  "install.runtime-packages-could-not-installed": {
-    "en": "The runtime packages could not be installed (npm: {}).",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/installation/runtime.rs:303"
-    ]
-  },
-  "install.runtime-packages-could-not-installed-2": {
-    "en": "The runtime packages could not be installed: {line}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/installation/runtime.rs:312"
-    ]
-  },
-  "install.runtime-packages-could-not-installed-3": {
-    "en": "The runtime packages could not be installed.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/installation/runtime.rs:313"
-    ]
-  },
-  "install.runtime-update-left-version-expected": {
-    "en": "The runtime update left version {updated}; expected {JOUZU_VERSION}.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/host/src/installation/runtime.rs:498"
-    ]
-  },
-  "install.setup-service-answered-unknown-form": {
-    "en": "The setup service answered in an unknown form.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/installation/runtime.rs:420"
-    ]
-  },
-  "install.setup-service-did-not-accept": {
-    "en": "The setup service did not accept its request.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/installation/runtime.rs:410",
-      "apps/desktop/host/src/installation/runtime.rs:412"
-    ]
-  },
-  "install.setup-service-did-not-answer": {
-    "en": "The setup service did not answer.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/installation/runtime.rs:415"
-    ]
-  },
-  "install.windows-directory-unavailable": {
-    "en": "Windows directory unavailable",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/installation/tools.rs:55"
-    ]
-  },
-  "install.windows-terminal-installation-failed": {
-    "en": "Windows Terminal installation failed",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/installation/tools.rs:113"
-    ]
-  },
   "installer.jouzu-close-failed": {
-    "en": "Cannot safely close Jouzu. No installation files will be changed.$\\r$\\nTechnical details:$\\r$\\n$1",
+    "en": "Jouzu could not be closed safely, so nothing was changed.$\\r$\\nDetails:$\\r$\\n$1",
     "kind": "error",
     "was": [
       "packaging/desktop/desktop-installer-hooks.nsh#jouzuCloseFailed"
@@ -3528,8 +2214,8 @@
     ]
   },
   "installer.jouzu-delete-data": {
-    "en": "Permanently delete saved sign-ins/API keys, settings, conversations, sessions, and recent-folder history?$\\r$\\n$\\r$\\nLocation: $JouzuRoot\\data (and recent.json).$\\r$\\nThis cannot be undone. Back up anything you need first.$\\r$\\n$\\r$\\nProject files and remote accounts are NOT deleted. Separate npm CLI data and custom JOUZU_HOME locations are NOT deleted.",
-    "kind": "error",
+    "en": "Permanently delete saved sign-ins and keys, settings, conversations, sessions and recent folders?$\\r$\\n$\\r$\\nLocation: $JouzuRoot\\data (and recent.json).$\\r$\\nThis cannot be undone. Back up anything you need first.$\\r$\\n$\\r$\\nProject files, remote accounts and Jouzu data kept in other locations are not deleted.",
+    "kind": "question",
     "was": [
       "packaging/desktop/desktop-installer-hooks.nsh#jouzuDeleteData"
     ]
@@ -3562,7 +2248,6 @@
   },
   "language.artifact-language": {
     "en": "Language for comments, docs, commits and reviews",
-    "kind": "notice",
     "was": [
       "apps/desktop/src/i18n.ts#messages.artifactLanguage"
     ]
@@ -3599,7 +2284,7 @@
     ]
   },
   "language.language-file-unreadable": {
-    "en": "Jouzu's language settings file could not be read, so the defaults are in effect. Fix or remove localization.json in the Jouzu data folder to change them here.",
+    "en": "The language settings file could not be read, so the defaults are used.",
     "kind": "error",
     "was": [
       "apps/desktop/src/i18n.ts#messages.languageFileUnreadable"
@@ -3638,7 +2323,8 @@
   "model.model": {
     "en": "Model",
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.model"
+      "apps/desktop/src/chat-text.ts#chatTexts.model",
+      "apps/desktop/src/chat-text.ts#chatTexts.imageModel"
     ]
   },
   "model.model-failed": {
@@ -3803,74 +2489,11 @@
       "apps/desktop/src/i18n.ts#messages.backConnections"
     ]
   },
-  "provider.check-auth-failed": {
-    "en": "Authentication rejected",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.checkAuthFailed"
-    ]
-  },
-  "provider.check-connection": {
-    "en": "Check",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.checkConnection"
-    ]
-  },
-  "provider.check-hint": {
-    "en": "Check requests the model list; it does not generate text or verify every model.",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.checkHint"
-    ]
-  },
-  "provider.check-missing": {
-    "en": "Credential required",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.checkMissing"
-    ]
-  },
-  "provider.check-network-failed": {
-    "en": "Network failed",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.checkNetworkFailed"
-    ]
-  },
-  "provider.check-reachable": {
-    "en": "Model endpoint reachable",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.checkReachable"
-    ]
-  },
-  "provider.check-server-failed": {
-    "en": "Service error",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.checkServerFailed"
-    ]
-  },
-  "provider.check-unsupported": {
-    "en": "Check unsupported",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.checkUnsupported"
-    ]
-  },
-  "provider.checking": {
-    "en": "Checking…",
-    "kind": "progress",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.checking"
-    ]
-  },
   "provider.choose-service": {
-    "en": "Choose a service",
+    "en": "Choose a provider",
     "was": [
-      "apps/desktop/src/i18n.ts#messages.chooseService"
-    ]
-  },
-  "provider.connection-type": {
-    "en": "Connection type",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.connectionType"
+      "apps/desktop/src/i18n.ts#messages.chooseService",
+      "apps/desktop/src/chat-text.ts#chatTexts.chooseImageProvider"
     ]
   },
   "provider.connections": {
@@ -3892,7 +2515,7 @@
     ]
   },
   "provider.custom-hint": {
-    "en": "OpenAI-compatible chat API. Text input by default; 32K context, 4K output. API key is optional for services that do not require authentication.",
+    "en": "OpenAI-compatible chat API. Text input by default; 32K context, 4K output. A key is optional for providers that do not need one.",
     "was": [
       "apps/desktop/src/i18n.ts#messages.customHint"
     ]
@@ -3951,12 +2574,6 @@
       "apps/desktop/src/i18n.ts#messages.modelId"
     ]
   },
-  "provider.preset-service": {
-    "en": "Preset service",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.presetService"
-    ]
-  },
   "provider.provider-id": {
     "en": "Provider ID",
     "was": [
@@ -3970,60 +2587,49 @@
     ]
   },
   "provider.remove-connection": {
-    "en": "Remove connection",
+    "en": "Remove provider",
     "was": [
       "apps/desktop/src/i18n.ts#messages.removeConnection"
     ]
   },
   "provider.remove-connection-confirm": {
-    "en": "Remove the connection {name} and its saved key?",
+    "en": "Remove the provider {name} and its saved key?",
     "kind": "question",
     "was": [
       "apps/desktop/src/i18n.ts#messages.removeConnectionConfirm"
     ]
   },
   "provider.remove-connection-default": {
-    "en": "This is the default model's connection. Choose another default model first.",
+    "en": "This provider serves the default model. Choose another default model first.",
     "kind": "notice",
     "was": [
       "apps/desktop/src/i18n.ts#messages.removeConnectionDefault"
     ]
   },
-  "provider.saved-not-tested": {
-    "en": "Saved · not tested",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.savedNotTested"
-    ]
-  },
   "provider.search-providers": {
-    "en": "Search services",
+    "en": "Search providers",
     "was": [
       "apps/desktop/src/i18n.ts#messages.searchProviders"
     ]
   },
   "provider.service": {
-    "en": "Service",
+    "en": "Provider",
     "was": [
-      "apps/desktop/src/i18n.ts#messages.service"
+      "apps/desktop/src/i18n.ts#messages.service",
+      "apps/desktop/src/chat-text.ts#chatTexts.imageProvider"
     ]
   },
   "repair.action": {
     "en": "Repair Jouzu",
     "was": [
-      "apps/desktop/src/recovery-text.ts#recoveryText.action"
+      "apps/desktop/src/recovery-text.ts#recoveryText.action",
+      "apps/desktop/src/recovery-text.ts#recoveryText.title"
     ]
   },
   "repair.description": {
     "en": "Close any Jouzu window first. The version this installer carries is put back and started once to check it works. Your settings, sign-ins and projects stay.",
-    "kind": "notice",
     "was": [
       "apps/desktop/src/recovery-text.ts#recoveryText.description"
-    ]
-  },
-  "repair.title": {
-    "en": "Repair Jouzu",
-    "was": [
-      "apps/desktop/src/recovery-text.ts#recoveryText.title"
     ]
   },
   "reply.no-reply": {
@@ -4034,24 +2640,18 @@
     ]
   },
   "reply.reply-auth": {
-    "en": "The provider refused the key or sign-in",
+    "en": "{provider} did not accept the key or sign-in.",
     "kind": "error",
     "codes": [
       "reply:auth"
     ],
+    "action": "common.settings",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.replyAuth"
     ]
   },
-  "reply.reply-failed": {
-    "en": "This reply stopped with an error",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.replyFailed"
-    ]
-  },
   "reply.reply-image": {
-    "en": "The model refused an image in this conversation",
+    "en": "The model did not accept an image in this conversation.",
     "kind": "error",
     "codes": [
       "reply:image"
@@ -4061,37 +2661,33 @@
     ]
   },
   "reply.reply-model-unavailable": {
-    "en": "The provider does not offer this model",
+    "en": "This model is not available.",
     "kind": "error",
     "codes": [
-      "reply:model-unavailable"
+      "reply:model-unavailable",
+      "request:model-unavailable"
     ],
+    "action": "model.select-model",
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.replyModelUnavailable"
+      "apps/desktop/src/chat-text.ts#chatTexts.replyModelUnavailable",
+      "apps/desktop/src/chat-text.ts#chatTexts.codeModelUnavailable"
     ]
   },
   "reply.reply-other": {
-    "en": "The reply stopped with an error",
+    "en": "The reply stopped because of an error.",
     "kind": "error",
     "codes": [
-      "reply:*"
-    ],
-    "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.replyOther"
-    ]
-  },
-  "reply.reply-provider-error": {
-    "en": "The provider had an error",
-    "kind": "error",
-    "codes": [
+      "reply:*",
       "reply:provider-error"
     ],
+    "action": "common.retry",
     "was": [
+      "apps/desktop/src/chat-text.ts#chatTexts.replyOther",
       "apps/desktop/src/chat-text.ts#chatTexts.replyProviderError"
     ]
   },
   "reply.reply-quota": {
-    "en": "The provider account is out of credit or quota",
+    "en": "The provider account is out of credit.",
     "kind": "error",
     "codes": [
       "reply:quota"
@@ -4101,21 +2697,23 @@
     ]
   },
   "reply.reply-rate-limit": {
-    "en": "The provider is limiting requests right now",
+    "en": "The provider is limiting requests right now.",
     "kind": "error",
     "codes": [
       "reply:rate-limit"
     ],
+    "action": "common.retry",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.replyRateLimit"
     ]
   },
   "reply.reply-unavailable": {
-    "en": "The provider did not answer",
+    "en": "The provider did not answer.",
     "kind": "error",
     "codes": [
       "reply:unavailable"
     ],
+    "action": "common.retry",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.replyUnavailable"
     ]
@@ -4150,134 +2748,91 @@
       "apps/desktop/src/i18n.ts#messages.reportTitle"
     ]
   },
-  "request.action-not-available-desktop-shell": {
-    "en": "This action is not available on the desktop shell yet.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/api/desktop-bridge.ts:17"
-    ]
-  },
   "request.action-not-available-platform": {
-    "en": "This action is not available on this platform.",
+    "en": "This action is not available here.",
     "kind": "error",
     "was": [
-      "apps/desktop/src/api/jouzu-api.ts:46"
-    ]
-  },
-  "request.action-not-available-version-jouzu": {
-    "en": "This action is not available in this version of Jouzu.",
-    "kind": "error",
-    "was": [
+      "apps/desktop/src/api/jouzu-api.ts:46",
+      "apps/desktop/src/api/desktop-bridge.ts:17",
       "apps/desktop/src/api/adapters.ts:31"
     ]
   },
-  "request.cannot-reach-jouzu-check-app": {
-    "en": "Cannot reach Jouzu. Check that the app is still running.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/runtime-errors.ts:42",
-      "apps/desktop/src/runtime-errors.ts:85"
-    ]
-  },
   "request.code-forbidden": {
-    "en": "This window is not allowed to do that. Reload the app.",
+    "en": "This window is not allowed to do that.",
     "kind": "error",
     "codes": [
       "request:forbidden",
       "request:prompt-forbidden"
     ],
+    "action": "common.reload",
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.codeForbidden"
-    ]
-  },
-  "request.code-message-held": {
-    "en": "Flow control is holding this message.",
-    "kind": "error",
-    "codes": [
-      "request:message-held"
-    ],
-    "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.codeMessageHeld"
-    ]
-  },
-  "request.code-model-unavailable": {
-    "en": "The runtime does not offer that model.",
-    "kind": "error",
-    "codes": [
-      "request:model-unavailable"
-    ],
-    "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.codeModelUnavailable"
-    ]
-  },
-  "request.code-network": {
-    "en": "Cannot reach Jouzu. Check that the app is still running.",
-    "kind": "error",
-    "codes": [
-      "request:network"
-    ],
-    "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.codeNetwork"
-    ]
-  },
-  "request.code-no-model": {
-    "en": "This session has no model.",
-    "kind": "error",
-    "codes": [
-      "request:no-model"
-    ],
-    "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.codeNoModel"
+      "apps/desktop/src/chat-text.ts#chatTexts.codeForbidden",
+      "apps/desktop/src/runtime-errors.ts:26",
+      "apps/desktop/src/runtime-errors.ts:27"
     ]
   },
   "request.code-prompt-expired": {
-    "en": "This request expired before it was answered.",
+    "en": "This question has expired.",
     "kind": "error",
     "codes": [
       "request:prompt-expired"
     ],
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.codePromptExpired"
+      "apps/desktop/src/chat-text.ts#chatTexts.codePromptExpired",
+      "apps/desktop/src/runtime-errors.ts:29",
+      "apps/desktop/host/src/session.rs:4052"
     ]
   },
   "request.code-prompt-resolved": {
-    "en": "This request was already answered.",
-    "kind": "error",
+    "en": "This question was already answered.",
+    "kind": "notice",
     "codes": [
       "request:prompt-resolved"
     ],
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.codePromptResolved"
+      "apps/desktop/src/chat-text.ts#chatTexts.codePromptResolved",
+      "apps/desktop/src/runtime-errors.ts:28",
+      "apps/desktop/host/src/session.rs:4058"
     ]
   },
   "request.code-runtime-not-ready": {
-    "en": "Jouzu's runtime is being installed. Sessions start once it is ready.",
-    "kind": "error",
+    "en": "Jouzu is not ready yet. Sessions start when it is installed.",
+    "kind": "notice",
     "codes": [
       "request:runtime-not-ready"
     ],
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.codeRuntimeNotReady"
+      "apps/desktop/src/chat-text.ts#chatTexts.codeRuntimeNotReady",
+      "apps/desktop/host/src/lib.rs:1524",
+      "apps/desktop/host/src/session.rs:2229",
+      "apps/desktop/host/src/session.rs:4776",
+      "apps/desktop/host/src/installation/mod.rs:595"
     ]
   },
   "request.code-runtime-timeout": {
-    "en": "The runtime did not respond in time.",
+    "en": "Jouzu did not answer in time.",
     "kind": "error",
     "codes": [
       "request:runtime-timeout"
     ],
+    "action": "common.retry",
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.codeRuntimeTimeout"
+      "apps/desktop/src/chat-text.ts#chatTexts.codeRuntimeTimeout",
+      "apps/desktop/src/runtime-errors.ts:23",
+      "apps/desktop/host/src/session.rs:4785",
+      "apps/desktop/host/src/session.rs:7834"
     ]
   },
   "request.code-runtime-unavailable": {
-    "en": "The runtime is not available right now.",
+    "en": "This session cannot answer right now.",
     "kind": "error",
     "codes": [
       "request:runtime-unavailable"
     ],
+    "action": "common.retry",
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.codeRuntimeUnavailable"
+      "apps/desktop/src/chat-text.ts#chatTexts.codeRuntimeUnavailable",
+      "apps/desktop/src/runtime-errors.ts:22"
     ]
   },
   "request.code-session-not-found": {
@@ -4287,22 +2842,16 @@
       "request:session-not-found"
     ],
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.codeSessionNotFound"
-    ]
-  },
-  "request.code-session-stopped": {
-    "en": "This session has stopped.",
-    "kind": "error",
-    "codes": [
-      "request:session-stopped"
-    ],
-    "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.codeSessionStopped"
+      "apps/desktop/src/chat-text.ts#chatTexts.codeSessionNotFound",
+      "apps/desktop/src/runtime-errors.ts:24",
+      "apps/desktop/host/src/lib.rs:1346",
+      "apps/desktop/host/src/sessions_repair.rs:27",
+      "apps/desktop/host/src/sessions_repair.rs:29"
     ]
   },
   "request.code-tools-unavailable": {
-    "en": "The image tool is not installed yet.",
-    "kind": "error",
+    "en": "Image generation is not ready yet.",
+    "kind": "notice",
     "codes": [
       "request:tools-unavailable"
     ],
@@ -4311,132 +2860,35 @@
     ]
   },
   "request.code-unauthorized": {
-    "en": "This window lost its connection to Jouzu. Reload the app.",
+    "en": "This window lost its connection to Jouzu.",
     "kind": "error",
     "codes": [
-      "request:unauthorized"
+      "request:unauthorized",
+      "request:network"
     ],
+    "action": "common.reload",
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.codeUnauthorized"
-    ]
-  },
-  "request.event-stream-ended": {
-    "en": "Event stream ended",
-    "was": [
-      "apps/desktop/src/api/host-client.ts:229"
-    ]
-  },
-  "request.event-stream-failed": {
-    "en": "Event stream failed (${response.status})",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/api/host-client.ts:117",
-      "apps/desktop/src/api/host-client.ts:222"
+      "apps/desktop/src/chat-text.ts#chatTexts.codeUnauthorized",
+      "apps/desktop/src/chat-text.ts#chatTexts.codeNetwork",
+      "apps/desktop/src/runtime-errors.ts:42",
+      "apps/desktop/src/runtime-errors.ts:85",
+      "apps/desktop/src/runtime-errors.ts:25"
     ]
   },
   "request.flow-request-history-full-clear": {
-    "en": "Flow request history is full. Clear it before sending again.",
-    "kind": "notice",
+    "en": "Flow's request history is full.",
+    "kind": "error",
+    "action": "common.clear-flow-history",
     "was": [
       "apps/desktop/src/runtime-errors.ts:87"
     ]
   },
-  "request.host-endpoint-missing-start-app": {
-    "en": "The host endpoint is missing; start the app through the desktop shell.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/main.tsx:28"
-    ]
-  },
-  "request.host-request-failed": {
-    "en": "Host request failed (${response.status})",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/api/host-client.ts:81"
-    ]
-  },
-  "request.jouzuapi-not-available-wrap-app": {
-    "en": "JouzuApi is not available; wrap the app in ApiProvider.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/api/context.tsx:17"
-    ]
-  },
-  "request.model-runtime-did-not-respond": {
-    "en": "The model runtime did not respond in time. Try again.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/runtime-errors.ts:23"
-    ]
-  },
-  "request.model-runtime-not-available-right": {
-    "en": "The model runtime is not available right now. Try again in a moment.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/runtime-errors.ts:22"
-    ]
-  },
-  "request.request-expired-before-was-answered": {
-    "en": "This request expired before it was answered.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/runtime-errors.ts:29"
-    ]
-  },
-  "request.request-was-already-answered": {
-    "en": "This request was already answered.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src/runtime-errors.ts:28"
-    ]
-  },
   "request.session-has-used-up-stored": {
-    "en": "This session has used up its stored message budget, so it cannot accept another message. Start a new session to keep working.",
+    "en": "This session is full.",
     "kind": "error",
+    "action": "start.new-session",
     "was": [
       "apps/desktop/src/runtime-errors.ts:6"
-    ]
-  },
-  "request.session-no-longer-open-select": {
-    "en": "This session is no longer open. Select it in the sidebar to reopen it.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src/runtime-errors.ts:24"
-    ]
-  },
-  "request.something-went-wrong": {
-    "en": "Something went wrong.",
-    "kind": "progress",
-    "was": [
-      "apps/desktop/src/runtime-errors.ts:45"
-    ]
-  },
-  "request.window-lost-connection-jouzu-reload": {
-    "en": "This window lost its connection to Jouzu. Reload the app.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/runtime-errors.ts:25"
-    ]
-  },
-  "request.window-not-allowed-answer-requests": {
-    "en": "This window is not allowed to answer requests. Reload the app.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/runtime-errors.ts:27"
-    ]
-  },
-  "request.window-not-allowed-do-reload": {
-    "en": "This window is not allowed to do that. Reload the app.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/runtime-errors.ts:26"
-    ]
-  },
-  "session.approval-does-not-exist": {
-    "en": "Approval does not exist",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/host/src/session.rs:7423"
     ]
   },
   "session.approval-needed": {
@@ -4445,252 +2897,44 @@
       "apps/desktop/src/session-store.ts:211"
     ]
   },
-  "session.attach-at-most-4-images": {
-    "en": "Attach at most 4 images",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/host/src/session.rs:4321"
-    ]
-  },
-  "session.attachment-data-must-canonical-base64": {
-    "en": "Attachment data must be canonical base64",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/session.rs:4247"
-    ]
-  },
-  "session.attachments-must-not-empty": {
-    "en": "Attachments must not be empty",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/session.rs:4250"
-    ]
-  },
-  "session.clock-unavailable": {
-    "en": "Clock unavailable",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/session.rs:6577",
-      "apps/desktop/host/src/session.rs:8085"
-    ]
-  },
   "session.conversation-already-open-from-another": {
-    "en": "This conversation is already open from another file ({other}). Close that one first.",
-    "kind": "notice",
+    "en": "This conversation is already open in another session.",
+    "kind": "error",
     "was": [
       "apps/desktop/host/src/session.rs:7568"
     ]
   },
-  "session.could-not-create-runtime-lease": {
-    "en": "Could not create the runtime lease: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/session.rs:5540"
-    ]
-  },
-  "session.could-not-read-attachment": {
-    "en": "Could not read attachment: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/session.rs:4293"
-    ]
-  },
-  "session.could-not-read-session": {
-    "en": "Could not read the session: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/session.rs:6546",
-      "apps/desktop/host/src/session.rs:6607",
-      "apps/desktop/host/src/session.rs:6685",
-      "apps/desktop/host/src/session.rs:6704",
-      "apps/desktop/host/src/session.rs:6767"
-    ]
-  },
-  "session.could-not-restart-runtime": {
-    "en": "Could not restart the runtime: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/session.rs:5670"
-    ]
-  },
-  "session.could-not-start-runtime": {
-    "en": "Could not start the runtime: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/session.rs:5666"
-    ]
-  },
-  "session.could-not-store-attachment": {
-    "en": "Could not store attachment: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/session.rs:4262"
-    ]
-  },
-  "session.could-not-store-attachments": {
-    "en": "Could not store attachments: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/session.rs:4243"
-    ]
-  },
-  "session.could-not-write-recovery": {
-    "en": "Could not write recovery: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/session.rs:6594"
-    ]
-  },
-  "session.could-not-write-session-preferences": {
-    "en": "Could not write session preferences: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/session.rs:6948",
-      "apps/desktop/host/src/session.rs:6956"
-    ]
-  },
-  "session.failure-attach": {
-    "en": "The runtime could not open this session.",
-    "kind": "error",
-    "codes": [
-      "session:session-attach-failed"
-    ],
-    "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.failureAttach"
-    ]
-  },
   "session.failure-default": {
-    "en": "This session stopped because of an error.",
+    "en": "This session stopped.",
     "kind": "error",
     "codes": [
-      "session:*"
+      "session:*",
+      "session:session-attach-failed",
+      "session:runtime-crashed",
+      "session:runtime-error",
+      "session:runtime-unavailable",
+      "session:session-switch-cancelled",
+      "request:session-stopped"
     ],
+    "action": "session.restart-session",
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.failureDefault"
-    ]
-  },
-  "session.failure-runtime-crashed": {
-    "en": "This session's runtime stopped and could not recover.",
-    "kind": "error",
-    "codes": [
-      "session:runtime-crashed"
-    ],
-    "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.failureRuntimeCrashed"
-    ]
-  },
-  "session.failure-runtime-error": {
-    "en": "The runtime ended this session with an error.",
-    "kind": "error",
-    "codes": [
-      "session:runtime-error"
-    ],
-    "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.failureRuntimeError"
-    ]
-  },
-  "session.failure-runtime-unavailable": {
-    "en": "The runtime could not start.",
-    "kind": "error",
-    "codes": [
-      "session:runtime-unavailable"
-    ],
-    "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.failureRuntimeUnavailable"
-    ]
-  },
-  "session.failure-switch-cancelled": {
-    "en": "The runtime refused to open this session.",
-    "kind": "error",
-    "codes": [
-      "session:session-switch-cancelled"
-    ],
-    "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.failureSwitchCancelled"
-    ]
-  },
-  "session.flow-control-holding-message": {
-    "en": "Flow control is holding this message",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/host/src/session.rs:4572"
-    ]
-  },
-  "session.flow-control-holding-your-message": {
-    "en": "Flow control is holding your message.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src/session-notices.ts:59"
+      "apps/desktop/src/chat-text.ts#chatTexts.failureDefault",
+      "apps/desktop/src/chat-text.ts#chatTexts.failureAttach",
+      "apps/desktop/src/chat-text.ts#chatTexts.failureRuntimeCrashed",
+      "apps/desktop/src/chat-text.ts#chatTexts.failureRuntimeError",
+      "apps/desktop/src/chat-text.ts#chatTexts.failureRuntimeUnavailable",
+      "apps/desktop/src/chat-text.ts#chatTexts.failureSwitchCancelled",
+      "apps/desktop/host/src/session.rs:4510",
+      "apps/desktop/host/src/session.rs:2540",
+      "apps/desktop/src/chat-text.ts#chatTexts.codeSessionStopped"
     ]
   },
   "session.history-failed": {
     "en": "The conversation could not be loaded.",
     "kind": "error",
+    "action": "common.retry",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.historyFailed"
-    ]
-  },
-  "session.images-must-total-20-mb": {
-    "en": "Images must total 20 MB or less",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/session.rs:4325"
-    ]
-  },
-  "session.invalid-host-history": {
-    "en": "Invalid host history",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/chat-projection.ts:117"
-    ]
-  },
-  "session.invalid-runtime-history": {
-    "en": "Invalid runtime history",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/chat-projection.ts:41"
-    ]
-  },
-  "session.invalid-runtime-message": {
-    "en": "Invalid runtime message",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/chat-projection.ts:31"
-    ]
-  },
-  "session.invalid-runtime-message-content": {
-    "en": "Invalid runtime message content (${String(value.role)}: ${contentShape(content)})",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/chat-projection.ts:37"
-    ]
-  },
-  "session.invalid-session-entry": {
-    "en": "Invalid session entry",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/session.rs:6552"
-    ]
-  },
-  "session.invalid-session-filename": {
-    "en": "Invalid session filename",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/session.rs:6564"
-    ]
-  },
-  "session.jouzu-s-bundled-node-js": {
-    "en": "Jouzu's bundled Node.js is missing ({}). Reinstall Jouzu to restore it.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/session.rs:7606"
-    ]
-  },
-  "session.jouzu-s-bundled-runtime-missing": {
-    "en": "Jouzu's bundled runtime is missing. Reinstall Jouzu to restore it.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/session.rs:7608"
     ]
   },
   "session.new-session-failed": {
@@ -4700,50 +2944,8 @@
       "apps/desktop/src/chat-text.ts#chatTexts.newSessionFailed"
     ]
   },
-  "session.no-such-attachment": {
-    "en": "No such attachment",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/session.rs:4288"
-    ]
-  },
-  "session.only-current-saved-session-can": {
-    "en": "Only the current saved session can be reloaded",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/host/src/session.rs:4737"
-    ]
-  },
-  "session.prompt-already-resolved": {
-    "en": "Prompt is already resolved",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/host/src/session.rs:4058"
-    ]
-  },
-  "session.prompt-does-not-exist": {
-    "en": "Prompt does not exist",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/host/src/session.rs:4064"
-    ]
-  },
-  "session.prompt-has-expired": {
-    "en": "Prompt has expired",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/session.rs:4052"
-    ]
-  },
-  "session.question-does-not-exist": {
-    "en": "Question does not exist",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/host/src/session.rs:7449"
-    ]
-  },
   "session.recovered": {
-    "en": "Recovered the session without the interrupted tool call.",
+    "en": "The session was recovered without the interrupted tool.",
     "kind": "notice",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.recovered"
@@ -4762,81 +2964,11 @@
       "apps/desktop/src/chat-text.ts#chatTexts.restartSession"
     ]
   },
-  "session.runtime-cancelled-session-switch": {
-    "en": "The runtime cancelled the session switch",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/host/src/session.rs:2540"
-    ]
-  },
-  "session.runtime-could-not-start": {
-    "en": "The runtime could not start",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/session.rs:4510"
-    ]
-  },
-  "session.runtime-could-not-start-2": {
-    "en": "The runtime could not start.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/warm-runtime.ts:43"
-    ]
-  },
-  "session.runtime-did-not-answer": {
-    "en": "The runtime did not answer",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/session.rs:7834"
-    ]
-  },
-  "session.runtime-did-not-answer-time": {
-    "en": "The runtime did not answer in time",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/session.rs:4785"
-    ]
-  },
-  "session.runtime-not-ready": {
-    "en": "The runtime is not ready",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/session.rs:2229",
-      "apps/desktop/host/src/session.rs:4776"
-    ]
-  },
   "session.runtime-refused-command": {
-    "en": "The runtime refused the command.",
+    "en": "Jouzu did not run the command.",
     "kind": "error",
     "was": [
       "apps/desktop/src/session-store.ts:583"
-    ]
-  },
-  "session.session-branch-write-failed": {
-    "en": "Session branch write failed: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/session.rs:6668"
-    ]
-  },
-  "session.session-directory-missing": {
-    "en": "Session directory is missing",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/session.rs:6643"
-    ]
-  },
-  "session.session-directory-unavailable": {
-    "en": "Session directory unavailable",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/session.rs:6560"
-    ]
-  },
-  "session.session-empty": {
-    "en": "Session is empty",
-    "was": [
-      "apps/desktop/host/src/session.rs:6611"
     ]
   },
   "session.session-ended": {
@@ -4847,73 +2979,14 @@
   },
   "session.session-folder-missing": {
     "en": "This session's folder no longer exists: {folder}",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.sessionFolderMissing"
-    ]
-  },
-  "session.session-has-no-model": {
-    "en": "The session has no model",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/host/src/session.rs:4608",
-      "apps/desktop/host/src/session.rs:6018"
-    ]
-  },
-  "session.session-has-no-workspace": {
-    "en": "Session has no workspace",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/host/src/session.rs:6617"
-    ]
-  },
-  "session.session-header-invalid": {
-    "en": "Session header is invalid",
     "kind": "error",
     "was": [
-      "apps/desktop/host/src/session.rs:6613",
-      "apps/desktop/host/src/session.rs:8030"
-    ]
-  },
-  "session.session-not-available": {
-    "en": "That session is not available.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/sessions_repair.rs:27",
-      "apps/desktop/host/src/sessions_repair.rs:29"
-    ]
-  },
-  "session.session-not-runnable": {
-    "en": "Session is not runnable",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/host/src/session.rs:4336"
-    ]
-  },
-  "session.session-pool-not-configured": {
-    "en": "The session pool is not configured.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src/session-store.ts:1127"
-    ]
-  },
-  "session.session-s-folder-no-longer": {
-    "en": "The session's folder no longer exists: {folder}",
-    "kind": "notice",
-    "was": [
+      "apps/desktop/src/chat-text.ts#chatTexts.sessionFolderMissing",
       "apps/desktop/host/src/session.rs:7505"
-    ]
-  },
-  "session.session-s-runtime-has-not": {
-    "en": "The session's runtime has not reported its model yet",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/host/src/session.rs:4835"
     ]
   },
   "session.session-unavailable": {
     "en": "Session unavailable",
-    "kind": "error",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.sessionUnavailable"
     ]
@@ -4925,41 +2998,8 @@
       "apps/desktop/src/chat-text.ts#chatTexts.sessionUpdateFailed"
     ]
   },
-  "session.there-no-failed-turn-retry": {
-    "en": "There is no failed turn to retry",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/session.rs:4640"
-    ]
-  },
-  "session.turn-not-found-session": {
-    "en": "Turn not found in session",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/session.rs:6639"
-    ]
-  },
-  "session.unknown-session-path": {
-    "en": "Unknown session path",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/session.rs:4720",
-      "apps/desktop/host/src/session.rs:4723",
-      "apps/desktop/host/src/session.rs:4727",
-      "apps/desktop/host/src/session.rs:6534",
-      "apps/desktop/host/src/session.rs:6538",
-      "apps/desktop/host/src/session.rs:6974",
-      "apps/desktop/host/src/session.rs:6976"
-    ]
-  },
-  "session.unsupported-session-command": {
-    "en": "Unsupported session command",
-    "was": [
-      "apps/desktop/host/src/session.rs:4708"
-    ]
-  },
   "session.wait-current-turn-finish-before": {
-    "en": "Wait for the current turn to finish before running a command.",
+    "en": "Wait for the reply to finish before running a command.",
     "kind": "notice",
     "was": [
       "apps/desktop/src/session-store.ts:569"
@@ -4972,7 +3012,8 @@
       "config-operation:catalog-accept"
     ],
     "was": [
-      "apps/desktop/src/i18n.ts#messages.failCatalogAccept"
+      "apps/desktop/src/i18n.ts#messages.failCatalogAccept",
+      "packaging/desktop/control.mjs:318"
     ]
   },
   "settings-result.fail-catalog-reject": {
@@ -4982,27 +3023,30 @@
       "config-operation:catalog-reject"
     ],
     "was": [
-      "apps/desktop/src/i18n.ts#messages.failCatalogReject"
+      "apps/desktop/src/i18n.ts#messages.failCatalogReject",
+      "packaging/desktop/control.mjs:319"
     ]
   },
   "settings-result.fail-custom-provider": {
-    "en": "The custom provider was not saved. Check its ID, endpoint and model.",
+    "en": "The custom provider was not saved.",
     "kind": "error",
     "codes": [
       "config-operation:custom-provider"
     ],
     "was": [
-      "apps/desktop/src/i18n.ts#messages.failCustomProvider"
+      "apps/desktop/src/i18n.ts#messages.failCustomProvider",
+      "packaging/desktop/control.mjs:312"
     ]
   },
   "settings-result.fail-custom-provider-remove": {
-    "en": "The connection was not removed.",
+    "en": "The provider was not removed.",
     "kind": "error",
     "codes": [
       "config-operation:custom-provider-remove"
     ],
     "was": [
-      "apps/desktop/src/i18n.ts#messages.failCustomProviderRemove"
+      "apps/desktop/src/i18n.ts#messages.failCustomProviderRemove",
+      "packaging/desktop/control.mjs:314"
     ]
   },
   "settings-result.fail-default-model": {
@@ -5012,7 +3056,8 @@
       "config-operation:default-model"
     ],
     "was": [
-      "apps/desktop/src/i18n.ts#messages.failDefaultModel"
+      "apps/desktop/src/i18n.ts#messages.failDefaultModel",
+      "packaging/desktop/control.mjs:313"
     ]
   },
   "settings-result.fail-environment": {
@@ -5036,13 +3081,14 @@
     ]
   },
   "settings-result.fail-language": {
-    "en": "The language settings were not saved. Nothing was overwritten.",
+    "en": "The language settings were not saved.",
     "kind": "error",
     "codes": [
       "config-operation:language"
     ],
     "was": [
-      "apps/desktop/src/i18n.ts#messages.failLanguage"
+      "apps/desktop/src/i18n.ts#messages.failLanguage",
+      "packaging/desktop/control.mjs:320"
     ]
   },
   "settings-result.fail-profile": {
@@ -5052,87 +3098,90 @@
       "config-operation:profile"
     ],
     "was": [
-      "apps/desktop/src/i18n.ts#messages.failProfile"
+      "apps/desktop/src/i18n.ts#messages.failProfile",
+      "packaging/desktop/control.mjs:309"
     ]
   },
   "settings-result.fail-provider-key": {
-    "en": "The provider key was not saved.",
+    "en": "The key was not saved.",
     "kind": "error",
     "codes": [
       "config-operation:provider-key"
     ],
     "was": [
-      "apps/desktop/src/i18n.ts#messages.failProviderKey"
-    ]
-  },
-  "settings-result.fail-provider-oauth": {
-    "en": "Sign-in to the provider did not complete.",
-    "kind": "error",
-    "codes": [
-      "config-operation:provider-oauth"
-    ],
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.failProviderOauth"
+      "apps/desktop/src/i18n.ts#messages.failProviderKey",
+      "packaging/desktop/control.mjs:310"
     ]
   },
   "settings-result.fail-provider-remove": {
-    "en": "The provider key was not removed.",
+    "en": "The key was not removed.",
     "kind": "error",
     "codes": [
       "config-operation:provider-remove"
     ],
     "was": [
-      "apps/desktop/src/i18n.ts#messages.failProviderRemove"
+      "apps/desktop/src/i18n.ts#messages.failProviderRemove",
+      "packaging/desktop/control.mjs:311"
     ]
   },
   "settings-result.fail-queue-full": {
-    "en": "Too many changes are waiting. Try again in a moment.",
+    "en": "Too many changes are waiting.",
     "kind": "error",
     "codes": [
       "config:config-queue-full"
     ],
+    "action": "common.retry",
     "was": [
       "apps/desktop/src/i18n.ts#messages.failQueueFull"
     ]
   },
   "settings-result.fail-refresh-catalogs": {
-    "en": "The models were not refreshed. Sign in to Shisa.AI again or add a provider key.",
+    "en": "The models were not refreshed.",
     "kind": "error",
     "codes": [
       "config-operation:refresh-catalogs"
     ],
+    "action": "common.retry",
     "was": [
-      "apps/desktop/src/i18n.ts#messages.failRefreshCatalogs"
+      "apps/desktop/src/i18n.ts#messages.failRefreshCatalogs",
+      "packaging/desktop/control.mjs:317"
     ]
   },
   "settings-result.fail-shisa-login": {
-    "en": "Sign-in to Shisa.AI did not complete.",
+    "en": "Sign-in to {provider} did not complete.",
     "kind": "error",
     "codes": [
-      "config-operation:shisa-login"
+      "config-operation:shisa-login",
+      "config-operation:provider-oauth"
     ],
+    "action": "common.sign-in",
     "was": [
-      "apps/desktop/src/i18n.ts#messages.failShisaLogin"
+      "apps/desktop/src/i18n.ts#messages.failShisaLogin",
+      "apps/desktop/src/i18n.ts#messages.failProviderOauth",
+      "packaging/desktop/control.mjs:316"
     ]
   },
   "settings-result.fail-shisa-logout": {
-    "en": "Sign-out from Shisa.AI could not be confirmed. Check the Shisa.AI dashboard.",
+    "en": "Sign-out from Shisa.AI did not complete.",
     "kind": "error",
     "codes": [
       "config-operation:shisa-logout"
     ],
+    "action": "common.retry",
     "was": [
       "apps/desktop/src/i18n.ts#messages.failShisaLogout"
     ]
   },
   "settings-result.fail-status": {
-    "en": "Jouzu's settings could not be read. Nothing was changed.",
+    "en": "Settings could not be read.",
     "kind": "error",
     "codes": [
       "config-operation:status"
     ],
+    "action": "common.retry",
     "was": [
-      "apps/desktop/src/i18n.ts#messages.failStatus"
+      "apps/desktop/src/i18n.ts#messages.failStatus",
+      "packaging/desktop/control.mjs:308"
     ]
   },
   "settings-result.fail-timeout": {
@@ -5155,430 +3204,6 @@
       "apps/desktop/src/i18n.ts#messages.failUnavailable"
     ]
   },
-  "settings-service.cannot-read-active-jouzu-selection": {
-    "en": "Cannot read active Jouzu selection",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/control/app.rs:48"
-    ]
-  },
-  "settings-service.catalog-decision-failed": {
-    "en": "Catalog decision failed",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/control.mjs:129"
-    ]
-  },
-  "settings-service.catalog-refresh-failed": {
-    "en": "Catalog refresh failed",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/control.mjs:118"
-    ]
-  },
-  "settings-service.control-adapter-too-large-command": {
-    "en": "Control adapter is too large for the command line",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/control/adapter.rs:53"
-    ]
-  },
-  "settings-service.could-not-apply-jouzu-profile": {
-    "en": "Could not apply the Jouzu profile. Existing profile files may conflict; the selection was not marked complete.",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/control.mjs:309"
-    ]
-  },
-  "settings-service.could-not-read-jouzu-configuration": {
-    "en": "Could not read Jouzu configuration. No settings were changed.",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/control.mjs:308"
-    ]
-  },
-  "settings-service.could-not-remove-connection-only": {
-    "en": "Could not remove the connection. Only a custom connection that is not the default can be removed.",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/control.mjs:314"
-    ]
-  },
-  "settings-service.could-not-remove-provider-key": {
-    "en": "Could not remove the provider key. Refresh its state before retrying.",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/control.mjs:311"
-    ]
-  },
-  "settings-service.could-not-save-custom-connection": {
-    "en": "Could not save the custom connection. Check its unique ID, endpoint and model. Existing advanced configurations cannot be edited with this form.",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/control.mjs:312"
-    ]
-  },
-  "settings-service.could-not-save-default-model": {
-    "en": "Could not save the default model. Refresh the model list and retry.",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/control.mjs:313"
-    ]
-  },
-  "settings-service.could-not-save-language-settings": {
-    "en": "Could not save the language settings. The Jouzu language file may be unreadable or changed elsewhere; nothing was overwritten.",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/control.mjs:320"
-    ]
-  },
-  "settings-service.could-not-save-provider-key": {
-    "en": "Could not save the provider key. Check the provider selection and retry.",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/control.mjs:310"
-    ]
-  },
-  "settings-service.each-environment-entry-must-object": {
-    "en": "Each environment entry must be an object",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/control.rs:208"
-    ]
-  },
-  "settings-service.environment-entry-needs-name-value": {
-    "en": "An environment entry needs `name`, `value` and `enabled`",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/host/src/control.rs:216"
-    ]
-  },
-  "settings-service.held-catalog-could-not-applied": {
-    "en": "The held catalog could not be applied. Refresh the model list and retry.",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/control.mjs:318"
-    ]
-  },
-  "settings-service.held-catalog-could-not-discarded": {
-    "en": "The held catalog could not be discarded. Refresh the model list and retry.",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/control.mjs:319"
-    ]
-  },
-  "settings-service.invalid-active-jouzu-selection": {
-    "en": "Invalid active Jouzu selection",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/control/app.rs:51",
-      "apps/desktop/host/src/control/app.rs:54",
-      "apps/desktop/host/src/control/app.rs:64"
-    ]
-  },
-  "settings-service.invalid-catalog-revision": {
-    "en": "Invalid catalog revision",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/control.mjs:122"
-    ]
-  },
-  "settings-service.invalid-context-window": {
-    "en": "Invalid context window",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/control.mjs:206"
-    ]
-  },
-  "settings-service.invalid-endpoint": {
-    "en": "Invalid endpoint",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/control.mjs:189"
-    ]
-  },
-  "settings-service.invalid-import-decision": {
-    "en": "Invalid import decision",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/control.mjs:87"
-    ]
-  },
-  "settings-service.invalid-jouzu-metadata": {
-    "en": "Invalid Jouzu metadata",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/control/app.rs:85"
-    ]
-  },
-  "settings-service.invalid-key": {
-    "en": "Invalid key",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/control.mjs:247"
-    ]
-  },
-  "settings-service.invalid-language-request": {
-    "en": "Invalid language request",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/control.mjs:111"
-    ]
-  },
-  "settings-service.invalid-max-output": {
-    "en": "Invalid max output",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/control.mjs:208"
-    ]
-  },
-  "settings-service.invalid-missing-field": {
-    "en": "Invalid or missing field `{name}` for `{kind}`",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/control.rs:183"
-    ]
-  },
-  "settings-service.invalid-missing-field-entries-environment": {
-    "en": "Invalid or missing field `entries` for `environment`",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/control.rs:200"
-    ]
-  },
-  "settings-service.invalid-model": {
-    "en": "Invalid model",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/control.mjs:190"
-    ]
-  },
-  "settings-service.invalid-model-configuration": {
-    "en": "Invalid model configuration",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/control.mjs:214"
-    ]
-  },
-  "settings-service.invalid-profile": {
-    "en": "Invalid profile",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/control.mjs:80"
-    ]
-  },
-  "settings-service.invalid-provider": {
-    "en": "Invalid provider",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/control.mjs:187"
-    ]
-  },
-  "settings-service.jouzu-s-bundled-node-js": {
-    "en": "Jouzu's bundled Node.js is missing ({}). Reinstall Jouzu to restore it.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/control/adapter.rs:57"
-    ]
-  },
-  "settings-service.jouzu-version-storage-unavailable": {
-    "en": "Jouzu version storage unavailable",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/control/app.rs:69"
-    ]
-  },
-  "settings-service.local-signout-failed": {
-    "en": "Local signout failed",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/control.mjs:133"
-    ]
-  },
-  "settings-service.login-cancelled": {
-    "en": "Login cancelled",
-    "was": [
-      "packaging/desktop/control.mjs:168"
-    ]
-  },
-  "settings-service.models-could-not-refreshed-sign": {
-    "en": "Models could not be refreshed. Sign in to Shisa.AI again or add a provider key.",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/control.mjs:317"
-    ]
-  },
-  "settings-service.not-custom-provider": {
-    "en": "Not a custom provider",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/control.mjs:226"
-    ]
-  },
-  "settings-service.provider-already-exists": {
-    "en": "Provider already exists",
-    "was": [
-      "packaging/desktop/control.mjs:202"
-    ]
-  },
-  "settings-service.provider-default": {
-    "en": "Provider is the default",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/control.mjs:231"
-    ]
-  },
-  "settings-service.provider-does-not-use-oauth": {
-    "en": "This provider does not use OAuth",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/control.mjs:139"
-    ]
-  },
-  "settings-service.provider-requires-advanced-editing": {
-    "en": "This provider requires advanced editing",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/control.mjs:203"
-    ]
-  },
-  "settings-service.provider-sign-did-not-complete": {
-    "en": "Provider sign-in did not complete. Refresh its state before retrying.",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/control.mjs:316"
-    ]
-  },
-  "settings-service.request-body-must-json-object": {
-    "en": "The request body must be a JSON object",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/control.rs:152"
-    ]
-  },
-  "settings-service.selected-jouzu-metadata-unavailable": {
-    "en": "Selected Jouzu metadata unavailable",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/control/app.rs:83"
-    ]
-  },
-  "settings-service.selected-jouzu-version-incomplete": {
-    "en": "Selected Jouzu version is incomplete",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/host/src/control/app.rs:79"
-    ]
-  },
-  "settings-service.selected-jouzu-version-mismatch": {
-    "en": "Selected Jouzu version mismatch",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/control/app.rs:87"
-    ]
-  },
-  "settings-service.selected-jouzu-version-unavailable": {
-    "en": "Selected Jouzu version unavailable",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/control/app.rs:74"
-    ]
-  },
-  "settings-service.settings-not-saved": {
-    "en": "Settings not saved",
-    "was": [
-      "packaging/desktop/control.mjs:19"
-    ]
-  },
-  "settings-service.too-many-environment-variables": {
-    "en": "Too many environment variables",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/host/src/control.rs:203"
-    ]
-  },
-  "settings-service.unknown-configuration-operation": {
-    "en": "Unknown configuration operation `{kind}`",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/control.rs:144"
-    ]
-  },
-  "settings-service.unknown-field": {
-    "en": "Unknown field `{unknown}` for `{kind}`",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/control.rs:158"
-    ]
-  },
-  "settings-service.unknown-field-environment": {
-    "en": "Unknown field `{unknown}` for `environment`",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/control.rs:197"
-    ]
-  },
-  "settings-service.unknown-field-environment-entry": {
-    "en": "Unknown field `{unknown}` in an environment entry",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/control.rs:211"
-    ]
-  },
-  "settings-service.unknown-model": {
-    "en": "Unknown model",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/control.mjs:256"
-    ]
-  },
-  "settings-service.unknown-provider": {
-    "en": "Unknown provider",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/control.mjs:138",
-      "packaging/desktop/control.mjs:246",
-      "packaging/desktop/control.mjs:250"
-    ]
-  },
-  "settings-service.unsupported-configuration-operation": {
-    "en": "Unsupported configuration operation.",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/control.mjs:323"
-    ]
-  },
-  "settings-service.unsupported-interactive-prompt": {
-    "en": "Unsupported interactive prompt",
-    "was": [
-      "packaging/desktop/control.mjs:102"
-    ]
-  },
-  "settings-service.unsupported-operation": {
-    "en": "Unsupported operation",
-    "was": [
-      "packaging/desktop/control.mjs:266"
-    ]
-  },
-  "settings-service.use-shisa-ai-sign": {
-    "en": "Use the Shisa.AI sign-in",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/control.mjs:140"
-    ]
-  },
-  "settings.settings": {
-    "en": "Settings",
-    "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.settings"
-    ]
-  },
-  "setup.choose-profile": {
-    "en": "Choose a profile",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.chooseProfile"
-    ]
-  },
   "setup.choosing": {
     "en": "Choose a folder in the dialog.",
     "kind": "notice",
@@ -5586,81 +3211,16 @@
       "apps/desktop/src/i18n.ts#messages.choosing"
     ]
   },
-  "setup.core-profile": {
-    "en": "Core",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.coreProfile"
-    ]
-  },
-  "setup.first-use": {
-    "en": "Prepared when needed",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.firstUse"
-    ]
-  },
-  "setup.import-accept": {
-    "en": "Import if available",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.importAccept"
-    ]
-  },
-  "setup.import-decline": {
-    "en": "Do not import",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.importDecline"
-    ]
-  },
-  "setup.import-hint": {
-    "en": "Import existing Pi model and authentication settings if available. An existing import decision will be respected.",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.importHint"
-    ]
-  },
-  "setup.import-title": {
-    "en": "Existing configuration",
-    "kind": "progress",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.importTitle"
-    ]
-  },
-  "setup.install-npm-failed": {
-    "en": "The runtime packages could not be installed ({npm}).",
-    "kind": "error",
-    "codes": [
-      "install:runtime-install-npm-failed"
-    ],
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.installNpmFailed"
-    ]
-  },
-  "setup.install-part-git": {
-    "en": "Git Bash",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.installPartGit"
-    ]
-  },
-  "setup.install-part-packages": {
-    "en": "a runtime package’s setup step",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.installPartPackages"
-    ]
-  },
   "setup.install-path-too-long": {
-    "en": "The installation folder’s path is too long: {part} needs {needed} characters there, and Windows allows {limit}. Use an installation folder with a shorter path.",
+    "en": "The installation folder's path is too long for Windows.",
     "kind": "error",
     "codes": [
       "install:runtime-install-path-too-long"
     ],
     "was": [
-      "apps/desktop/src/i18n.ts#messages.installPathTooLong"
-    ]
-  },
-  "setup.ja-profile": {
-    "en": "Japanese support",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.jaProfile"
+      "apps/desktop/src/i18n.ts#messages.installPathTooLong",
+      "apps/desktop/host/src/installation/room.rs:72",
+      "packaging/desktop/git-environment.ps1:133"
     ]
   },
   "setup.launch": {
@@ -5683,10 +3243,16 @@
     ]
   },
   "setup.prepare-failed": {
-    "en": "Installation failed",
+    "en": "Installation failed.",
     "kind": "error",
+    "action": "common.retry",
     "was": [
-      "apps/desktop/src/i18n.ts#messages.prepareFailed"
+      "apps/desktop/src/i18n.ts#messages.prepareFailed",
+      "apps/desktop/src/app-view.ts:332",
+      "apps/desktop/host/src/installation/runtime.rs:274",
+      "apps/desktop/host/src/installation/runtime.rs:303",
+      "apps/desktop/host/src/installation/runtime.rs:312",
+      "apps/desktop/host/src/installation/runtime.rs:313"
     ]
   },
   "setup.prepare-hint": {
@@ -5696,14 +3262,14 @@
     ]
   },
   "setup.prepare-node": {
-    "en": "Downloading Node…",
+    "en": "Downloading Jouzu…",
     "kind": "progress",
     "was": [
       "apps/desktop/src/i18n.ts#messages.prepareNode"
     ]
   },
   "setup.prepare-packages": {
-    "en": "Installing packages…",
+    "en": "Installing Jouzu…",
     "kind": "progress",
     "was": [
       "apps/desktop/src/i18n.ts#messages.preparePackages"
@@ -5724,7 +3290,7 @@
     ]
   },
   "setup.prepare-verify": {
-    "en": "Verifying…",
+    "en": "Checking the installation…",
     "kind": "progress",
     "was": [
       "apps/desktop/src/i18n.ts#messages.prepareVerify"
@@ -5762,34 +3328,16 @@
       "apps/desktop/src/i18n.ts#messages.safe"
     ]
   },
-  "setup.setup-back": {
-    "en": "Back",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.setupBack"
-    ]
-  },
   "setup.setup-connect": {
     "en": "Connect a model",
     "was": [
       "apps/desktop/src/i18n.ts#messages.setupConnect"
     ]
   },
-  "setup.setup-continue": {
-    "en": "Continue",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.setupContinue"
-    ]
-  },
   "setup.setup-hint": {
     "en": "Sign in with Shisa.AI or connect another provider to get started.",
     "was": [
       "apps/desktop/src/i18n.ts#messages.setupHint"
-    ]
-  },
-  "setup.setup-japanese-hint": {
-    "en": "Prefer Japanese explanations and reports. You can request another language in a conversation.",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.setupJapaneseHint"
     ]
   },
   "setup.setup-language": {
@@ -5804,181 +3352,29 @@
       "apps/desktop/src/i18n.ts#messages.setupLanguageHint"
     ]
   },
-  "setup.setup-make": {
-    "en": "Make Jouzu yours",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.setupMake"
-    ]
-  },
-  "setup.setup-models": {
-    "en": "Return to model setup",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.setupModels"
-    ]
-  },
-  "setup.setup-preferences-hint": {
-    "en": "Choose your interface language and Japanese-first preference. You can change both in Settings.",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.setupPreferencesHint"
-    ]
-  },
-  "setup.setup-runtime": {
-    "en": "Prepare the runtime",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.setupRuntime"
-    ]
-  },
-  "setup.setup-runtime-hint": {
-    "en": "Jouzu Desktop installs its runtime and required tools here before you connect a model.",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.setupRuntimeHint"
-    ]
-  },
-  "setup.setup-runtime-missing": {
-    "en": "Runtime files are missing. Install them to continue.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.setupRuntimeMissing"
-    ]
-  },
-  "setup.setup-runtime-ready": {
-    "en": "Runtime and tools are ready.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.setupRuntimeReady"
-    ]
-  },
-  "setup.setup-workspaces": {
-    "en": "Return to workspaces",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.setupWorkspaces"
-    ]
-  },
-  "shell.could-not-assign-host-job": {
-    "en": "Could not assign the host to its job: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/host_bootstrap.rs:165"
-    ]
-  },
-  "shell.could-not-configure-host-job": {
-    "en": "Could not configure the host job: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/host_bootstrap.rs:160"
-    ]
-  },
-  "shell.could-not-create-host-job": {
-    "en": "Could not create the host job: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/host_bootstrap.rs:151"
-    ]
-  },
-  "shell.could-not-find-jouzu-host": {
-    "en": "Could not find jouzu-host.exe",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/host_bootstrap.rs:294"
-    ]
-  },
-  "shell.could-not-open-host-process": {
-    "en": "Could not open the host process: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/host_bootstrap.rs:162"
-    ]
-  },
-  "shell.could-not-start-host": {
-    "en": "Could not start the host: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/host_bootstrap.rs:51"
-    ]
-  },
   "shell.could-not-start-jouzu": {
-    "en": "Could not start Jouzu: {e}",
+    "en": "Jouzu could not start in the terminal.",
     "kind": "error",
     "was": [
-      "apps/desktop/src-tauri/src/runtime.rs:110"
-    ]
-  },
-  "shell.crash-record-already-gone": {
-    "en": "The crash record is already gone",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src-tauri/src/logs.rs:181"
-    ]
-  },
-  "shell.executable-has-no-parent-directory": {
-    "en": "Executable has no parent directory",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src-tauri/src/runtime.rs:27"
-    ]
-  },
-  "shell.folder-unavailable-choose-another-folder": {
-    "en": "This folder is unavailable. Choose another folder.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/runtime.rs:73"
-    ]
-  },
-  "shell.git-bash-missing-repair-jouzu": {
-    "en": "Git Bash is missing. Repair the Jouzu installation.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/runtime.rs:77"
-    ]
-  },
-  "shell.installation-has-no-ui-files": {
-    "en": "This installation has no UI files. Reinstall Jouzu Desktop.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src-tauri/src/host_bootstrap.rs:236"
-    ]
-  },
-  "shell.installation-mixed-app-build-but": {
-    "en": "This installation is mixed: the app is build {expected} but its host is build {}. Reinstall Jouzu Desktop.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src-tauri/src/host_bootstrap.rs:250"
-    ]
-  },
-  "shell.jouzu-application-files-are-missing": {
-    "en": "Jouzu application files are missing. Please repair the installation.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/runtime.rs:63"
+      "apps/desktop/src-tauri/src/runtime.rs:110",
+      "apps/desktop/src-tauri/src/bin/console.rs:157"
     ]
   },
   "shell.jouzu-desktop-could-not-start": {
-    "en": "Jouzu Desktop could not start",
+    "en": "Jouzu Desktop could not start.",
     "kind": "error",
     "was": [
       "apps/desktop/src-tauri/src/host_bootstrap.rs:194",
-      "apps/desktop/src-tauri/src/host_bootstrap.rs:211"
-    ]
-  },
-  "shell.jouzu-host-did-not-start": {
-    "en": "The Jouzu host did not start within 15 seconds.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/host_bootstrap.rs:100"
-    ]
-  },
-  "shell.jouzu-host-stopped-before-was": {
-    "en": "The Jouzu host stopped before it was ready.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src-tauri/src/host_bootstrap.rs:106"
-    ]
-  },
-  "shell.not-crash-record": {
-    "en": "Not a crash record",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src-tauri/src/logs.rs:179"
+      "apps/desktop/src-tauri/src/host_bootstrap.rs:211",
+      "apps/desktop/src-tauri/src/host_bootstrap.rs:165",
+      "apps/desktop/src-tauri/src/host_bootstrap.rs:160",
+      "apps/desktop/src-tauri/src/host_bootstrap.rs:151",
+      "apps/desktop/src-tauri/src/host_bootstrap.rs:294",
+      "apps/desktop/src-tauri/src/host_bootstrap.rs:162",
+      "apps/desktop/src-tauri/src/host_bootstrap.rs:51",
+      "apps/desktop/src-tauri/src/host_bootstrap.rs:100",
+      "apps/desktop/src-tauri/src/host_bootstrap.rs:106",
+      "apps/desktop/src-tauri/src/runtime.rs:27"
     ]
   },
   "sidebar.actions-for": {
@@ -6000,7 +3396,7 @@
     ]
   },
   "sidebar.choose-workspace": {
-    "en": "Choose workspace",
+    "en": "Choose folder",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.chooseWorkspace"
     ]
@@ -6011,13 +3407,6 @@
       "apps/desktop/src/chat-text.ts#chatTexts.collapse"
     ]
   },
-  "sidebar.copy-id-failed": {
-    "en": "The session ID was not copied.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.copyIdFailed"
-    ]
-  },
   "sidebar.copy-session-id": {
     "en": "Copy Session ID",
     "was": [
@@ -6025,7 +3414,7 @@
     ]
   },
   "sidebar.default-workspace": {
-    "en": "Default workspace",
+    "en": "Default folder",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.defaultWorkspace"
     ]
@@ -6073,19 +3462,19 @@
     ]
   },
   "sidebar.group-tree": {
-    "en": "Workspace tree",
+    "en": "Folder tree",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.groupTree"
     ]
   },
   "sidebar.group-workspace": {
-    "en": "Workspace",
+    "en": "Folder",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.groupWorkspace"
     ]
   },
   "sidebar.hide-workspaces": {
-    "en": "Hide workspaces",
+    "en": "Hide folders",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.hideWorkspaces"
     ]
@@ -6105,7 +3494,7 @@
     ]
   },
   "sidebar.no-workspaces": {
-    "en": "No workspaces yet.",
+    "en": "No folders yet.",
     "kind": "notice",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.noWorkspaces"
@@ -6167,7 +3556,7 @@
     ]
   },
   "sidebar.search-workspaces": {
-    "en": "Search workspaces",
+    "en": "Search folders",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.searchWorkspaces"
     ]
@@ -6176,13 +3565,6 @@
     "en": "Session actions",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.sessionActions"
-    ]
-  },
-  "sidebar.session-failed": {
-    "en": "Failed",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.sessionFailed"
     ]
   },
   "sidebar.session-finished": {
@@ -6212,19 +3594,19 @@
     ]
   },
   "sidebar.show-workspaces": {
-    "en": "Show workspaces",
+    "en": "Show folders",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.showWorkspaces"
     ]
   },
   "sidebar.switch-workspace": {
-    "en": "Switch workspace",
+    "en": "Switch folder",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.switchWorkspace"
     ]
   },
   "sidebar.switch-workspace-confirm": {
-    "en": "Stop the current run and switch workspace?",
+    "en": "Stop the current reply and switch folder?",
     "kind": "question",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.switchWorkspaceConfirm"
@@ -6237,47 +3619,21 @@
     ]
   },
   "sidebar.workspace-files": {
-    "en": "Workspace files",
+    "en": "Folder files",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.workspaceFiles"
     ]
   },
   "sidebar.workspace-files-hint": {
-    "en": "Browse files in this session's workspace.",
+    "en": "Browse files in this session's folder.",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.workspaceFilesHint"
     ]
   },
-  "sidebar.workspace-folder-unavailable": {
-    "en": "The workspace folder is unavailable.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.workspaceFolderUnavailable"
-    ]
-  },
-  "sidebar.workspace-unavailable": {
-    "en": "Workspace unavailable",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.workspaceUnavailable"
-    ]
-  },
   "sidebar.workspaces": {
-    "en": "Workspaces",
+    "en": "Folders",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.workspaces"
-    ]
-  },
-  "start-page.add-folder": {
-    "en": "Add folder",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.addFolder"
-    ]
-  },
-  "start-page.drop-hint": {
-    "en": "Drop folders here",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.dropHint"
     ]
   },
   "start-page.empty": {
@@ -6286,23 +3642,10 @@
       "apps/desktop/src/i18n.ts#messages.empty"
     ]
   },
-  "start-page.empty-hint": {
-    "en": "Choose an existing project or any folder you want to work in. It will appear here next time.",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.emptyHint"
-    ]
-  },
   "start-page.heading": {
     "en": "Where will you work?",
-    "kind": "question",
     "was": [
       "apps/desktop/src/i18n.ts#messages.heading"
-    ]
-  },
-  "start-page.home": {
-    "en": "Folders",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.home"
     ]
   },
   "start-page.intro": {
@@ -6321,7 +3664,6 @@
   },
   "start-page.open": {
     "en": "Open folder…",
-    "kind": "progress",
     "was": [
       "apps/desktop/src/i18n.ts#messages.open"
     ]
@@ -6335,7 +3677,6 @@
   },
   "start-page.search": {
     "en": "Find a recent folder…",
-    "kind": "progress",
     "was": [
       "apps/desktop/src/i18n.ts#messages.search"
     ]
@@ -6346,63 +3687,28 @@
       "apps/desktop/src/i18n.ts#messages.sort"
     ]
   },
-  "start-page.sort-added": {
-    "en": "Added order",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.sortAdded"
-    ]
-  },
-  "start-page.sort-name": {
-    "en": "Folder name",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.sortName"
-    ]
-  },
-  "start-page.sort-path": {
-    "en": "Full path",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.sortPath"
-    ]
-  },
-  "start.could-not-prepare-warm-up": {
-    "en": "Could not prepare the warm-up folder: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/runtime/warm.rs:463"
-    ]
-  },
-  "start.could-not-start-runtime": {
-    "en": "Could not start the runtime: {error}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/runtime/warm.rs:455",
-      "apps/desktop/host/src/runtime/warm.rs:470"
-    ]
-  },
   "start.hero-hint": {
-    "en": "Choose a workspace, then describe the task. Jouzu can explore code, explain it, or make a change.",
+    "en": "Choose a folder, then describe the task. Jouzu can explore code, explain it, or make a change.",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.heroHint"
-    ]
-  },
-  "start.hero-title": {
-    "en": "What would you like to build?",
-    "kind": "question",
-    "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.heroTitle"
     ]
   },
   "start.new-session": {
     "en": "New session",
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.newSession"
+      "apps/desktop/src/chat-text.ts#chatTexts.newSession",
+      "apps/desktop/src-tauri/src/main.rs:425"
     ]
   },
   "start.opening-session": {
-    "en": "Opening session…",
+    "en": "Opening the session…",
     "kind": "progress",
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.openingSession"
+      "apps/desktop/src/chat-text.ts#chatTexts.openingSession",
+      "apps/desktop/src/chat-text.ts#chatTexts.starting",
+      "apps/desktop/src/chat-text.ts#chatTexts.startingSession",
+      "apps/desktop/src/i18n.ts#messages.warming",
+      "apps/desktop/src/i18n.ts#messages.warmSession"
     ]
   },
   "start.reconnecting": {
@@ -6412,207 +3718,32 @@
       "apps/desktop/src/chat-text.ts#chatTexts.reconnecting"
     ]
   },
-  "start.runtime-started-without-reporting-providers": {
-    "en": "The runtime started without reporting its providers: Jouzu Desktop's extension did not load.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/runtime/warm.rs:51"
-    ]
-  },
-  "start.starting": {
-    "en": "Starting…",
-    "kind": "progress",
-    "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.starting"
-    ]
-  },
-  "start.starting-session": {
-    "en": "Starting session…",
-    "kind": "progress",
-    "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.startingSession"
-    ]
-  },
   "start.warm-failed": {
-    "en": "The runtime for this folder could not start.",
+    "en": "This folder could not be opened.",
     "kind": "error",
+    "action": "common.retry",
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.warmFailed"
-    ]
-  },
-  "start.warm-limit": {
-    "en": "gives up after {s} s and says why",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.warmLimit"
-    ]
-  },
-  "start.warm-loading": {
-    "en": "Loading Node and extensions",
-    "kind": "progress",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.warmLoading"
-    ]
-  },
-  "start.warm-prepare": {
-    "en": "Preparing Jouzu's settings",
-    "kind": "progress",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.warmPrepare"
-    ]
-  },
-  "start.warm-process": {
-    "en": "Starting the runtime process",
-    "kind": "progress",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.warmProcess"
-    ]
-  },
-  "start.warm-runtime-did-not-answer": {
-    "en": "The warm runtime did not answer: {error:?}",
-    "kind": "error",
-    "was": [
-      "apps/desktop/host/src/runtime/warm.rs:614"
-    ]
-  },
-  "start.warm-runtime-exited-before-use": {
-    "en": "The warm runtime exited before use (code {}).",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/host/src/runtime/warm.rs:531"
-    ]
-  },
-  "start.warm-session": {
-    "en": "Opening the session",
-    "kind": "progress",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.warmSession"
-    ]
-  },
-  "start.warming": {
-    "en": "Starting the Jouzu runtime for this folder… {s} s",
-    "kind": "progress",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.warming"
-    ]
-  },
-  "start.warming-failed": {
-    "en": "The Jouzu runtime could not start.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.warmingFailed"
-    ]
-  },
-  "system.application-support": {
-    "en": "Application Support",
-    "was": [
-      "apps/desktop/src-tauri/src/managed_paths.rs:34"
-    ]
-  },
-  "system.artifacts-require-https-without-credentials": {
-    "en": "Artifacts require HTTPS without credentials or fragments",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src-tauri/src/components.rs:176"
-    ]
-  },
-  "system.bash-unavailable-install-run-jouzu": {
-    "en": "Bash is unavailable. Install it to run Jouzu.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/git_environment.rs:21"
-    ]
-  },
-  "system.bundled-git-bash-package-missing": {
-    "en": "The bundled Git Bash package is missing. Repair the installation.",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/git-environment.ps1:137"
-    ]
-  },
-  "system.bundled-windows-terminal-package-missing": {
-    "en": "The bundled Windows Terminal package is missing. Install it in Jouzu Desktop under Settings, System.",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/terminal-environment.ps1:67"
-    ]
-  },
-  "system.cannot-create-settings-directory": {
-    "en": "Cannot create settings directory",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/environment.rs:131"
-    ]
-  },
-  "system.cannot-encode-environment-settings": {
-    "en": "Cannot encode environment settings",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/environment.rs:132"
-    ]
-  },
-  "system.cannot-prepare-settings-file": {
-    "en": "Cannot prepare settings file",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/environment.rs:135"
-    ]
-  },
-  "system.cannot-read-environment-settings": {
-    "en": "Cannot read environment settings",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/environment.rs:120"
-    ]
-  },
-  "system.cannot-read-terminal-command-state": {
-    "en": "Cannot read the terminal command state",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/command_path.rs:30"
+      "apps/desktop/src/chat-text.ts#chatTexts.warmFailed",
+      "apps/desktop/src/i18n.ts#messages.warmingFailed",
+      "apps/desktop/src/warm-runtime.ts:43"
     ]
   },
   "system.cannot-refresh-close-terminal-session": {
-    "en": "Cannot refresh $name. Close the terminal session that is running it and retry.",
+    "en": "{name} is in use in a terminal.",
     "kind": "error",
+    "action": "common.retry",
     "was": [
       "packaging/desktop/command-entries.ps1:21"
     ]
   },
-  "system.cannot-replace-environment-settings": {
-    "en": "Cannot replace environment settings",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/environment.rs:140"
-    ]
-  },
   "system.cannot-restore-terminal-command": {
-    "en": "Cannot restore the terminal command",
+    "en": "The terminal command was not changed.",
     "kind": "error",
     "was": [
       "apps/desktop/src-tauri/src/command_path.rs:54",
-      "apps/desktop/src-tauri/src/command_path.rs:68"
-    ]
-  },
-  "system.cannot-run-desktop-helper": {
-    "en": "Cannot run a desktop helper",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/tool_script.rs:80"
-    ]
-  },
-  "system.cannot-save-environment-settings": {
-    "en": "Cannot save environment settings",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/environment.rs:138"
-    ]
-  },
-  "system.command-entries-are-place": {
-    "en": "Command entries are in place",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/command-entries.ps1:25"
+      "apps/desktop/src-tauri/src/command_path.rs:68",
+      "apps/desktop/src-tauri/src/command_path.rs:30",
+      "apps/desktop/src-tauri/src/command_path.rs:33"
     ]
   },
   "system.command-entry": {
@@ -6622,36 +3753,35 @@
     ]
   },
   "system.command-entry-broken": {
-    "en": "The command files are missing.",
+    "en": "The terminal command is broken.",
     "kind": "error",
+    "action": "system.command-entry-repair",
     "was": [
       "apps/desktop/src/i18n.ts#messages.commandEntryBroken"
     ]
   },
   "system.command-entry-confirm": {
-    "en": "Another program provides jz. Install Jouzu's command and give it precedence?",
+    "en": "Another program already uses the jz command. Make jz open Jouzu instead?",
     "kind": "question",
     "was": [
       "apps/desktop/src/i18n.ts#messages.commandEntryConfirm"
     ]
   },
   "system.command-entry-install": {
-    "en": "Install the jz and jouzu command to the PATH",
-    "kind": "notice",
+    "en": "Add the jz and jouzu commands to the terminal",
     "was": [
       "apps/desktop/src/i18n.ts#messages.commandEntryInstall"
     ]
   },
   "system.command-entry-on": {
-    "en": "jz and jouzu are on the PATH",
+    "en": "jz and jouzu work in the terminal",
     "kind": "notice",
     "was": [
       "apps/desktop/src/i18n.ts#messages.commandEntryOn"
     ]
   },
   "system.command-entry-remove": {
-    "en": "Remove the jz and jouzu command from the PATH",
-    "kind": "notice",
+    "en": "Remove the jz and jouzu commands from the terminal",
     "was": [
       "apps/desktop/src/i18n.ts#messages.commandEntryRemove"
     ]
@@ -6662,18 +3792,15 @@
       "apps/desktop/src/i18n.ts#messages.commandEntryRepair"
     ]
   },
-  "system.component-identity-was-reused-different": {
-    "en": "Component identity was reused with different content",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src-tauri/src/components.rs:222"
-    ]
-  },
   "system.console-repair-failed": {
     "en": "Windows Terminal could not be installed.",
     "kind": "error",
+    "action": "common.retry",
     "was": [
-      "apps/desktop/src/i18n.ts#messages.consoleRepairFailed"
+      "apps/desktop/src/i18n.ts#messages.consoleRepairFailed",
+      "apps/desktop/host/src/installation/tools.rs:113",
+      "packaging/desktop/terminal-environment.ps1:81",
+      "packaging/desktop/terminal-environment.ps1:73"
     ]
   },
   "system.console-repair-hint": {
@@ -6689,43 +3816,10 @@
       "apps/desktop/src/i18n.ts#messages.consoleRepairTitle"
     ]
   },
-  "system.dev-hint": {
-    "en": "This is a development build, not the installed release.",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.devHint"
-    ]
-  },
   "system.development": {
     "en": "Development",
     "was": [
       "apps/desktop/src/i18n.ts#messages.development"
-    ]
-  },
-  "system.download-size-overflow": {
-    "en": "Download size overflow",
-    "was": [
-      "apps/desktop/src-tauri/src/components.rs:229"
-    ]
-  },
-  "system.duplicate-component-kind": {
-    "en": "Duplicate component kind",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/components.rs:150"
-    ]
-  },
-  "system.duplicate-variable-name": {
-    "en": "Duplicate variable name",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/environment.rs:32"
-    ]
-  },
-  "system.environment-data-too-large": {
-    "en": "Environment data too large",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/environment.rs:73"
     ]
   },
   "system.git-bash": {
@@ -6735,8 +3829,9 @@
     ]
   },
   "system.git-bash-broken": {
-    "en": "Jouzu's Git Bash is here but does not run",
+    "en": "Jouzu's Git Bash is installed but does not run.",
     "kind": "error",
+    "action": "system.git-bash-repair",
     "was": [
       "apps/desktop/src/i18n.ts#messages.gitBashBroken"
     ]
@@ -6747,36 +3842,14 @@
       "apps/desktop/src/i18n.ts#messages.gitBashBundled"
     ]
   },
-  "system.git-bash-detection-returned-invalid": {
-    "en": "Git Bash detection returned an invalid path",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/git_environment.rs:31"
-    ]
-  },
-  "system.git-bash-in-use": {
-    "en": "In use",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.gitBashInUse"
-    ]
-  },
   "system.git-bash-install": {
     "en": "Install and use Jouzu's Git Bash",
-    "kind": "notice",
     "was": [
       "apps/desktop/src/i18n.ts#messages.gitBashInstall"
     ]
   },
-  "system.git-bash-missing": {
-    "en": "Not installed",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.gitBashMissing"
-    ]
-  },
   "system.git-bash-repair": {
     "en": "Repair and use Jouzu's Git Bash",
-    "kind": "notice",
     "was": [
       "apps/desktop/src/i18n.ts#messages.gitBashRepair"
     ]
@@ -6790,271 +3863,61 @@
   },
   "system.git-bash-system": {
     "en": "Git Bash installed on this PC",
-    "kind": "notice",
     "was": [
       "apps/desktop/src/i18n.ts#messages.gitBashSystem"
     ]
   },
   "system.git-bash-system-broken": {
-    "en": "The Git Bash on this PC does not run",
+    "en": "The Git Bash on this PC does not run.",
     "kind": "error",
     "was": [
       "apps/desktop/src/i18n.ts#messages.gitBashSystemBroken"
     ]
   },
-  "system.git-bash-unavailable-install-jouzu": {
-    "en": "Git Bash is unavailable. Install it in Jouzu Desktop under Settings, System.",
+  "system.git-bash-unavailable-install-settings": {
+    "en": "Git Bash is not installed.",
     "kind": "error",
+    "action": "system.git-bash-install",
     "was": [
+      "apps/desktop/src-tauri/src/git_environment.rs:27",
+      "apps/desktop/src-tauri/src/runtime.rs:77",
+      "apps/desktop/src-tauri/src/git_environment.rs:21",
       "packaging/desktop/git-environment.ps1:122"
     ]
   },
-  "system.git-bash-unavailable-install-settings": {
-    "en": "Git Bash is unavailable. Install it in Settings → System.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/git_environment.rs:27"
-    ]
-  },
-  "system.git-must-come-from-official": {
-    "en": "Git must come from official Git for Windows releases",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/components.rs:190"
-    ]
-  },
-  "system.git-windows-cannot-installed-into": {
-    "en": "Git for Windows cannot be installed into this target",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/components.rs:183"
-    ]
-  },
-  "system.installation-folder-s-path-too": {
-    "en": "The installation folder's path is too long for Git Bash: Windows allows 259 characters in a path, and Git Bash needs $needed here. Use a folder with a shorter path.",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/git-environment.ps1:133"
-    ]
-  },
-  "system.installroot-required-write-entries": {
-    "en": "InstallRoot is required to write the entries.",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/command-path.ps1:64"
-    ]
-  },
-  "system.invalid-artifact-url": {
-    "en": "Invalid artifact URL",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/components.rs:169"
-    ]
-  },
-  "system.invalid-component-count": {
-    "en": "Invalid component count",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/components.rs:141"
-    ]
-  },
-  "system.invalid-component-download-size": {
-    "en": "Invalid component download size",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/components.rs:156"
-    ]
-  },
-  "system.invalid-component-sha-256": {
-    "en": "Invalid component SHA-256",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/components.rs:164"
-    ]
-  },
-  "system.invalid-component-version": {
-    "en": "Invalid component version",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/components.rs:153"
-    ]
-  },
-  "system.invalid-duplicate-component-id": {
-    "en": "Invalid or duplicate component ID",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/components.rs:147"
-    ]
-  },
-  "system.invalid-environment-entry": {
-    "en": "Invalid environment entry",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/environment.rs:23"
-    ]
-  },
-  "system.invalid-environment-settings": {
-    "en": "Invalid environment settings",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/environment.rs:123"
-    ]
-  },
-  "system.invalid-launcher-version": {
-    "en": "Invalid launcher version",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/components.rs:136"
-    ]
-  },
-  "system.invalid-minimum-launcher-version": {
-    "en": "Invalid minimum launcher version",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/components.rs:134"
-    ]
-  },
-  "system.invalid-terminal-command-state": {
-    "en": "Invalid terminal command state",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/command_path.rs:33"
-    ]
-  },
-  "system.node-must-come-from-official": {
-    "en": "Node must come from its official distribution",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/components.rs:179"
-    ]
-  },
-  "system.portablegit-integrity-verification-failed": {
-    "en": "PortableGit integrity verification failed",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/git-environment.ps1:143"
-    ]
-  },
-  "system.portablegit-integrity-verification-failed-download": {
-    "en": "PortableGit integrity verification failed; the download was discarded",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/git-environment.ps1:145"
-    ]
-  },
-  "system.portablegit-preparation-failed-archive-could": {
-    "en": "PortableGit preparation failed: the archive could not be extracted (exit code $exitCode).",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/git-environment.ps1:160"
-    ]
-  },
-  "system.portablegit-preparation-failed-get-gitproblem": {
-    "en": "PortableGit preparation failed: $(Get-GitProblem $stage)",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/git-environment.ps1:162"
-    ]
-  },
-  "system.portablegit-preparation-timed-out": {
-    "en": "PortableGit preparation timed out",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/extract-portable-git.ps1:39"
-    ]
-  },
-  "system.portablegit-publisher-verification-failed": {
-    "en": "PortableGit publisher verification failed",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/git-environment.ps1:149"
-    ]
-  },
-  "system.release-does-not-match-execution": {
-    "en": "Release does not match execution target",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src-tauri/src/components.rs:131"
-    ]
-  },
-  "system.release-must-select-jouzu-node": {
-    "en": "Release must select Jouzu and Node",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/components.rs:203"
-    ]
-  },
   "system.repair": {
-    "en": "Application files are missing. Repair the installation to continue.",
+    "en": "Some Jouzu files are missing.",
     "kind": "error",
+    "action": "repair.action",
     "was": [
-      "apps/desktop/src/i18n.ts#messages.repair"
-    ]
-  },
-  "system.repair-title": {
-    "en": "Repair",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.repairTitle"
+      "apps/desktop/src/i18n.ts#messages.repair",
+      "apps/desktop/host/src/session.rs:7606",
+      "apps/desktop/host/src/session.rs:7608",
+      "apps/desktop/host/src/control/adapter.rs:57",
+      "apps/desktop/src-tauri/src/runtime.rs:63",
+      "apps/desktop/src-tauri/src/host_bootstrap.rs:236",
+      "apps/desktop/src-tauri/src/host_bootstrap.rs:250",
+      "packaging/desktop/git-environment.ps1:137",
+      "packaging/desktop/terminal-environment.ps1:67"
     ]
   },
   "system.runtime": {
-    "en": "Jouzu runtime",
-    "kind": "notice",
+    "en": "Jouzu",
     "was": [
       "apps/desktop/src/i18n.ts#messages.runtime"
-    ]
-  },
-  "system.runtime-install": {
-    "en": "Install runtime…",
-    "kind": "progress",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.runtimeInstall"
-    ]
-  },
-  "system.runtime-path": {
-    "en": "Location",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.runtimePath"
-    ]
-  },
-  "system.runtime-repair": {
-    "en": "Repair runtime",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.runtimeRepair"
-    ]
-  },
-  "system.runtime-update-failed": {
-    "en": "The runtime update could not finish.",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.runtimeUpdateFailed"
-    ]
-  },
-  "system.runtime-updating": {
-    "en": "Updating the runtime…",
-    "kind": "progress",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.runtimeUpdating"
-    ]
-  },
-  "system.secure-environment-storage-not-available": {
-    "en": "Secure environment storage is not available on this platform",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/environment.rs:112"
     ]
   },
   "system.system": {
     "en": "System",
     "was": [
-      "apps/desktop/src/i18n.ts#messages.system"
+      "apps/desktop/src/i18n.ts#messages.system",
+      "apps/desktop/src/update-preview.tsx#labels.title"
     ]
   },
   "system.terminal-broken": {
-    "en": "Jouzu's Windows Terminal is here but does not run",
+    "en": "Jouzu's Windows Terminal is installed but does not run.",
     "kind": "error",
+    "action": "system.terminal-repair",
     "was": [
       "apps/desktop/src/i18n.ts#messages.terminalBroken"
     ]
@@ -7067,71 +3930,28 @@
   },
   "system.terminal-install": {
     "en": "Install and use Jouzu's Windows Terminal",
-    "kind": "notice",
     "was": [
       "apps/desktop/src/i18n.ts#messages.terminalInstall"
     ]
   },
-  "system.terminal-missing": {
-    "en": "Not installed",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.terminalMissing"
-    ]
-  },
   "system.terminal-repair": {
     "en": "Repair and use Jouzu's Windows Terminal",
-    "kind": "notice",
     "was": [
       "apps/desktop/src/i18n.ts#messages.terminalRepair"
     ]
   },
   "system.terminal-system": {
     "en": "Windows Terminal installed on this PC",
-    "kind": "notice",
     "was": [
       "apps/desktop/src/i18n.ts#messages.terminalSystem"
     ]
   },
-  "system.unsafe-component-entrypoint": {
-    "en": "Unsafe component entrypoint",
-    "was": [
-      "apps/desktop/src-tauri/src/components.rs:167"
-    ]
-  },
-  "system.unsupported-release-schema-invalid-release": {
-    "en": "Unsupported release schema or invalid release ID",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/components.rs:128"
-    ]
-  },
   "system.update-jouzu-desktop-before-installing": {
-    "en": "Update Jouzu Desktop before installing this release",
-    "kind": "notice",
+    "en": "Update Jouzu Desktop before installing this version.",
+    "kind": "error",
+    "action": "update.check",
     "was": [
       "apps/desktop/src-tauri/src/components.rs:138"
-    ]
-  },
-  "system.variable-managed-by-jouzu-desktop": {
-    "en": "This variable is managed by Jouzu Desktop",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src-tauri/src/environment.rs:29"
-    ]
-  },
-  "system.windows-credential-protection-failed": {
-    "en": "Windows credential protection failed",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/environment.rs:103"
-    ]
-  },
-  "system.windows-directory-unavailable": {
-    "en": "Windows directory unavailable",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/tool_script.rs:52"
     ]
   },
   "system.windows-terminal": {
@@ -7140,23 +3960,10 @@
       "apps/desktop/src/i18n.ts#messages.windowsTerminal"
     ]
   },
-  "system.windows-terminal-archive-has-no": {
-    "en": "Windows Terminal archive has no host executable",
-    "kind": "notice",
-    "was": [
-      "packaging/desktop/terminal-environment.ps1:81"
-    ]
-  },
-  "system.windows-terminal-archive-integrity-verification": {
-    "en": "Windows Terminal archive integrity verification failed",
-    "kind": "error",
-    "was": [
-      "packaging/desktop/terminal-environment.ps1:73"
-    ]
-  },
   "system.windows-terminal-unavailable-install-jouzu": {
-    "en": "Windows Terminal is unavailable. Install it in Jouzu Desktop under Settings, System.",
+    "en": "Windows Terminal is not installed.",
     "kind": "error",
+    "action": "system.terminal-install",
     "was": [
       "packaging/desktop/terminal-environment.ps1:62"
     ]
@@ -7230,8 +4037,7 @@
     ]
   },
   "task.notification-only": {
-    "en": "Notification-only turn",
-    "kind": "notice",
+    "en": "Notification only",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.notificationOnly"
     ]
@@ -7243,7 +4049,7 @@
     ]
   },
   "task.requested-next-turn": {
-    "en": "Requested for the next turn",
+    "en": "Requested for the next step",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.requestedNextTurn"
     ]
@@ -7316,14 +4122,12 @@
   },
   "task.thinking-done": {
     "en": "Thinking · done",
-    "kind": "progress",
     "was": [
       "apps/desktop/src/tool-renderers/tool-chip.tsx:55"
     ]
   },
   "task.thinking-running": {
     "en": "Thinking · running",
-    "kind": "progress",
     "was": [
       "apps/desktop/src/tool-renderers/tool-chip.tsx:55"
     ]
@@ -7392,47 +4196,27 @@
       "apps/desktop/src/chat-text.ts#chatTexts.textguardStrictHint"
     ]
   },
-  "textguard.turn-off-text-guard": {
-    "en": "Turn off TextGuard",
-    "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.turnOffTextGuard"
-    ]
-  },
   "tool.arguments": {
     "en": "Arguments",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.arguments"
     ]
   },
-  "tool.deny": {
-    "en": "Deny",
-    "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.deny"
-    ]
-  },
   "tool.extension": {
-    "en": "Extension",
+    "en": "Tool",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.extension"
     ]
   },
   "tool.extension-failed": {
-    "en": "An extension failed.",
+    "en": "A tool failed to load.",
     "kind": "error",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.extensionFailed"
     ]
   },
-  "tool.loading-tools": {
-    "en": "Loading tools…",
-    "kind": "progress",
-    "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.loadingTools"
-    ]
-  },
   "tool.mcp-ask-prompt": {
-    "en": "Add an MCP server to this workspace. Ask me for the name, transport, target, and any required environment variables.",
-    "kind": "notice",
+    "en": "Add an MCP server to this folder. Ask me for the name, transport, target, and any required environment variables.",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.mcpAskPrompt"
     ]
@@ -7464,13 +4248,13 @@
     ]
   },
   "tool.reload-mcp": {
-    "en": "Reload MCP",
+    "en": "Reload tools",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.reloadMcp"
     ]
   },
   "tool.reload-mcp-hint": {
-    "en": "Rebind MCP servers and extensions",
+    "en": "Reconnect MCP servers and reload tools",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.reloadMcpHint"
     ]
@@ -7484,7 +4268,8 @@
   "tool.review-tool-call": {
     "en": "Review tool call",
     "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.reviewToolCall"
+      "apps/desktop/src/chat-text.ts#chatTexts.reviewToolCall",
+      "packaging/desktop/extensions/jouzu-image/index.js:250"
     ]
   },
   "tool.reviewed-calls": {
@@ -7599,7 +4384,7 @@
     ]
   },
   "tool.tools-change-failed": {
-    "en": "This tools change did not complete.",
+    "en": "The tool settings were not changed.",
     "kind": "error",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.toolsChangeFailed"
@@ -7617,50 +4402,18 @@
       "apps/desktop/src/chat-text.ts#chatTexts.urlCount"
     ]
   },
-  "update.available": {
-    "en": "Available",
-    "was": [
-      "apps/desktop/src/update-preview.tsx#labels.available"
-    ]
-  },
   "update.available-tag": {
     "en": "Update available",
     "was": [
-      "apps/desktop/src/update-preview.tsx#labels.availableTag"
+      "apps/desktop/src/update-preview.tsx#labels.availableTag",
+      "apps/desktop/src/chat-text.ts#chatTexts.updateAvailable",
+      "apps/desktop/src/i18n.ts#messages.updateAvailable"
     ]
   },
   "update.back": {
     "en": "Back to Stable (older than this build)",
-    "kind": "notice",
     "was": [
       "apps/desktop/src/update-preview.tsx#labels.back"
-    ]
-  },
-  "update.build-has-no-qa-feed": {
-    "en": "This build has no QA feed",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src-tauri/src/update_channel.rs:148"
-    ]
-  },
-  "update.cancel": {
-    "en": "Cancel",
-    "was": [
-      "apps/desktop/src/update-preview.tsx#labels.cancel"
-    ]
-  },
-  "update.cannot-initialize-update-session-lock": {
-    "en": "Cannot initialize update session lock",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/update_lock.rs:9"
-    ]
-  },
-  "update.cannot-read-active-jouzu-selection": {
-    "en": "Cannot read active Jouzu selection",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/active_app.rs:20"
     ]
   },
   "update.channel": {
@@ -7672,40 +4425,30 @@
   "update.check": {
     "en": "Check for updates",
     "was": [
-      "apps/desktop/src/update-preview.tsx#labels.check"
-    ]
-  },
-  "update.check-failed": {
-    "en": "Could not check for updates",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src/update-preview.tsx#labels.checkFailed"
-    ]
-  },
-  "update.check-updates": {
-    "en": "Check for updates",
-    "was": [
+      "apps/desktop/src/update-preview.tsx#labels.check",
       "apps/desktop/src/chat-text.ts#chatTexts.checkUpdates",
       "apps/desktop/src/i18n.ts#messages.checkUpdates"
     ]
   },
+  "update.check-failed": {
+    "en": "Could not check for updates.",
+    "kind": "error",
+    "action": "common.retry",
+    "was": [
+      "apps/desktop/src/update-preview.tsx#labels.checkFailed"
+    ]
+  },
   "update.check-updates-again-before-installing": {
-    "en": "Check for updates again before installing",
+    "en": "Check for updates again before installing.",
     "kind": "notice",
+    "action": "update.check",
     "was": [
       "apps/desktop/src-tauri/src/update_channel.rs:208"
     ]
   },
-  "update.checking": {
-    "en": "Checking…",
-    "kind": "progress",
-    "was": [
-      "apps/desktop/src/update-preview.tsx#labels.checking"
-    ]
-  },
   "update.close-running-jouzu-sessions-wait": {
-    "en": "Close running Jouzu sessions and wait for other operations before updating",
-    "kind": "notice",
+    "en": "Close running Jouzu sessions before updating.",
+    "kind": "error",
     "was": [
       "apps/desktop/src-tauri/src/update_lock.rs:14",
       "apps/desktop/src-tauri/src/update_lock.rs:20"
@@ -7719,15 +4462,8 @@
   },
   "update.description": {
     "en": "Jouzu, Jouzu Desktop, and the tools they need.",
-    "kind": "notice",
     "was": [
       "apps/desktop/src/update-preview.tsx#labels.description"
-    ]
-  },
-  "update.desktop": {
-    "en": "Jouzu Desktop",
-    "was": [
-      "apps/desktop/src/update-preview.tsx#labels.desktop"
     ]
   },
   "update.downloading": {
@@ -7737,16 +4473,10 @@
       "apps/desktop/src/update-preview.tsx#labels.downloading"
     ]
   },
-  "update.downloading-update": {
-    "en": "Downloading…",
-    "kind": "progress",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.downloadingUpdate"
-    ]
-  },
   "update.install-failed": {
-    "en": "Could not install the update",
+    "en": "The update was not installed.",
     "kind": "error",
+    "action": "common.retry",
     "was": [
       "apps/desktop/src/update-preview.tsx#labels.installFailed"
     ]
@@ -7761,51 +4491,8 @@
     "en": "Installing…",
     "kind": "progress",
     "was": [
-      "apps/desktop/src/update-preview.tsx#labels.installing"
-    ]
-  },
-  "update.installing-update": {
-    "en": "Installing…",
-    "kind": "progress",
-    "was": [
+      "apps/desktop/src/update-preview.tsx#labels.installing",
       "apps/desktop/src/i18n.ts#messages.installingUpdate"
-    ]
-  },
-  "update.invalid-active-jouzu-selection": {
-    "en": "Invalid active Jouzu selection",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/active_app.rs:22",
-      "apps/desktop/src-tauri/src/active_app.rs:23",
-      "apps/desktop/src-tauri/src/active_app.rs:27"
-    ]
-  },
-  "update.invalid-jouzu-metadata": {
-    "en": "Invalid Jouzu metadata",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/active_app.rs:34"
-    ]
-  },
-  "update.jouzu-update-pending": {
-    "en": "Jouzu updates: the qualified pnpm release source is not configured.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.jouzuUpdatePending"
-    ]
-  },
-  "update.jouzu-version-storage-unavailable": {
-    "en": "Jouzu version storage unavailable",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/active_app.rs:29"
-    ]
-  },
-  "update.no-updates": {
-    "en": "In-app updates are not yet available.",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.noUpdates"
     ]
   },
   "update.older-confirm": {
@@ -7813,13 +4500,6 @@
     "kind": "question",
     "was": [
       "apps/desktop/src/update-preview.tsx#labels.olderConfirm"
-    ]
-  },
-  "update.online-updates-are-not-configured": {
-    "en": "Online updates are not configured for this build",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src-tauri/src/update_channel.rs:87"
     ]
   },
   "update.qa": {
@@ -7841,57 +4521,19 @@
       "apps/desktop/src/update-preview.tsx#labels.restart"
     ]
   },
-  "update.retry": {
-    "en": "Retry",
-    "was": [
-      "apps/desktop/src/update-preview.tsx#labels.retry"
-    ]
-  },
-  "update.selected-jouzu-metadata-unavailable": {
-    "en": "Selected Jouzu metadata unavailable",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/active_app.rs:34"
-    ]
-  },
-  "update.selected-jouzu-version-incomplete": {
-    "en": "Selected Jouzu version is incomplete",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src-tauri/src/active_app.rs:32"
-    ]
-  },
-  "update.selected-jouzu-version-mismatch": {
-    "en": "Selected Jouzu version mismatch",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/active_app.rs:36"
-    ]
-  },
-  "update.selected-jouzu-version-unavailable": {
-    "en": "Selected Jouzu version unavailable",
-    "kind": "error",
-    "was": [
-      "apps/desktop/src-tauri/src/active_app.rs:30"
-    ]
-  },
   "update.stable": {
     "en": "Stable",
     "was": [
       "apps/desktop/src/update-preview.tsx#labels.stable"
     ]
   },
-  "update.title": {
-    "en": "System",
-    "was": [
-      "apps/desktop/src/update-preview.tsx#labels.title"
-    ]
-  },
   "update.unavailable": {
-    "en": "Online updates are unavailable for this version.",
-    "kind": "error",
+    "en": "Online updates are not available for this version.",
+    "kind": "notice",
     "was": [
-      "apps/desktop/src/update-preview.tsx#labels.unavailable"
+      "apps/desktop/src/update-preview.tsx#labels.unavailable",
+      "apps/desktop/src-tauri/src/update_channel.rs:148",
+      "apps/desktop/src-tauri/src/update_channel.rs:87"
     ]
   },
   "update.up-to-date": {
@@ -7899,14 +4541,6 @@
     "was": [
       "apps/desktop/src/i18n.ts#messages.upToDate",
       "apps/desktop/src/update-preview.tsx#labels.upToDate"
-    ]
-  },
-  "update.update-available": {
-    "en": "Update available",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src/chat-text.ts#chatTexts.updateAvailable",
-      "apps/desktop/src/i18n.ts#messages.updateAvailable"
     ]
   },
   "update.update-desktop": {
@@ -7919,13 +4553,6 @@
     "en": "Update Jouzu",
     "was": [
       "apps/desktop/src/update-preview.tsx#labels.updateJouzu"
-    ]
-  },
-  "update.update-ready": {
-    "en": "An update is ready",
-    "kind": "notice",
-    "was": [
-      "apps/desktop/src/i18n.ts#messages.updateReady"
     ]
   },
   "update.updated": {
@@ -8013,7 +4640,7 @@
     ]
   },
   "usage.turn-usage": {
-    "en": "Turn usage",
+    "en": "Reply usage",
     "was": [
       "apps/desktop/src/chat-text.ts#chatTexts.turnUsage"
     ]
@@ -8030,15 +4657,8 @@
       "apps/desktop/src/chat-text.ts#chatTexts.usageTokens"
     ]
   },
-  "web-access.cancel": {
-    "en": "Cancel",
-    "was": [
-      "apps/desktop/src/web-access-text.ts#webAccessText.cancel"
-    ]
-  },
   "web-access.code": {
     "en": "Pairing code",
-    "kind": "progress",
     "was": [
       "apps/desktop/src/web-access-text.ts#webAccessText.code"
     ]
@@ -8050,16 +4670,27 @@
       "apps/desktop/src/web-access-text.ts#webAccessText.confirmRemoveAll"
     ]
   },
-  "web-access.copied": {
-    "en": "Copied",
-    "was": [
-      "apps/desktop/src/web-access-text.ts#webAccessText.copied"
-    ]
-  },
   "web-access.copy": {
     "en": "Copy link",
     "was": [
       "apps/desktop/src/web-access-text.ts#webAccessText.copy"
+    ]
+  },
+  "web-access.device-not-allowed": {
+    "en": "This device is not on a network Jouzu allows.",
+    "kind": "error",
+    "was": [
+      "apps/desktop/host/src/lib.rs:2226",
+      "apps/desktop/host/src/lib.rs:2388"
+    ]
+  },
+  "web-access.device-not-paired": {
+    "en": "This device is not paired.",
+    "kind": "error",
+    "action": "web-access.pair",
+    "was": [
+      "apps/desktop/host/src/lib.rs:1894",
+      "apps/desktop/host/src/lib.rs:2245"
     ]
   },
   "web-access.devices": {
@@ -8089,7 +4720,6 @@
   },
   "web-access.hint": {
     "en": "Use Jouzu from a browser on this computer, or from another device on a network you trust. Every browser must be paired with this app first.",
-    "kind": "error",
     "was": [
       "apps/desktop/src/web-access-text.ts#webAccessText.hint"
     ]
@@ -8157,22 +4787,10 @@
       "apps/desktop/src/web-access-text.ts#webAccessText.notServing"
     ]
   },
-  "web-access.off": {
-    "en": "Off",
-    "was": [
-      "apps/desktop/src/web-access-text.ts#webAccessText.off"
-    ]
-  },
   "web-access.off-hint": {
     "en": "Only this window uses Jouzu. Browsers and other devices cannot connect.",
     "was": [
       "apps/desktop/src/web-access-text.ts#webAccessText.offHint"
-    ]
-  },
-  "web-access.open": {
-    "en": "Open in browser",
-    "was": [
-      "apps/desktop/src/web-access-text.ts#webAccessText.open"
     ]
   },
   "web-access.pair": {
@@ -8194,22 +4812,10 @@
       "apps/desktop/src/web-access-text.ts#webAccessText.plainLan"
     ]
   },
-  "web-access.remove": {
-    "en": "Remove",
-    "was": [
-      "apps/desktop/src/web-access-text.ts#webAccessText.remove"
-    ]
-  },
   "web-access.remove-all": {
     "en": "Remove all",
     "was": [
       "apps/desktop/src/web-access-text.ts#webAccessText.removeAll"
-    ]
-  },
-  "web-access.save": {
-    "en": "Save",
-    "was": [
-      "apps/desktop/src/web-access-text.ts#webAccessText.save"
     ]
   },
   "web-access.scope": {
@@ -8220,7 +4826,6 @@
   },
   "web-access.serving": {
     "en": "Serving at",
-    "kind": "progress",
     "was": [
       "apps/desktop/src/web-access-text.ts#webAccessText.serving"
     ]
@@ -8245,7 +4850,6 @@
   },
   "web-access.unavailable": {
     "en": "Turned on but not connected now:",
-    "kind": "notice",
     "was": [
       "apps/desktop/src/web-access-text.ts#webAccessText.unavailable"
     ]

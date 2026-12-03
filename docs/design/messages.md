@@ -39,7 +39,7 @@ Where an error is shown stays in [host-layer.md](host-layer.md) §6 and
    (Retry, Sign in, Open settings), not as instructions.
 7. **State, not log.** A message says where things stand now and is replaced when that
    changes.
-8. **Original text under Details.** What the runtime, provider or OS said is shown only
+8. **Original text under Details.** What the runtime, provider or OS said, and diagnostic text, is shown only
    under Details, copyable and untranslated.
 9. **Translations keep the meaning.** Same parameters and tone; no advice added or
    dropped.
@@ -64,8 +64,18 @@ has its English text (`en`). A message entry adds:
 | `codes` | The codes that lead to it, written `<scope>:<code>`, since one code can mean different things in different scopes (`request:model-unavailable` and `reply:model-unavailable`); `<scope>:*` marks the general message of a scope |
 | `action` | The label id of its button, if any |
 
-While code still holds its own text, each entry also has `was`: where that text is
-today. It is removed once code reads the catalog (§8).
+While code still holds its own text, each entry also has `was`: every place in code
+whose text this entry replaces. When several places said the same thing, they all point
+to one entry. A text in code that no `was` names is not user text: it is deleted, or
+kept only as diagnostic text (below). `was` is removed once code reads the catalog (§8).
+
+Not in the catalog:
+
+- Diagnostic text: a fault the user cannot act on ("Invalid component SHA-256",
+  "Unknown session path"). The layer returns a code; the user sees the general message
+  of the scope, and this text only under Details, untranslated.
+- Text the agent reads, such as a tool's result. The user sees the agent's reply.
+- Fixed product marks written outside the app, such as the commit trailer.
 
 The English text in the catalog is the reference for every pack. Adding or changing a
 message is a reviewed change to this file; merging it is the approval.
@@ -113,10 +123,14 @@ Words messages may use, one meaning each.
 
 | Word | Means | Not |
 |---|---|---|
-| Jouzu | The app | runtime, host, shell |
+| Jouzu | The agent, in the app or in the terminal | runtime, host, shell |
+| Jouzu Desktop | This app | shell |
 | Session | One conversation in one folder | runtime, process |
-| Folder | The working folder of a session | workspace path, cwd |
+| Conversation | The messages of a session | history, transcript |
+| Folder | The working folder of a session | workspace, cwd |
+| Artifact | An image or file the agent made in a session | output |
 | Reply | One answer from the model | run, turn |
+| Message | One message the user sent | turn, prompt |
 | Model | A model the user can choose | offering, catalog row |
 | Provider | A service that serves models (Shisa.AI, a custom endpoint) | backend, source |
 | Key | An API key the user entered | credential, token |
@@ -139,14 +153,13 @@ CI fails when:
 Each step is its own pull request and keeps the app working.
 
 1. This document, [0030](../decisions/0030-user-text-is-catalogued-data.md), and the
-   catalog with every current text as it is today (`kind` is a first pass).
-2. Catalog review: duplicates merged, messages rewritten to §2, `kind`, `codes` and
-   `action` corrected, texts no user sees retired.
-3. Packs: the four shipped languages moved into packs; the TypeScript tables removed;
+   catalog: every current text, reviewed against §2. Duplicates are merged into one
+   entry, messages are rewritten, and texts no user should see are left out.
+2. Packs: the four shipped languages moved into packs; the TypeScript tables removed;
    the checks in §7.
-4. UI: every literal and every error-to-text function replaced by catalog lookups.
-5. Host and `control.mjs`: codes and parameters instead of sentences.
-6. Later: the shell's tray and dialogs from packs; installing packs the user adds.
+3. UI: every literal and every error-to-text function replaced by catalog lookups.
+4. Host and `control.mjs`: codes and parameters instead of sentences.
+5. Later: the shell's tray and dialogs from packs; installing packs the user adds.
 
 ## 9. Open choice
 
